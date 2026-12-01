@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { codex, codexArgs, codexBase, codexEnv } from "../src/adapter/codex.ts";
 import { job } from "./helpers.ts";
-import { TOKEN, adapterEnv, commits, fakeBin, repo } from "./cli-helpers.ts";
+import { TOKEN, adapterEnv, commits, fakeBin, missingEnv, repo } from "./cli-helpers.ts";
 
 const ENV = { OPENAI_BASE_URL: "http://cockpit-host:4000", OPENAI_API_KEY: TOKEN, COCKPIT_MODEL: "gpt-test" };
 const j = (line: unknown) => JSON.stringify(line);
@@ -138,13 +138,13 @@ test("base address and environment helpers", () => {
 });
 
 test("missing program, model and key", async () => {
-  const a = adapterEnv("/nicht/da", repo(), ENV);
+  const a = missingEnv(repo(), ENV);
   assert.equal(await codex().run(job(), a.d), 2);
   assert.match((a.s.e[0] as any).text, /Codex is not in the image/);
-  const b = adapterEnv("/nicht/da", repo(), { OPENAI_API_KEY: TOKEN });
+  const b = missingEnv(repo(), { OPENAI_API_KEY: TOKEN });
   await codex().run(job(), b.d);
   assert.match((b.s.e[0] as any).text, /COCKPIT_MODEL is missing/);
-  const c = adapterEnv("/nicht/da", repo(), { COCKPIT_MODEL: "m" });
+  const c = missingEnv(repo(), { COCKPIT_MODEL: "m" });
   await codex().run(job(), c.d);
   assert.match((c.s.e[0] as any).text, /OPENAI_API_KEY is missing/);
 });
