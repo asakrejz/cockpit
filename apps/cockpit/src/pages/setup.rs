@@ -38,19 +38,17 @@ use model::ModelStep;
 use projects::ProjectsStep;
 use source::SourceStep;
 
-/// The step navigation: a compact header ("Step 3 of 6 · GitHub") with a progress bar, and on
-/// wide screens a list of the steps beside the page. Only the steps that apply to the current
-/// choice are shown and they are numbered consecutively. Every step in the list jumps there.
+/// The compact step header: "Step 3 of 6 · GitHub" and a progress bar. Only the steps that apply
+/// to the current choice count; they are numbered consecutively.
 #[component]
-fn StepProgress(
+fn StepHeader(
     #[prop(into)] current: Signal<Step>,
     #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
-    jump: Callback<Step>,
 ) -> impl IntoView {
     let number = move || current.get().number(from.get()).unwrap_or(1);
     let total = move || Step::count(from.get());
     view! {
-        <nav class="ui-stepper" aria-label=move || t!(SetupProgress)>
+        <div class="ui-wizard__head">
             <p class="t-headline">
                 {move || {
                     t!(
@@ -62,7 +60,21 @@ fn StepProgress(
                 }}
             </p>
             {move || view! { <Progress value=number() max=total() label=t!(SetupProgress) /> }}
-            <ol class="ui-stepper__list" aria-label=move || t!(SetupStepsList)>
+        </div>
+    }
+}
+
+/// The list of the shown steps for wide screens. Every step jumps there; the current one has
+/// `aria-current`, earlier ones count as done.
+#[component]
+fn StepList(
+    #[prop(into)] current: Signal<Step>,
+    #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
+    jump: Callback<Step>,
+) -> impl IntoView {
+    view! {
+        <nav aria-label=move || t!(SetupStepsList)>
+            <ol class="ui-wizard__list">
                 {Step::ALL
                     .iter()
                     .map(|step| {
@@ -70,7 +82,7 @@ fn StepProgress(
                         view! {
                             <Show when=move || step.shown(from.get())>
                                 <li
-                                    class="ui-stepper__item"
+                                    class="ui-wizard__item"
                                     aria-current=move || (current.get() == step).then_some("step")
                                     data-done=move || {
                                         (step.number(from.get()) < current.get().number(from.get()))
@@ -79,7 +91,7 @@ fn StepProgress(
                                 >
                                     <button
                                         type="button"
-                                        class="ui-stepper__button"
+                                        class="ui-wizard__button"
                                         on:click=move |_| jump.run(step)
                                     >
                                         <span class="ui-steps__no">
@@ -167,7 +179,13 @@ pub fn SetupPage() -> impl IntoView {
 
     view! {
         <div class="ck-setup">
-            <Container readable=true>
+            <Container>
+              <div class="ui-wizard">
+                <div class="ui-wizard__layout">
+                <aside class="ui-wizard__side">
+                    <StepList current=step from=from jump=jump />
+                </aside>
+                <div class="ui-wizard__main">
                 <VStack class="ck-setup-flow">
                     <VStack class="ui-gap-10">
                         <HStack class="ui-gap-10">
@@ -182,9 +200,9 @@ pub fn SetupPage() -> impl IntoView {
                         <p class="t-title3 t-secondary">{t!(SetupIntro)}</p>
                     </VStack>
 
-                    <StepProgress current=step from=from jump=jump />
+                    <StepHeader current=step from=from />
 
-                    <p class="t-title3 t-secondary">{move || fields::step_intro(step.get())}</p>
+                    <p class="t-body">{move || fields::step_intro(step.get())}</p>
 
                     {move || {
                         if !ready.get() {
@@ -230,6 +248,9 @@ pub fn SetupPage() -> impl IntoView {
                         }}
                     </HStack>
                 </VStack>
+                </div>
+                </div>
+              </div>
             </Container>
         </div>
     }
