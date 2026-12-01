@@ -15,3 +15,5 @@ setup.loading = Loading Setup
 setup.back = Back
 setup.skip = Skip
 setup.next = Next
+setup.step_of = Step {number} of {total} · {name}
+setup.steps_list = Steps of the assistant
