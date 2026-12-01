@@ -161,7 +161,10 @@ impl AppState {
             agent_repos: self.agent_repos_config(),
             provider: choice.provider,
             endpoint_url: choice.endpoint.as_ref().and_then(|e| e.url.clone()),
-            endpoint_gateway: choice.endpoint.as_ref().map_or_else(Default::default, |e| e.gateway),
+            endpoint_gateway: choice
+                .endpoint
+                .as_ref()
+                .map_or_else(Default::default, |e| e.gateway),
             endpoint_key_header: choice.endpoint.as_ref().and_then(|e| e.key_header.clone()),
             endpoint_model: choice.endpoint.and_then(|e| e.model),
             callback_github: redirect_uri(Service::GitHub, port),

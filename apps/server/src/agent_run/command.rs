@@ -125,7 +125,8 @@ pub fn copy_out_args(name: &str, folder: &Path) -> Vec<String> {
 }
 
 /// The names that `docker run` passes on via `-e NAME` (only the name, never a value) for a tool:
-/// the Anthropic names for the Claude Agent SDK and Claude Code, the OpenAI names (and the model) for Codex.
+/// the Anthropic names for the Claude Agent SDK and Claude Code, the OpenAI names (and the model) for Codex,
+/// and for both the name of the header that carries the key at a Kong gateway.
 pub fn kind_env_names(provider: Provider) -> Vec<&'static str> {
     let mut names = vec!["COCKPIT_PROVIDER"];
     names.extend(if provider.openai_compatible() {
@@ -139,7 +140,21 @@ pub fn kind_env_names(provider: Provider) -> Vec<&'static str> {
         ]
         .as_slice()
     });
+    names.push(KEY_HEADER_ENV);
     names
+}
+
+/// The variable that holds the name of the header for the key (Kong gateway). It is a name, not a secret;
+/// the runner builds the headers of the tool from it and the key.
+pub const KEY_HEADER_ENV: &str = "COCKPIT_KEY_HEADER";
+
+/// Where the model requests go.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EndpointAddress<'a> {
+    /// `None` = directly at the provider.
+    pub url: Option<&'a str>,
+    /// The header that carries the key at a Kong gateway; `None` = `Authorization: Bearer`.
+    pub key_header: Option<&'a str>,
 }
 
 /// The environment of the `docker run` process: the values that `-e NAME` passes on are there.
@@ -149,20 +164,30 @@ pub fn kind_env_names(provider: Provider) -> Vec<&'static str> {
 /// * Claude Agent SDK and Claude Code, with an address (proxy such as LiteLLM, another compatible endpoint):
 ///   `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` (Bearer). Without an address (directly at Anthropic):
 ///   `ANTHROPIC_API_KEY` (`x-api-key`), no base address.
+/// * A Kong gateway (`key_header` is set): the same variables, and `COCKPIT_KEY_HEADER` names the header in
+///   which the runner sends the key to the tool; the route path of the address is passed on as it is.
 /// * Codex: `OPENAI_API_KEY` (Bearer) always, `OPENAI_BASE_URL` with an address (without one directly at OpenAI),
 ///   the model in `COCKPIT_MODEL`.
 pub fn env_for_kind(
     provider: Provider,
-    endpoint_url: Option<&str>,
+    endpoint: EndpointAddress,
     key: &str,
     model: &str,
 ) -> Vec<(&'static str, Option<String>)> {
-    let base = endpoint_url
+    let base = endpoint
+        .url
         .map(str::trim)
         .filter(|u| !u.is_empty())
         .map(for_container);
-    let mut out: Vec<(&'static str, Option<String>)> =
-        vec![("COCKPIT_PROVIDER", Some(provider.id().to_string()))];
+    let header = endpoint
+        .key_header
+        .map(str::trim)
+        .filter(|h| !h.is_empty() && base.is_some())
+        .map(str::to_string);
+    let mut out: Vec<(&'static str, Option<String>)> = vec![
+        ("COCKPIT_PROVIDER", Some(provider.id().to_string())),
+        (KEY_HEADER_ENV, header),
+    ];
     if provider.openai_compatible() {
         out.extend([
             ("ANTHROPIC_BASE_URL", None),

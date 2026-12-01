@@ -895,7 +895,10 @@ fn key_header_names_are_http_tokens() {
 fn gateway_decides_how_the_key_travels() {
     assert_eq!(Gateway::Standard.key_header(Some("apikey")), None);
     assert_eq!(Gateway::Kong.key_header(None).as_deref(), Some("apikey"));
-    assert_eq!(Gateway::Kong.key_header(Some("  ")).as_deref(), Some("apikey"));
+    assert_eq!(
+        Gateway::Kong.key_header(Some("  ")).as_deref(),
+        Some("apikey")
+    );
     assert_eq!(
         Gateway::Kong.key_header(Some("X-Team-Key")).as_deref(),
         Some("X-Team-Key")

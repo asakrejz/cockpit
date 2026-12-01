@@ -225,7 +225,12 @@ async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Option<Vec<Strin
         return Err(Failed::KeyRejected);
     }
     let kong = target.key_header.is_some();
-    if kong && matches!(status, StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED) {
+    if kong
+        && matches!(
+            status,
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+        )
+    {
         return Ok(None);
     }
     if !status.is_success() {
@@ -249,7 +254,11 @@ async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Option<Vec<Strin
         .ok()
         .and_then(|json| json["data"].as_array().cloned());
     let Some(data) = list else {
-        return if kong { Ok(None) } else { Err(Failed::NoDirectory) };
+        return if kong {
+            Ok(None)
+        } else {
+            Err(Failed::NoDirectory)
+        };
     };
     Ok(Some(ids_order(
         data.iter()

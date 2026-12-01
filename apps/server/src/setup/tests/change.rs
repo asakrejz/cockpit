@@ -137,7 +137,10 @@ fn change_stores_the_kong_gateway_and_its_key_header() {
     assert!(text.contains("gateway = \"kong\""), "{text}");
     assert!(text.contains("key_header = \"X-Team-Key\""), "{text}");
     let e = c.endpoint.unwrap();
-    assert_eq!(e.url.as_deref(), Some("https://gateway.example.test/acme-route"));
+    assert_eq!(
+        e.url.as_deref(),
+        Some("https://gateway.example.test/acme-route")
+    );
     assert_eq!(e.key_header().as_deref(), Some("X-Team-Key"));
     // An empty header goes back to the default of the gateway.
     let (text, c) = change(&text, &kong(Gateway::Kong, Some(""))).unwrap();
@@ -145,7 +148,10 @@ fn change_stores_the_kong_gateway_and_its_key_header() {
     assert_eq!(c.endpoint.unwrap().key_header().as_deref(), Some("apikey"));
     // Standard removes both keys.
     let (text, c) = change(&text, &kong(Gateway::Standard, None)).unwrap();
-    assert!(!text.contains("gateway =") && !text.contains("key_header"), "{text}");
+    assert!(
+        !text.contains("gateway =") && !text.contains("key_header"),
+        "{text}"
+    );
     assert_eq!(c.endpoint.unwrap().key_header(), None);
     // A header name that is not a header name is refused, and so is a header without Kong.
     assert!(change("", &kong(Gateway::Kong, Some("a b"))).is_err());

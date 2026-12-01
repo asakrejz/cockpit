@@ -200,7 +200,12 @@ impl Config {
                 .model
                 .map(|m| m.trim().to_string())
                 .filter(|m| !m.is_empty());
-            let gateway = match e.gateway.as_deref().map(str::trim).filter(|g| !g.is_empty()) {
+            let gateway = match e
+                .gateway
+                .as_deref()
+                .map(str::trim)
+                .filter(|g| !g.is_empty())
+            {
                 None => Gateway::Standard,
                 Some(g) => Gateway::from_id(g).ok_or_else(|| {
                     ConfigError::InvalidValue(msg!(ServerConfigGatewayUnknown, gateway = g))
@@ -212,9 +217,8 @@ impl Config {
             let key_header = e
                 .key_header
                 .map(|h| {
-                    cockpit_core::setup::key_header_read(&h).map_err(|_| {
-                        ConfigError::InvalidValue(msg!(ServerConfigKeyHeaderInvalid))
-                    })
+                    cockpit_core::setup::key_header_read(&h)
+                        .map_err(|_| ConfigError::InvalidValue(msg!(ServerConfigKeyHeaderInvalid)))
                 })
                 .transpose()?
                 .filter(|h| !h.is_empty());
