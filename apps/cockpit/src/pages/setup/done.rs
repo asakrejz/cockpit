@@ -61,6 +61,14 @@ fn JiraActions(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
 pub fn DoneStep(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
     let (access, recheck) = use_github_access();
     let finished = move || ctx.store.ws.with(|ws| ws.setup_finished());
+    // The click is only sent; the page changes once the server's state says "finished" (until
+    // then the shell sends every other address back to the assistant).
+    let finishing = RwSignal::new(false);
+    Effect::new(move |_| {
+        if finishing.get() && finished() {
+            navigate_hash(crate::route::Route::TASKS_HASH);
+        }
+    });
     let lines = move || {
         let health = ctx.store.health.get().unwrap_or_default();
         summary(&Snapshot {
@@ -138,9 +146,10 @@ pub fn DoneStep(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
                             <Button
                                 variant=ButtonStyle::GlassProminent
                                 size=ControlSize::Large
+                                disabled=finishing
                                 on_click=move |_| {
+                                    finishing.set(true);
                                     let _ = ctx.store.dispatch(Action::FinishSetup);
-                                    navigate_hash(crate::route::Route::TASKS_HASH);
                                 }
                             >
                                 {t!(SetupDoneFinish)}

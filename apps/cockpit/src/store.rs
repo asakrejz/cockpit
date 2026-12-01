@@ -255,15 +255,17 @@ impl Store {
                 match result {
                     Ok((ws, revision)) => {
                         store.set_online();
-                        if !store.loaded.get_untracked() {
-                            store.loaded.set(true);
-                        }
                         store.attempts.set_value(0);
                         let previous = store.revision.get_value();
                         if previous != Some(revision) {
                             store.revision.set_value(Some(revision));
                             // On the first load everything is "new" – that should not ring.
                             store.adopt(ws, previous.is_some());
+                        }
+                        // After `adopt`: `loaded` must never be true while the workspace is
+                        // still the empty default (see `setup_pending`).
+                        if !store.loaded.get_untracked() {
+                            store.loaded.set(true);
                         }
                     }
                     Err(CallError::Unreachable) => store.lost(),
