@@ -881,6 +881,10 @@ body.ui-scroll-locked { overflow: hidden; }
 /* The label span is the block that can end with "…"; the box itself stays unclipped for the hit area. */
 .ui-button__label, .ui-status__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-button[data-shape="circle"] .ui-button__label { display: contents; }
+/* Icons and count badges next to the text keep the button's gap, stay centred and are never clipped; only a
+   text wrapped in `.ui-ellipsis` shrinks. */
+.ui-button__label:has(> svg, > .ui-badge) { display: flex; align-items: center; gap: 6px; }
+.ui-button__label > svg, .ui-button__label > .ui-badge { flex: none; }
 .ui-badge, .ui-chip, .ui-segmented button, .ui-navbar__link, .ui-tabbar__item { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ui-segmented button { flex: 1 1 auto; }
 

@@ -57,6 +57,10 @@ fn render() -> AnyView {
                     <div class="ui-hstack ui-flex-wrap ui-gap-8">
                         <Button>"Zugangsdaten überprüfen und speichern"</Button>
                         <Button variant=ButtonStyle::BorderedProminent>"Vollständigkeitsprüfung starten"</Button>
+                        <Button>
+                            <span class="ui-ellipsis">"Vollständigkeitsprüfung mit Zähler"</span>
+                            <Badge variant=BadgeVariant::Count>"12"</Badge>
+                        </Button>
                         <Badge>{LONG_WORD}</Badge>
                         <Chip>{BRANCH}</Chip>
                         <Toggle checked=on aria_label="Benachrichtigungen" />
