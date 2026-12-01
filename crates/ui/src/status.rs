@@ -50,7 +50,11 @@ pub fn Status(
     #[prop(into, default = StatusTone::Gray.into())] tone: Signal<StatusTone>,
     children: Children,
 ) -> impl IntoView {
-    view! { <span class="ui-status" data-tone=move || tone.get().attr()>{children()}</span> }
+    view! {
+        <span class="ui-status" data-tone=move || tone.get().attr()>
+            <span class="ui-status__label">{children()}</span>
+        </span>
+    }
 }
 
 /// Round avatar with initials. With `agent` it shows the spark in the accent color.

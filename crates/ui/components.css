@@ -52,7 +52,7 @@
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: var(--comp-button-height-regular); padding-inline: var(--comp-button-pad-regular);
   border: 0; border-radius: var(--comp-button-radius);
-  font: var(--sys-type-body); letter-spacing: var(--sys-tracking-body); white-space: nowrap;
+  font: var(--sys-type-body); letter-spacing: var(--sys-tracking-body);
   text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background: var(--comp-button-bordered-bg); color: var(--comp-button-bordered-fg);
   transition: transform var(--sys-motion-bouncy), background-color var(--sys-motion-fade), filter var(--sys-motion-fade), box-shadow var(--sys-motion-fade);

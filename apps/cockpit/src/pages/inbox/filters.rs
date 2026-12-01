@@ -88,7 +88,7 @@ pub(super) fn filter_button(store: Store, open: RwSignal<bool>) -> impl IntoView
     let count = Signal::derive(move || store.ws.with(|w| w.active_filters().len()));
     view! {
         <Button on_click=move |_| open.set(true) aria_label=t!(InboxFiltersOpen)>
-            {t!(InboxFiltersButton)}
+            <span class="ui-ellipsis">{t!(InboxFiltersButton)}</span>
             <Show when=move || { count.get() > 0 }>
                 <Badge variant=BadgeVariant::Count>{move || count.get().to_string()}</Badge>
             </Show>
