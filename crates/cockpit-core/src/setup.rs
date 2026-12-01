@@ -104,6 +104,24 @@ impl Step {
         }
     }
 
+    /// The steps that are shown for this choice, in order.
+    pub fn shown_steps(from: crate::TicketsFrom) -> impl Iterator<Item = Step> {
+        Self::ALL.into_iter().filter(move |s| s.shown(from))
+    }
+
+    /// The 1-based number of the step among the steps shown for this choice, or `None` if the
+    /// step is not shown.
+    pub fn number(self, from: crate::TicketsFrom) -> Option<usize> {
+        Self::shown_steps(from)
+            .position(|s| s == self)
+            .map(|i| i + 1)
+    }
+
+    /// How many steps are shown for this choice.
+    pub fn count(from: crate::TicketsFrom) -> usize {
+        Self::shown_steps(from).count()
+    }
+
     /// The next step that is shown for this choice.
     pub fn next_for(self, from: crate::TicketsFrom) -> Option<Step> {
         let mut s = self.next();
