@@ -54,6 +54,8 @@ repo = "acme/app"               # a repo entry only keeps its settings
 [agent.endpoint]
 url = "https://litellm.example.com"   # proxy or compatible endpoint; omit to call the provider directly
 model = "claude-sonnet-5-5"
+# gateway = "kong"                    # Kong AI Gateway: the key goes in a header; url is the route address with its path
+# key_header = "apikey"               # only with gateway = "kong": the header of the key (default "apikey")
 
 # Optional webhooks that speed up the sync (see docs/setup-guide.md).
 [server]

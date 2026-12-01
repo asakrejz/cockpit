@@ -205,7 +205,7 @@ setup:
    overrides).
 3. **Provider and endpoint:** in the "Model" step choose the tool (Claude Agent SDK, Claude Code or Codex; see
    [configuration.md](configuration.md#model-provider-and-endpoint)), the endpoint (directly at the provider, your own proxy
-   such as LiteLLM, or another compatible endpoint), store the key (`agent-key`) and pick the model from the list that "Load
+   such as LiteLLM, a Kong AI Gateway, or another compatible endpoint), store the key (`agent-key`) and pick the model from the list that "Load
    models" fetches from the endpoint (free text as a fallback). "Test from the container" checks that a container can reach
    the endpoint. If the proxy is only reachable over a **VPN**, the container machine of Rancher Desktop or Podman may not
    know the VPN route or name; the test then says that your Mac reaches the proxy but the container does not. Connect the

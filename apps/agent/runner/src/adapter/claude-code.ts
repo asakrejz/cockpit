@@ -9,6 +9,7 @@
 //    MCP servers are ignored (`--strict-mcp-config`).
 //  * After the run the changed files are checked again (cli.ts).
 // Endpoint: `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` (proxy) or `ANTHROPIC_API_KEY` (directly at Anthropic).
+// At a Kong gateway (`COCKPIT_KEY_HEADER`) the key also travels in that header (`ANTHROPIC_CUSTOM_HEADERS`).
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ import { type Job, systemText, tasksText } from "../job.ts";
 import { type Policy, policyOf } from "../policy.ts";
 import { type Outcome, type Spec, type Translator, baseEnv, runCli } from "./cli.ts";
 import { ClaudeTranslator } from "./claude-messages.ts";
+import { claudeCustomHeaders } from "../gateway.ts";
 import type { Adapter } from "./interface.ts";
 
 /** The central definition of the CLI call. Nothing here comes from the job or the environment. */
@@ -65,6 +67,7 @@ export function claudeEnv(env: Record<string, string | undefined>, model: string
   if (proxy) {
     out.ANTHROPIC_BASE_URL = proxy;
     if (env.ANTHROPIC_AUTH_TOKEN) out.ANTHROPIC_AUTH_TOKEN = env.ANTHROPIC_AUTH_TOKEN;
+    Object.assign(out, claudeCustomHeaders(env));
   } else if (env.ANTHROPIC_API_KEY) {
     out.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY;
   }

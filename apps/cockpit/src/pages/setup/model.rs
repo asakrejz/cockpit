@@ -1,8 +1,8 @@
 //! Step 4: model – tool of the agent, endpoint (directly at Anthropic or OpenAI, own proxy such as
-//! LiteLLM or another compatible endpoint), key, model name as a drop-down from the list of the
-//! endpoint and the connection tests.
+//! LiteLLM, another compatible endpoint or a Kong AI Gateway), key, model name as a drop-down from the list of
+//! the endpoint and the connection tests.
 
-use cockpit_core::api::{ConfigChange, EndpointInput, Provider};
+use cockpit_core::api::{ConfigChange, EndpointInput, Gateway, Provider};
 use cockpit_core::setup::{
     EndpointKind, Tone, check_plain_text, model_hint, model_name_read, model_selection,
 };
@@ -20,6 +20,7 @@ fn kind_label(kind: EndpointKind, tool: Provider) -> String {
         EndpointKind::Direct => t!(SetupModelKindDirect, vendor = tool.vendor()),
         EndpointKind::Proxy => t!(SetupModelKindProxy),
         EndpointKind::Compatible => t!(SetupModelKindCompatible),
+        EndpointKind::Kong => t!(SetupModelKindKong),
     }
 }
 
@@ -29,6 +30,7 @@ fn kind_explanation(kind: EndpointKind, tool: Provider) -> String {
         EndpointKind::Direct => t!(SetupModelExplainDirect, vendor = tool.vendor()),
         EndpointKind::Proxy => t!(SetupModelExplainProxy),
         EndpointKind::Compatible => t!(SetupModelExplainCompatible, vendor = tool.vendor()),
+        EndpointKind::Kong => t!(SetupModelExplainKong),
     }
 }
 
@@ -38,6 +40,7 @@ fn kind_placeholder(kind: EndpointKind) -> &'static str {
         EndpointKind::Direct => "",
         EndpointKind::Proxy => "https://litellm.example",
         EndpointKind::Compatible => "https://endpoint.example",
+        EndpointKind::Kong => "https://gateway.example.test/acme-route",
     }
 }
 
@@ -48,6 +51,7 @@ fn kind_key_label(kind: EndpointKind, tool: Provider) -> String {
         EndpointKind::Direct => t!(SetupModelKeyAnthropic),
         EndpointKind::Proxy => t!(SetupModelKeyProxy),
         EndpointKind::Compatible => t!(SetupModelKeyEndpoint),
+        EndpointKind::Kong => t!(SetupModelKeyKong),
     }
 }
 
@@ -56,6 +60,7 @@ pub fn ModelStep(ctx: Context) -> impl IntoView {
     let provider = RwSignal::new(Provider::default());
     let endpoint_kind = RwSignal::new(EndpointKind::Direct);
     let url = RwSignal::new(String::new());
+    let key_header = RwSignal::new(String::new());
     let model = RwSignal::new(String::new());
     let from_hand = RwSignal::new(String::new());
     let list = RwSignal::new(Vec::<String>::new());
@@ -69,8 +74,9 @@ pub fn ModelStep(ctx: Context) -> impl IntoView {
             return;
         }
         let address = e.endpoint_url.unwrap_or_default();
-        endpoint_kind.set(EndpointKind::from_url(&address));
+        endpoint_kind.set(EndpointKind::from_stored(&address, e.endpoint_gateway));
         url.set(address);
+        key_header.set(e.endpoint_key_header.unwrap_or_default());
         model.set(e.endpoint_model.unwrap_or_default());
         provider.set(e.provider);
     });
@@ -96,6 +102,12 @@ pub fn ModelStep(ctx: Context) -> impl IntoView {
             String::new()
         }),
         model,
+        gateway: Some(endpoint_kind.get_untracked().gateway()),
+        key_header: Some(if endpoint_kind.get_untracked() == EndpointKind::Kong {
+            key_header.get_untracked()
+        } else {
+            String::new()
+        }),
     };
 
     let save = move |_| match chosen_model() {
@@ -274,6 +286,20 @@ pub fn ModelStep(ctx: Context) -> impl IntoView {
                                     value=url
                                     placeholder=kind_placeholder(endpoint_kind.get())
                                     hint=t!(SetupModelAddressHint)
+                                    autocomplete="off"
+                                />
+                            }
+                        })
+                }}
+                {move || {
+                    (endpoint_kind.get() == EndpointKind::Kong)
+                        .then(|| {
+                            view! {
+                                <TextField
+                                    label=t!(SetupModelKeyHeaderLabel)
+                                    value=key_header
+                                    placeholder=Gateway::DEFAULT_KEY_HEADER
+                                    hint=t!(SetupModelKeyHeaderHint)
                                     autocomplete="off"
                                 />
                             }
