@@ -10,10 +10,44 @@ pub const RATE: &str = "rateLimit { cost remaining resetAt }";
 /// Projects of the signed-in user and of the organizations they belong to.
 pub fn list_viewer() -> String {
     format!(
-        "query {{ viewer {{ login \
+        "query ViewerProjects {{ viewer {{ login \
            projectsV2(first: 100) {{ nodes {{ {PROJECT_FIELDS} }} }} \
            organizations(first: 50) {{ nodes {{ login \
              projectsV2(first: 100) {{ nodes {{ {PROJECT_FIELDS} }} }} }} }} }} {RATE} }}"
+    )
+}
+
+/// The login of the signed-in user and the organizations they belong to, nothing more.
+pub fn viewer_orgs() -> String {
+    format!(
+        "query ViewerOrgs {{ viewer {{ login \
+           organizations(first: 50) {{ nodes {{ login }} }} }} {RATE} }}"
+    )
+}
+
+/// The projects of the signed-in user alone.
+pub fn viewer_projects() -> String {
+    format!(
+        "query UserProjects {{ viewer {{ login \
+           projectsV2(first: 100) {{ nodes {{ {PROJECT_FIELDS} }} }} }} {RATE} }}"
+    )
+}
+
+/// The projects of the organizations `logins`, one alias per organization; the variables are
+/// `l0, l1 …`. An organization that refuses the credential is `null` and does not spoil the others.
+pub fn org_projects(count: usize) -> String {
+    let mut vars = String::new();
+    let mut body = String::new();
+    for i in 0..count {
+        vars.push_str(&format!("$l{i}: String!, "));
+        body.push_str(&format!(
+            "o{i}: organization(login: $l{i}) {{ login \
+               projectsV2(first: 100) {{ nodes {{ {PROJECT_FIELDS} }} }} }} "
+        ));
+    }
+    format!(
+        "query OrgProjects({}) {{ {body} {RATE} }}",
+        vars.trim_end_matches(", ")
     )
 }
 
