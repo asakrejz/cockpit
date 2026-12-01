@@ -115,6 +115,17 @@ impl Workspace {
         Ok(vec![Note::coded(Target::Settings, text)])
     }
 
+    pub(super) fn perform_finish_setup(&mut self) -> Result<Vec<Note>, ActionError> {
+        if self.setup_finished == Some(true) {
+            return Err(ActionError::Unchanged);
+        }
+        self.setup_finished = Some(true);
+        Ok(vec![Note::coded(
+            Target::Settings,
+            msg!(CoreSetupFinished),
+        )])
+    }
+
     pub(super) fn perform_sync_remote(
         &mut self,
         remote: Remote,

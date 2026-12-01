@@ -158,6 +158,11 @@ pub struct Workspace {
     /// Language of the interface. `None` = not chosen yet, the browser language applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<cockpit_i18n::Lang>,
+    /// Has the person finished the setup assistant? `None` = never decided: states saved before
+    /// this field existed, which count as finished once they hold synced data. Read it with
+    /// [`Workspace::setup_finished`]; change it by `Action::FinishSetup`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setup_finished: Option<bool>,
 }
 
 fn is_default_source(s: &crate::people_link::PeopleSource) -> bool {
@@ -166,6 +171,14 @@ fn is_default_source(s: &crate::people_link::PeopleSource) -> bool {
 
 impl Workspace {
     // ---------- Reading ----------
+
+    /// Is the setup finished? Until it is, the server does not sync and the app shows only the
+    /// assistant. Without a stored decision an installation counts as finished when it has
+    /// synced a source before or holds entries (an installation from before the gate).
+    pub fn setup_finished(&self) -> bool {
+        self.setup_finished
+            .unwrap_or_else(|| !self.sync.sources.is_empty() || !self.items.is_empty())
+    }
 
     pub fn item(&self, id: &str) -> Option<&Item> {
         self.items.iter().find(|i| i.id == id)

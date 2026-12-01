@@ -87,3 +87,4 @@ core_setup.name_source = Tickets from
 core_setup.source_jira = Jira. Change it in the step "Tickets".
 core_setup.source_projects = GitHub Projects. Change it in the step "Tickets".
 core_setup.source_both = Jira and GitHub Projects. Change it in the step "Tickets".
+core_setup.finished = Setup finished.
