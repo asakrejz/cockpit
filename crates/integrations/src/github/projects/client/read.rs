@@ -8,7 +8,7 @@ use cockpit_core::{
 use serde_json::{Value, json};
 
 use super::super::dto::{
-    DetailNode, DetailsData, ItemNode, ItemsData, MetaData, ProjectNode, RepoProjects, ViewerData,
+    DetailNode, DetailsData, ItemNode, ItemsData, MetaData, ProjectNode, RepoProjects,
 };
 use super::super::queries;
 use crate::Error;
@@ -41,18 +41,7 @@ impl GitHubClient {
     /// The projects the credential can see: its own, those of its organizations, and those
     /// linked to `repos` (`owner/name`). Without the right to read projects: [`Error::MissingRight`].
     pub async fn list_projects(&self, repos: &[String]) -> Result<ProjectList, Error> {
-        let data = self
-            .graphql(
-                &queries::list_viewer(),
-                json!({}),
-                Right::ProjectsRead,
-                true,
-            )
-            .await?;
-        let viewer = serde_json::from_value::<ViewerData>(data)
-            .map_err(|e| Error::Response(e.to_string()))?
-            .viewer
-            .unwrap_or_default();
+        let viewer = self.viewer_with_projects().await?;
         let mut owners: Vec<String> = Vec::new();
         if !viewer.login.is_empty() {
             owners.push(viewer.login.clone());

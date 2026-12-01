@@ -9,6 +9,7 @@ use crate::http::{error_from, now_s};
 use crate::{Error, time};
 
 mod read;
+mod viewer;
 
 pub use read::{ItemsPage, MAX_ITEMS, ProjectList};
 
@@ -49,6 +50,22 @@ impl GitHubClient {
         need: Right,
         lenient: bool,
     ) -> Result<Value, Error> {
+        self.graphql_partial(query, variables, need, lenient, false)
+            .await
+            .map(|(data, _)| data)
+    }
+
+    /// Like [`Self::graphql`]; with `tolerate_denied` a refusal (`FORBIDDEN`) of a part of the
+    /// query does not fail the call: the answer holds what was allowed, and the flag says that
+    /// something was refused.
+    pub(crate) async fn graphql_partial(
+        &self,
+        query: &str,
+        variables: Value,
+        need: Right,
+        lenient: bool,
+        tolerate_denied: bool,
+    ) -> Result<(Value, bool), Error> {
         if let Some(rate) = self.rate()
             && rate.remaining < RESERVE
             && let Some(reset) = rate.reset_s
@@ -99,15 +116,17 @@ impl GitHubClient {
                 reset_s: time::parse_iso(&r.reset_at),
             });
         }
+        let denied = tolerate_denied && env.errors.iter().any(is_denial);
         let blocking: Vec<&GqlError> = env
             .errors
             .iter()
             .filter(|e| !(lenient && e.kind == "NOT_FOUND" && !data.is_null()))
+            .filter(|e| !(tolerate_denied && is_denial(e)))
             .collect();
         if !blocking.is_empty() {
             return Err(self.classify(&blocking, need));
         }
-        Ok(data)
+        Ok((data, denied))
     }
 
     /// Remembers what an answer says about the credential: the scopes of a classic token.
@@ -153,10 +172,7 @@ impl GitHubClient {
                 kind: TokenKind::Classic,
             };
         }
-        if let Some(e) = errors
-            .iter()
-            .find(|e| e.kind == "FORBIDDEN" || e.message.contains("Resource not accessible"))
-        {
+        if let Some(e) = errors.iter().find(|e| is_denial(e)) {
             // A refusal below `content` is about the issue behind the item, not the project.
             let right = if e.path.iter().any(|p| p.as_str() == Some("content")) {
                 match need {
@@ -223,6 +239,11 @@ impl GitHubClient {
             .take(30)
             .collect())
     }
+}
+
+/// Does this error say that the credential may not touch the part of the query it is about?
+fn is_denial(e: &GqlError) -> bool {
+    e.kind == "FORBIDDEN" || e.message.contains("Resource not accessible")
 }
 
 /// Which right an `INSUFFICIENT_SCOPES` message asks for: it names the scopes the field needs
