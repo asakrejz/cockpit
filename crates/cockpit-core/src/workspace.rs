@@ -177,7 +177,7 @@ impl Workspace {
     /// synced a source before or holds entries (an installation from before the gate).
     pub fn setup_finished(&self) -> bool {
         self.setup_finished
-            .unwrap_or_else(|| !self.sync.sources.is_empty() || !self.items.is_empty())
+            .unwrap_or(!self.sync.sources.is_empty() || !self.items.is_empty())
     }
 
     pub fn item(&self, id: &str) -> Option<&Item> {
