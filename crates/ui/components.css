@@ -318,6 +318,20 @@ li + li > .ui-inbox-row::before { content: ""; position: absolute; top: 0; right
 .ui-steps__item[aria-current="step"] .ui-steps__no { background: var(--sys-color-tint); color: var(--sys-color-on-tint); }
 .ui-steps__item[data-done] .ui-steps__no { background: var(--sys-color-green); color: #fff; }
 
+/* Step navigation of a multi-step flow: compact header; on wide screens a list beside the page */
+.ui-stepper { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.ui-stepper__list { display: none; list-style: none; margin: 0; padding: 0; }
+.ui-stepper__item { display: block; }
+.ui-stepper__button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 12px 0 6px; border: 0; border-radius: var(--ref-radius-full); background: transparent; font: var(--sys-type-subheadline); font-weight: 500; color: var(--sys-color-secondary-label); text-align: start; cursor: pointer; }
+.ui-stepper__button:hover { background: var(--sys-color-tertiary-fill); }
+.ui-stepper__button:focus-visible { outline: 2px solid var(--sys-color-tint); outline-offset: 2px; }
+.ui-stepper__item[aria-current="step"] .ui-stepper__button { background: var(--sys-color-tint-fill); color: var(--sys-color-label); font-weight: 600; }
+.ui-stepper__item[aria-current="step"] .ui-steps__no { background: var(--sys-color-tint); color: var(--sys-color-on-tint); }
+.ui-stepper__item[data-done] .ui-steps__no { background: var(--sys-color-green); color: #fff; }
+@media (min-width: 1200px) {
+  .ui-stepper__list { display: flex; flex-direction: column; gap: 4px; position: absolute; top: 0; inset-inline-end: calc(100% + 32px); width: 200px; }
+}
+
 /* ---------- Docs helpers (canvas only) ---------- */
 .doc-code { display: block; font: var(--sys-type-footnote); font-family: var(--sys-font-mono); line-height: 1.55; background: var(--sys-color-tertiary-fill); color: var(--sys-color-label); border-radius: var(--ref-radius-16); padding: var(--ref-space-16) var(--ref-space-20); white-space: pre; overflow-x: auto; margin: 0; }
 .doc-token { font: var(--sys-type-caption1); font-family: var(--sys-font-mono); color: var(--sys-color-secondary-label); }

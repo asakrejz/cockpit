@@ -100,6 +100,20 @@ pub fn step_label(step: Step) -> String {
     }
 }
 
+/// One short sentence that says what to do in a step, shown above the step.
+pub fn step_intro(step: Step) -> String {
+    match step {
+        Step::Container => t!(SetupFieldsStepIntroContainer),
+        Step::Source => t!(SetupFieldsStepIntroSource),
+        Step::Jira => t!(SetupFieldsStepIntroJira),
+        Step::GitHub => t!(SetupFieldsStepIntroGithub),
+        Step::Projects => t!(SetupFieldsStepIntroProjects),
+        Step::Model => t!(SetupFieldsStepIntroModel),
+        Step::Live => t!(SetupFieldsStepIntroLive),
+        Step::Done => t!(SetupFieldsStepIntroDone),
+    }
+}
+
 /// A link to a step.
 #[component]
 pub fn StepLink(step: Step) -> impl IntoView {
