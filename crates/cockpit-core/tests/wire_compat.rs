@@ -642,3 +642,23 @@ fn read(name: &str) -> String {
     let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(path).unwrap()
 }
+
+/// A state saved before the setup gate has no `setup_finished`: it counts as finished when a source
+/// was synced (or entries exist), and saving does not invent the field. A fresh state is unfinished.
+#[test]
+fn a_state_from_before_the_setup_gate_counts_as_finished() {
+    for legacy in [
+        "legacy_before_setup_gate_workspace.json",
+        "legacy_demo_workspace.json",
+        "legacy_busy_workspace.json",
+    ] {
+        let text = read(legacy);
+        assert!(!text.contains("setup_finished"), "{legacy}");
+        let (ws, revision) = persist::load_with_revision(&text).expect("old state loads");
+        assert_eq!(ws.setup_finished, None, "{legacy}");
+        assert!(ws.setup_finished(), "{legacy}");
+        let saved = persist::save_with_revision(&ws, revision);
+        assert!(!saved.contains("setup_finished"), "{legacy}");
+    }
+    assert!(!Workspace::default().setup_finished());
+}

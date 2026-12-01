@@ -11,7 +11,7 @@ use cockpit_core::{
 };
 
 /// How many variants `Action` has. See [`slot`].
-const VARIANTS: usize = 59;
+const VARIANTS: usize = 60;
 
 /// Gives every variant its own number. The `match` has no wildcard arm on purpose: a new variant
 /// does not compile until it is added here, and then [`every_action`] has to contain it (the test
@@ -76,7 +76,8 @@ fn slot(action: &Action) -> usize {
         Action::SetRepoRules { .. } => 55,
         Action::SetNotifyChannel { .. } => 56,
         Action::SetQuietHours { .. } => 57,
-        Action::SyncRemote { .. } => 58,
+        Action::FinishSetup => 58,
+        Action::SyncRemote { .. } => 59,
     }
 }
 
@@ -442,6 +443,7 @@ fn every_action() -> Vec<Action> {
         Action::SetQuietHours {
             quiet: QuietHours::default(),
         },
+        Action::FinishSetup,
         Action::SyncRemote {
             remote: Remote::default(),
         },

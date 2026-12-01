@@ -112,11 +112,20 @@ async fn fixture(enabled: bool, with_secrets: bool, debounce: Duration, port: u1
         sources,
         settings,
     );
+    state.inner.live.set_state_for_test(finished_setup());
     Fixture {
         state,
         github,
         jira,
         secrets,
+    }
+}
+
+/// An empty workspace whose setup is finished: only then is anything synced.
+fn finished_setup() -> cockpit_core::Workspace {
+    cockpit_core::Workspace {
+        setup_finished: Some(true),
+        ..Default::default()
     }
 }
 

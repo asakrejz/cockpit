@@ -221,6 +221,7 @@ impl Workspace {
             Action::SetLanguage { language } => self.perform_set_language(language),
             Action::SetAgentLimits { limits } => self.perform_set_agent_limits(limits),
             Action::SetRepoRules { repo, rules } => self.perform_set_repo_rules(repo, rules),
+            Action::FinishSetup => self.perform_finish_setup(),
             Action::SyncRemote { remote } => self.perform_sync_remote(remote, at_ms),
         }
     }

@@ -255,15 +255,17 @@ impl Store {
                 match result {
                     Ok((ws, revision)) => {
                         store.set_online();
-                        if !store.loaded.get_untracked() {
-                            store.loaded.set(true);
-                        }
                         store.attempts.set_value(0);
                         let previous = store.revision.get_value();
                         if previous != Some(revision) {
                             store.revision.set_value(Some(revision));
                             // On the first load everything is "new" – that should not ring.
                             store.adopt(ws, previous.is_some());
+                        }
+                        // After `adopt`: `loaded` must never be true while the workspace is
+                        // still the empty default (see `setup_pending`).
+                        if !store.loaded.get_untracked() {
+                            store.loaded.set(true);
                         }
                     }
                     Err(CallError::Unreachable) => store.lost(),
@@ -278,6 +280,13 @@ impl Store {
             }
             store.loading.set_value(false);
         });
+    }
+
+    /// Is the server's state loaded and the setup not finished yet? Then the app shows only the
+    /// setup assistant: no navigation, no notices from sync or agents, every other address leads
+    /// back to the assistant.
+    pub fn setup_pending(&self) -> bool {
+        self.loaded.get() && !self.ws.with(Workspace::setup_finished)
     }
 
     /// Takes over the state of the server; the selection stays if the entry still exists.
@@ -334,6 +343,9 @@ impl Store {
     /// Derives the events from the before/after and reports those for the browser.
     /// Runs after loading a new state.
     fn announce_changes(&self, before: &Workspace, after: &Workspace) {
+        if !after.setup_finished() {
+            return;
+        }
         let events = notify::events(before, after);
         let deliveries =
             notify::deliveries(&events, &after.notifications, browser::minute_of_day());

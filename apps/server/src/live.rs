@@ -135,6 +135,11 @@ impl Live {
         lock(&self.snapshot).ws.clone()
     }
 
+    /// Has the person finished the setup ([`Workspace::setup_finished`])?
+    pub fn setup_finished(&self) -> bool {
+        lock(&self.snapshot).ws.setup_finished()
+    }
+
     pub fn revision(&self) -> u64 {
         lock(&self.snapshot).revision
     }

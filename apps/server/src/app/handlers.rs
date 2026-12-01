@@ -122,12 +122,14 @@ pub(super) async fn action(State(state): State<AppState>, body: Bytes) -> Respon
         cockpit_core::Action::SelectJiraProject { .. }
     );
     let filter_action = matches!(request.action, cockpit_core::Action::SetInboxFilter { .. });
+    // The first sync starts as soon as the person finishes the setup, not at the next tick.
+    let setup_finished = matches!(request.action, cockpit_core::Action::FinishSetup);
     match state.action_run(request.action).await {
         Ok(answer) => {
             // Another sprint view asks Jira for other tickets (all open ones, the backlog …).
             let sprint_switched =
                 filter_action && state.inner.live.copy().inbox_filter.sprint != sprint_before;
-            if project_switched || sprint_switched {
+            if project_switched || sprint_switched || setup_finished {
                 let s = state.clone();
                 tokio::spawn(async move {
                     if let Err(e) = s.sync().await {
