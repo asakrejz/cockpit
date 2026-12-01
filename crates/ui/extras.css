@@ -496,17 +496,6 @@ body.ui-scroll-locked { overflow: hidden; }
   .ui-stepper button { height: var(--sys-size-hit); }
 }
 
-/* Narrow: a long button label wraps instead of being cut off at the edge of its box. */
-@media (max-width: 1100px) {
-  .ui-button:not([data-shape="circle"]) {
-    max-width: 100%;
-    height: auto;
-    padding-block: var(--ref-space-8);
-    white-space: normal;
-    text-align: center;
-  }
-}
-
 /* Two levels (SplitView with `level`): list or detail, never both. The detail slides in from the
    right, the list comes back from the left. Own tokens for the slide; tokens.css stays as it is. */
 :root, [data-theme] {
@@ -569,11 +558,8 @@ body.ui-scroll-locked { overflow: hidden; }
   .ui-diff__line--select { min-height: 34px; align-items: center; }
 }
 
-/* Long status texts wrap instead of being cut off. */
-@media (max-width: 1100px) {
-  .ui-status { white-space: normal; }
-  .ui-status::before { flex: none; }
-}
+/* The marker of a status keeps its size when the text shrinks. */
+.ui-status::before { flex: none; }
 
 /* Narrow: tighter segmented pickers (fewer wrapped rows), and rounded corners that suit two rows. */
 @media (max-width: 640px) {
@@ -870,7 +856,7 @@ body.ui-scroll-locked { overflow: hidden; }
 .ui-card > *, .ui-pane__header > *, .ui-pane__body > * { min-width: 0; }
 .ui-list__title { overflow-wrap: anywhere; }
 .ui-list__detail { min-width: 0; max-width: 50%; overflow-wrap: anywhere; text-align: end; }
-.ui-badge[data-variant="count"], .ui-avatar, .ui-status, .ui-list__icon, .ui-list__chevron { flex: none; }
+.ui-badge[data-variant="count"], .ui-avatar, .ui-list__icon, .ui-list__chevron { flex: none; }
 .ui-root img, .ui-root video, .ui-root svg { max-width: 100%; }
 .ui-root svg { flex-shrink: 0; }
 /* Code: blocks scroll sideways inside their box, inline code breaks. */
@@ -891,7 +877,10 @@ body.ui-scroll-locked { overflow: hidden; }
 .ui-stepper, .ui-combo__label, .ui-navbar__link, .ui-sidebar__item, .ui-sidebar__label-text, .ui-tabbar__item,
 .ui-bottomnav__item, .ui-bottomnav__label { white-space: nowrap; }
 .ui-button, .ui-badge, .ui-chip, .ui-segmented { max-width: 100%; }
-.ui-button { min-width: 0; }
+.ui-button, .ui-status { min-width: 0; }
+/* The label span is the block that can end with "…"; the box itself stays unclipped for the hit area. */
+.ui-button__label, .ui-status__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-button[data-shape="circle"] .ui-button__label { display: contents; }
 .ui-badge, .ui-chip, .ui-segmented button, .ui-navbar__link, .ui-tabbar__item { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ui-segmented button { flex: 1 1 auto; }
 
