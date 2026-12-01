@@ -174,6 +174,15 @@ impl AppState {
     /// regular tick leaves out sources whose webhooks arrive and that were asked recently).
     pub async fn sync_sources(&self, only: &[Source]) -> Result<SyncResponse, ActionFailure> {
         let inner = &self.inner;
+        // The one gate for every sync (the tick, webhooks, "Sync now", a changed filter, the end of
+        // a sign-in): until the setup is finished nothing is asked from Jira, GitHub or Projects.
+        if !inner.live.setup_finished() {
+            return Ok(SyncResponse {
+                active: false,
+                revision: inner.live.revision(),
+                logged: 0,
+            });
+        }
         let _only_one = inner.sync.lock().await;
         let services = self.services().await;
         if services.is_empty() {

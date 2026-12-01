@@ -120,10 +120,7 @@ impl Workspace {
             return Err(ActionError::Unchanged);
         }
         self.setup_finished = Some(true);
-        Ok(vec![Note::coded(
-            Target::Settings,
-            msg!(CoreSetupFinished),
-        )])
+        Ok(vec![Note::coded(Target::Settings, msg!(CoreSetupFinished))])
     }
 
     pub(super) fn perform_sync_remote(

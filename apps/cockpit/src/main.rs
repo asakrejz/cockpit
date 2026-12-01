@@ -80,7 +80,20 @@ fn App() -> impl IntoView {
     // every `set`, even with the same value: with `store.loaded` (set after every refresh of the
     // state) that rebuilt the whole page – and with it the setup assistant, back to step 1.
     let loaded = Memo::new(move |_| store.loaded.get());
-    let page = Memo::new(move |_| store.route.with(Route::page));
+    // While the setup is not finished the setup assistant is the only page, whatever the address.
+    let page = Memo::new(move |_| {
+        if store.setup_pending() {
+            Route::Setup
+        } else {
+            store.route.with(Route::page)
+        }
+    });
+    Effect::new(move |_| {
+        if store.setup_pending() && !store.route.with(Route::is_setup) {
+            store.replace_route(&Route::Setup);
+        }
+    });
+    let nav_shown = Memo::new(move |_| store.loaded.get() && !store.setup_pending());
 
     // Changing the language rebuilds the visible tree once, so every text is read again. The state
     // (store, workspace, route) lives above and stays.
@@ -106,10 +119,10 @@ fn App() -> impl IntoView {
                     Route::OverviewMember(_) | Route::OverviewAll => view! { <OverviewPage /> }.into_any(),
                     }
                 }}
-                <Show when=move || store.loaded.get()>
+                <Show when=move || nav_shown.get()>
                     <sidebar::AppNav />
+                    <toasts::Toasts />
                 </Show>
-                <toasts::Toasts />
         }
     };
 

@@ -391,3 +391,25 @@ fn query_token_and_event_names() {
     assert!(!event_name_ok(&"a".repeat(65)));
     assert!(!event_name_ok("<script>"));
 }
+
+#[tokio::test]
+async fn nothing_is_synced_until_the_setup_is_finished() {
+    let f = plain().await;
+    f.state
+        .inner
+        .live
+        .set_state_for_test(cockpit_core::Workspace::default());
+    assert_eq!(
+        gh(&f, "pull_request", "d1", r#"{"action":"opened"}"#).await,
+        StatusCode::ACCEPTED
+    );
+    let answer = f.state.sync().await.unwrap();
+    assert!(!answer.active);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(count(&f.github, "/user").await, 0);
+    assert_eq!(count(&f.jira, "/rest/api/3/myself").await, 0);
+
+    f.state.inner.live.set_state_for_test(finished_setup());
+    assert!(f.state.sync().await.unwrap().active);
+    assert_eq!(count(&f.github, "/user").await, 1);
+}

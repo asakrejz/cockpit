@@ -280,6 +280,13 @@ impl Store {
         });
     }
 
+    /// Is the server's state loaded and the setup not finished yet? Then the app shows only the
+    /// setup assistant: no navigation, no notices from sync or agents, every other address leads
+    /// back to the assistant.
+    pub fn setup_pending(&self) -> bool {
+        self.loaded.get() && !self.ws.with(Workspace::setup_finished)
+    }
+
     /// Takes over the state of the server; the selection stays if the entry still exists.
     /// With `announce` it reports what has changed compared to the previous state.
     fn adopt(&self, ws: Workspace, announce: bool) {
@@ -334,6 +341,9 @@ impl Store {
     /// Derives the events from the before/after and reports those for the browser.
     /// Runs after loading a new state.
     fn announce_changes(&self, before: &Workspace, after: &Workspace) {
+        if !after.setup_finished() {
+            return;
+        }
         let events = notify::events(before, after);
         let deliveries =
             notify::deliveries(&events, &after.notifications, browser::minute_of_day());
