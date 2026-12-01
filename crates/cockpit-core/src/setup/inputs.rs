@@ -242,6 +242,17 @@ pub fn endpoint_url_read(text: &str) -> Result<String, Msg> {
     Ok(url.trim_end_matches('/').to_string())
 }
 
+/// The name of the header that carries the key at a Kong gateway: an HTTP token (letters, digits and
+/// `!#$%&'*+-.^_`|~`), at most 100 characters. Empty stays empty (= the default of the gateway).
+pub fn key_header_read(text: &str) -> Result<String, Msg> {
+    let t = text.trim();
+    let token = |c: char| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c);
+    if t.chars().count() > 100 || !t.chars().all(token) {
+        return Err(msg!(CoreSetupKeyHeaderInvalid));
+    }
+    Ok(t.to_string())
+}
+
 /// Checks a model name typed by hand: not empty, without whitespace and control characters, not too long.
 pub fn model_name_read(text: &str) -> Result<String, Msg> {
     let t = text.trim();

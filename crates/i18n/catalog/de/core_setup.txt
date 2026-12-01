@@ -87,3 +87,4 @@ core_setup.name_source = Tickets aus
 core_setup.source_jira = Jira. Ändern kannst du das im Schritt „Tickets“.
 core_setup.source_projects = GitHub Projects. Ändern kannst du das im Schritt „Tickets“.
 core_setup.source_both = Jira und GitHub Projects. Ändern kannst du das im Schritt „Tickets“.
+core_setup.key_header_invalid = Der Name des Headers darf nur Buchstaben, Ziffern und die Zeichen ! # $ % & ' * + - . ^ _ ` | ~ enthalten (höchstens 100).

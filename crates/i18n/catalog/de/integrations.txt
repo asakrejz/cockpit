@@ -51,3 +51,4 @@ integrations.plan_no_project = Die Felder des Projekts sind noch nicht geladen. 
 integrations.plan_no_status_field = Das Projekt hat kein Statusfeld (ein Auswahlfeld namens Status)
 integrations.plan_no_column = Das Statusfeld des Projekts hat keine Spalte für „{status}“
 integrations.plan_no_priority = Das Projekt hat kein Feld Priority mit einer Auswahl für diese Priorität
+integrations.endpoint_no_list = {who} bietet keine Modellliste an. Er antwortet und nimmt den Key an. Trage den Modellnamen von Hand ein; Cockpit kann ihn nicht prüfen.

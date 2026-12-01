@@ -51,3 +51,4 @@ integrations.plan_no_project = The fields of the project are not loaded yet. Syn
 integrations.plan_no_status_field = The project has no status field (a single-select field called Status)
 integrations.plan_no_column = The status field of the project has no column for "{status}"
 integrations.plan_no_priority = The project has no Priority field with a choice for this priority
+integrations.endpoint_no_list = {who} offers no model list. It answers and accepts the key. Enter the model name by hand; Cockpit cannot check it.

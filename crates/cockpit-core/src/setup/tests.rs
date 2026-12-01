@@ -1,5 +1,5 @@
 use super::*;
-use crate::api::KeyResponse;
+use crate::api::{Gateway, KeyResponse};
 use cockpit_i18n::Lang;
 use cockpit_i18n::Msg;
 
@@ -336,10 +336,16 @@ fn endpoint_kinds_roundtrip_and_follow_the_url() {
     for a in EndpointKind::ALL {
         assert_eq!(EndpointKind::from_id(a.id()), Some(a));
     }
-    assert_eq!(EndpointKind::from_url(""), EndpointKind::Direct);
-    assert_eq!(EndpointKind::from_url("http://x:1"), EndpointKind::Proxy);
+    let stored = |url, gateway| EndpointKind::from_stored(url, gateway);
+    assert_eq!(stored("", Gateway::Standard), EndpointKind::Direct);
+    assert_eq!(stored("", Gateway::Kong), EndpointKind::Direct);
+    assert_eq!(stored("http://x:1", Gateway::Standard), EndpointKind::Proxy);
+    assert_eq!(stored("http://x:1", Gateway::Kong), EndpointKind::Kong);
+    assert_eq!(EndpointKind::Kong.gateway(), Gateway::Kong);
+    assert_eq!(EndpointKind::Proxy.gateway(), Gateway::Standard);
     assert!(!EndpointKind::Direct.needs_address());
     assert!(EndpointKind::Compatible.needs_address());
+    assert!(EndpointKind::Kong.needs_address());
     assert!(
         !EndpointKind::Direct
             .explanation(Provider::ClaudeCode)
@@ -873,4 +879,29 @@ fn the_summary_reflects_only_the_chosen_ticket_source() {
             .render(Lang::En)
             .starts_with("GitHub Projects")
     );
+}
+
+#[test]
+fn key_header_names_are_http_tokens() {
+    assert_eq!(key_header_read(" apikey ").unwrap(), "apikey");
+    assert_eq!(key_header_read("X-Api-Key").unwrap(), "X-Api-Key");
+    assert_eq!(key_header_read("").unwrap(), "");
+    for bad in ["api key", "key:", "a\nb", "Schlüssel", &"a".repeat(101)] {
+        assert!(key_header_read(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn gateway_decides_how_the_key_travels() {
+    assert_eq!(Gateway::Standard.key_header(Some("apikey")), None);
+    assert_eq!(Gateway::Kong.key_header(None).as_deref(), Some("apikey"));
+    assert_eq!(Gateway::Kong.key_header(Some("  ")).as_deref(), Some("apikey"));
+    assert_eq!(
+        Gateway::Kong.key_header(Some("X-Team-Key")).as_deref(),
+        Some("X-Team-Key")
+    );
+    assert_eq!(Gateway::from_id(" Kong "), Some(Gateway::Kong));
+    assert_eq!(Gateway::from_id("x"), None);
+    let g: Gateway = serde_json::from_str("\"something-new\"").unwrap();
+    assert_eq!(g, Gateway::Standard);
 }

@@ -34,3 +34,7 @@ server_config.bind_invalid = COCKPIT_BIND={value} is not an IP address, for exam
 server_config.public_port_invalid = COCKPIT_PUBLIC_PORT={value} is not a port number
 server_config.key_unknown = The file {file} has the key "{key}" in the section [{section}], which does not exist. Rename it or delete the line. The valid names are in docs/configuration.md.
 server_config.key_unknown_top = The file {file} has the top-level key or section "{key}", which does not exist. Rename it or delete it. The valid names are in docs/configuration.md.
+server_config.gateway_unknown = [agent.endpoint] gateway "{gateway}" is unknown. Use "kong" or leave the key out.
+server_config.gateway_needs_url = [agent.endpoint] gateway needs an url, the address of the gateway route.
+server_config.key_header_needs_kong = [agent.endpoint] key_header only works with gateway = "kong".
+server_config.key_header_invalid = [agent.endpoint] key_header is not a valid header name (letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, at most 100).
