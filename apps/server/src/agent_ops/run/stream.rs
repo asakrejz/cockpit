@@ -55,7 +55,7 @@ pub(super) async fn container_start(
     kind_env(
         &mut cmd,
         access.provider,
-        access.endpoint_url.as_deref(),
+        access.endpoint(),
         access.key.expose(),
         &access.model,
     );

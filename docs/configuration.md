@@ -80,6 +80,8 @@ repo = "acme/app"
 [agent.endpoint]                  # model access, see "Model provider and endpoint"
 url = "https://litellm.example"   # empty or omitted = directly at the provider
 model = "claude-sonnet-5-5"
+# gateway = "kong"                # Kong AI Gateway, see "Model provider and endpoint"
+# key_header = "apikey"           # header that carries the key (only with gateway = "kong")
 
 [server]                          # optional webhooks, see the setup guide
 webhooks = false                  # default: both webhook routes answer 404
@@ -330,6 +332,27 @@ All three run under the same rules (see [security.md](security.md#the-agent)); t
 take hints while running (hints reach the agent with the next run). `[agent.endpoint]` says where model requests go: with
 `url` to a compatible endpoint (LiteLLM, another proxy), without `url` directly to the provider of the tool (Anthropic,
 for `codex` OpenAI); `model` is the name as the endpoint offers it. The key is `agent-key` in `config/.env`.
+
+### Kong AI Gateway
+
+`[agent.endpoint] gateway = "kong"` (setup step "Model", kind "Kong AI Gateway") sends the key in a header of its own
+instead of `Authorization: Bearer`. `url` is the address of the Kong route and is used as entered, including its path
+(`https://gateway.example.test/acme-route`): nothing is stripped and no `/v1` is added where the address already ends in
+one. `key_header` names the header (default `apikey`, the header of Kong's key-auth plugin); it is only valid together with
+`gateway = "kong"`, and `gateway` needs a `url`. The key is still `agent-key` in `config/.env`.
+
+The backend hands the header name to the container as `COCKPIT_KEY_HEADER` (a name, never the key) and the runner derives
+the settings of each tool from it:
+
+| `provider` | Address | Key |
+|------------|---------|-----|
+| `claude-agent-sdk`, `claude-code` | `ANTHROPIC_BASE_URL` = `url` | `ANTHROPIC_AUTH_TOKEN` as before, and `ANTHROPIC_CUSTOM_HEADERS` = `<key_header>: <key>` (process environment only) |
+| `codex` | `model_providers.cockpit.base_url` = `url` plus `/v1` if missing | `OPENAI_API_KEY` as before, and `model_providers.cockpit.env_http_headers` maps `<key_header>` to `OPENAI_API_KEY`, so the key is never an argument |
+
+"Test connection" and "Load models" still ask `GET <url>/v1/models` with the key in the header. Kong often has no model
+list there, so the answer is read differently: `401`/`403` is a wrong key and an unreachable host is an error, as always,
+but `404`/`405` (or an answer that is no list) only means "this gateway has no list": the test succeeds with a hint, the
+model name is entered by hand, and Cockpit cannot check that the name exists. The test from the container behaves the same.
 
 "Load models" calls `GET /api/agent/models`; the backend then queries `GET <url>/v1/models` (proxy: `Authorization:
 Bearer`; direct at Anthropic: `https://api.anthropic.com/v1/models` with `x-api-key` and `anthropic-version`; direct at

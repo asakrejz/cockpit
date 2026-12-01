@@ -6,6 +6,12 @@
 //! * Codex (OpenAI-compatible endpoint): always `Authorization: Bearer <key>`, directly at
 //!   `https://api.openai.com/v1/models`.
 //!
+//! * A Kong AI Gateway ([`Target::with_key_header`]): the key travels in a header of its own, and the route
+//!   path of the address is kept as entered. Kong often has no model list. The probe is still the same
+//!   `GET <route>/v1/models`: the gateway checks the key before it looks at the path, so a wrong key
+//!   (401/403) and an unreachable host show up, while a 404 or 405 (no such path behind the route) only
+//!   means "no list": the call counts as successful and the model name is entered by hand.
+//!
 //! Only what the endpoint answers is reported (model IDs) – **never the key**. The call follows
 //! no redirects, so the key does not end up elsewhere, has a timeout and reads only
 //! a limited amount of the response.
@@ -39,6 +45,8 @@ pub struct Target {
     pub direct: bool,
     /// An OpenAI-compatible endpoint (Codex) instead of an Anthropic-compatible one.
     pub openai: bool,
+    /// The header that carries the key at a Kong gateway; `None` = the usual `Authorization: Bearer`.
+    pub key_header: Option<String>,
 }
 
 impl Target {
@@ -55,6 +63,7 @@ impl Target {
                 base: u.trim_end_matches('/').to_string(),
                 direct: false,
                 openai,
+                key_header: None,
             },
             None => Target {
                 base: direct_base
@@ -63,7 +72,24 @@ impl Target {
                     .to_string(),
                 direct: true,
                 openai,
+                key_header: None,
             },
+        }
+    }
+
+    /// A Kong gateway: the key goes in this header instead of `Authorization: Bearer`, and a missing
+    /// model list is no error. Has no effect on a direct target.
+    pub fn with_key_header(mut self, header: Option<String>) -> Target {
+        self.key_header = header.filter(|_| !self.direct);
+        self
+    }
+
+    /// `<base>/v1/models`; a Kong route address that already ends in `/v1` is not given a second one.
+    fn models_url(&self) -> String {
+        if self.key_header.is_some() && self.base.ends_with("/v1") {
+            format!("{}/models", self.base)
+        } else {
+            format!("{}/v1/models", self.base)
         }
     }
 
@@ -166,7 +192,8 @@ pub fn ids_order(mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Vec<String>, Failed> {
+/// `None`: the endpoint is a Kong gateway that has no model list (see the module comment).
+async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Option<Vec<String>>, Failed> {
     let key = key.filter(|k| !k.is_empty()).ok_or(Failed::NoKey)?;
     let client = reqwest::Client::builder()
         .user_agent(concat!("cockpit-server/", env!("CARGO_PKG_VERSION")))
@@ -174,8 +201,10 @@ async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Vec<String>, Fai
         .redirect(Policy::none())
         .build()
         .map_err(|e| Failed::ClientNotStartable(e.without_url().to_string()))?;
-    let mut request = client.get(format!("{}/v1/models", target.base));
-    request = if target.direct && !target.openai {
+    let mut request = client.get(target.models_url());
+    request = if let Some(header) = &target.key_header {
+        request.header(header.as_str(), key.expose())
+    } else if target.direct && !target.openai {
         // The list is paged; 1000 is the highest Anthropic allows.
         request
             .query(&[("limit", "1000")])
@@ -195,6 +224,15 @@ async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Vec<String>, Fai
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
         return Err(Failed::KeyRejected);
     }
+    let kong = target.key_header.is_some();
+    if kong
+        && matches!(
+            status,
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+        )
+    {
+        return Ok(None);
+    }
     if !status.is_success() {
         return Err(Failed::Status(status.as_u16()));
     }
@@ -212,27 +250,41 @@ async fn fetch(target: &Target, key: Option<&Secret>) -> Result<Vec<String>, Fai
             Err(_) => return Err(Failed::NoDirectory),
         }
     }
-    let json: serde_json::Value = serde_json::from_slice(&body).map_err(|_| Failed::NoDirectory)?;
-    let data = json["data"].as_array().ok_or(Failed::NoDirectory)?;
-    Ok(ids_order(
+    let list = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|json| json["data"].as_array().cloned());
+    let Some(data) = list else {
+        return if kong {
+            Ok(None)
+        } else {
+            Err(Failed::NoDirectory)
+        };
+    };
+    Ok(Some(ids_order(
         data.iter()
             .filter_map(|m| m["id"].as_str())
             .filter(|id| id_usable(id))
             .map(str::to_string)
             .collect(),
-    ))
+    )))
 }
 
 /// The endpoint's model IDs for the drop-down. Without a key nothing is called.
 pub async fn models_load(target: &Target, key: Option<&Secret>) -> ModelList {
     match fetch(target, key).await {
-        Ok(models) if models.is_empty() => ModelList {
+        Ok(None) => ModelList {
+            reachable: true,
+            key_ok: true,
+            hint: Some(msg!(IntegrationsEndpointNoList, who = target.who())),
+            ..Default::default()
+        },
+        Ok(Some(models)) if models.is_empty() => ModelList {
             reachable: true,
             key_ok: true,
             hint: Some(msg!(IntegrationsEndpointNoModels, who = target.who())),
             ..Default::default()
         },
-        Ok(models) => ModelList {
+        Ok(Some(models)) => ModelList {
             loaded: true,
             reachable: true,
             key_ok: true,
@@ -259,7 +311,18 @@ pub async fn verify(target: &Target, key: Option<&Secret>, model: Option<&str>) 
         ..Default::default()
     };
     let names = match fetch(target, key).await {
-        Ok(n) => n,
+        Ok(Some(n)) => n,
+        Ok(None) => {
+            // Reachable and the key is accepted; without a list the name cannot be compared.
+            result.reachable = true;
+            result.key_ok = true;
+            result.model_present = model.is_some();
+            let hint = match model {
+                None => msg!(IntegrationsEndpointNoModelSet),
+                Some(_) => msg!(IntegrationsEndpointNoList, who = target.who()),
+            };
+            return set_hint(result, hint);
+        }
         Err(m) => {
             result.reachable = m.reachable();
             return set_hint(result, m.msg(target));

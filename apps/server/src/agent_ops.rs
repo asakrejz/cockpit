@@ -102,12 +102,23 @@ struct Access {
     provider: Provider,
     /// `None` = directly at the provider.
     endpoint_url: Option<String>,
+    /// The header that carries the key at a Kong gateway.
+    key_header: Option<String>,
     key: Secret,
     model: String,
     git_base: String,
     github: Secret,
     /// How the folders reach the agent container.
     io: agent_run::AgentIo,
+}
+
+impl Access {
+    fn endpoint(&self) -> agent_run::EndpointAddress<'_> {
+        agent_run::EndpointAddress {
+            url: self.endpoint_url.as_deref(),
+            key_header: self.key_header.as_deref(),
+        }
+    }
 }
 
 enum End {
@@ -169,6 +180,7 @@ impl AppState {
             cli: self
                 .cli_path(&container)
                 .ok_or_else(|| vec![msg!(ServerRunAccessNoCli)])?,
+            key_header: endpoint.key_header(),
             endpoint_url: endpoint.url,
             key: self
                 .agent_key()

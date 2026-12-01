@@ -121,6 +121,7 @@ fn with_endpoint(
             endpoint: Some(EndpointConfig {
                 url: url.map(str::to_string),
                 model: Some("claude-sonnet-5-5".into()),
+                ..Default::default()
             }),
         },
         anthropic_api: anthropic_api.map(str::to_string),

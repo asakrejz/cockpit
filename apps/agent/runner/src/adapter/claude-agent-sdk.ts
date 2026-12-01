@@ -8,6 +8,7 @@ import { type Run, recordJob } from "../git.ts";
 import { type Policy, decide, policyOf } from "../policy.ts";
 import type { Adapter, Input } from "./interface.ts";
 import { finishReview } from "../review.ts";
+import { claudeCustomHeaders } from "../gateway.ts";
 import { ClaudeTranslator, type SdkMessage, describe, planFromAnswer } from "./claude-messages.ts";
 
 export { describe, planFromAnswer };
@@ -127,6 +128,7 @@ export async function run(a: Job, d: Dependencies): Promise<number> {
     maxTurns: plan ? 25 : 120,
     env: {
       ...d.env,
+      ...claudeCustomHeaders(d.env),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
       ANTHROPIC_SMALL_FAST_MODEL: model,
       ANTHROPIC_DEFAULT_HAIKU_MODEL: model,

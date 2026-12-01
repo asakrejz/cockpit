@@ -104,7 +104,10 @@ The server-side variables are in [../../docs/configuration.md](../../docs/config
 
 The backend passes the values to the container only as `-e NAME` (never in the argument list). With an endpoint
 address (a proxy such as LiteLLM, another compatible endpoint): `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`
-(bearer). Without an address (directly at Anthropic): `ANTHROPIC_API_KEY` (`x-api-key`). Always also
+(bearer). Without an address (directly at Anthropic): `ANTHROPIC_API_KEY` (`x-api-key`). At a Kong gateway
+the backend also passes `COCKPIT_KEY_HEADER` (the name of the header for the key): `src/gateway.ts` turns it into
+`ANTHROPIC_CUSTOM_HEADERS` for Claude Code and the Agent SDK, and the Codex adapter into
+`model_providers.cockpit.env_http_headers` (header name to `OPENAI_API_KEY`), so the key is never an argument. Always also
 `ANTHROPIC_MODEL`. Names that are not used are removed by the backend from the inherited environment so that no key
 from the person's shell ends up in the container.
 

@@ -4,7 +4,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 
 use cockpit_core::AgentRepo;
-use cockpit_core::api::Provider;
+use cockpit_core::api::{Gateway, Provider};
 use cockpit_i18n::{Msg, msg};
 use serde::Deserialize;
 

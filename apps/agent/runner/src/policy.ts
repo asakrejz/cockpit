@@ -83,7 +83,7 @@ const FORBIDDEN_COMMANDS: [RegExp, TextId][] = [
   [/\b(sudo|su|chmod\s+-R|chown)\b/, "deny_command_rights"],
   [/\brm\s+(-\S+\s+)*\/(\s|$)/, "deny_command_rm"],
   [/(^|[\s;&|])\.git\//, "deny_command_git_dir"],
-  [/\b(printenv|env)\b|\$\{?(ANTHROPIC_AUTH_TOKEN|ANTHROPIC_API_KEY)/, "deny_command_secrets"],
+  [/\b(printenv|env)\b|\$\{?(ANTHROPIC_AUTH_TOKEN|ANTHROPIC_API_KEY|ANTHROPIC_CUSTOM_HEADERS)/, "deny_command_secrets"],
 ];
 
 /** Why the agent must not change the file `path` (relative to the root, inside it), or `null` if it may.

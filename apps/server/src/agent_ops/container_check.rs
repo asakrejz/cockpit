@@ -38,6 +38,7 @@ impl AppState {
         if let Some(problem) = image.and_then(|p| agent_run::image_problem(p.state, p.hint)) {
             return not(msg!(ServerRunCheckThenTest, problem = problem));
         }
+        let key_header = endpoint.key_header();
         let mac = cockpit_integrations::endpoint::verify(
             &self.endpoint_target(),
             Some(&key),
@@ -48,7 +49,10 @@ impl AppState {
             self,
             &cli,
             choice.provider,
-            endpoint.url.as_deref(),
+            agent_run::EndpointAddress {
+                url: endpoint.url.as_deref(),
+                key_header: key_header.as_deref(),
+            },
             &key,
             endpoint.model.as_deref().unwrap_or("-"),
             self.agent_io(&status),
@@ -149,11 +153,11 @@ pub(super) fn check_job_write(dir: &Path, language: cockpit_i18n::Lang) -> std::
 pub(super) fn kind_env(
     cmd: &mut Command,
     provider: Provider,
-    endpoint_url: Option<&str>,
+    endpoint: agent_run::EndpointAddress,
     key: &str,
     model: &str,
 ) {
-    for (name, value) in agent_run::env_for_kind(provider, endpoint_url, key, model) {
+    for (name, value) in agent_run::env_for_kind(provider, endpoint, key, model) {
         match value {
             Some(w) => cmd.env(name, w),
             None => cmd.env_remove(name),
@@ -165,7 +169,7 @@ pub(super) async fn check_container(
     state: &AppState,
     cli: &Path,
     provider: Provider,
-    endpoint_url: Option<&str>,
+    endpoint: agent_run::EndpointAddress<'_>,
     key: &Secret,
     model: &str,
     io: agent_run::AgentIo,
@@ -188,7 +192,7 @@ pub(super) async fn check_container(
     });
     let mut cmd = Command::new(cli);
     cmd.args(&args);
-    kind_env(&mut cmd, provider, endpoint_url, key.expose(), model);
+    kind_env(&mut cmd, provider, endpoint, key.expose(), model);
     if io == agent_run::AgentIo::Copy {
         if let Err(m) = copy_io::prepare(cli, cmd, &name, &dir, &dir).await {
             let _ = std::fs::remove_dir_all(&dir);

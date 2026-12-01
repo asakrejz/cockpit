@@ -2,6 +2,8 @@
 
 use cockpit_i18n::{Msg, msg};
 
+use crate::api::Gateway;
+
 use super::*;
 
 /// Where the agent sends its model requests. The only config difference is whether an address is set;
@@ -14,13 +16,16 @@ pub enum EndpointKind {
     Proxy,
     /// Another compatible endpoint (Anthropic-compatible, for Codex OpenAI-compatible).
     Compatible,
+    /// Kong AI Gateway: the key travels in a header of its own.
+    Kong,
 }
 
 impl EndpointKind {
-    pub const ALL: [EndpointKind; 3] = [
+    pub const ALL: [EndpointKind; 4] = [
         EndpointKind::Direct,
         EndpointKind::Proxy,
         EndpointKind::Compatible,
+        EndpointKind::Kong,
     ];
 
     pub fn id(self) -> &'static str {
@@ -28,6 +33,7 @@ impl EndpointKind {
             EndpointKind::Direct => "direkt",
             EndpointKind::Proxy => "proxy",
             EndpointKind::Compatible => "kompatibel",
+            EndpointKind::Kong => "kong",
         }
     }
 
@@ -41,15 +47,28 @@ impl EndpointKind {
             EndpointKind::Direct => msg!(SetupModelKindDirect, vendor = tool.vendor()),
             EndpointKind::Proxy => msg!(SetupModelKindProxy),
             EndpointKind::Compatible => msg!(SetupModelKindCompatible),
+            EndpointKind::Kong => msg!(SetupModelKindKong),
         }
     }
 
-    /// What is in the stored configuration: without an address direct, otherwise a proxy.
-    pub fn from_url(url: &str) -> EndpointKind {
+    /// What is in the stored configuration: without an address direct, with the Kong gateway Kong,
+    /// otherwise a proxy.
+    pub fn from_stored(url: &str, gateway: Gateway) -> EndpointKind {
         if url.trim().is_empty() {
             EndpointKind::Direct
+        } else if gateway == Gateway::Kong {
+            EndpointKind::Kong
         } else {
             EndpointKind::Proxy
+        }
+    }
+
+    /// The `[agent.endpoint] gateway` this kind is stored as.
+    pub fn gateway(self) -> Gateway {
+        if self == EndpointKind::Kong {
+            Gateway::Kong
+        } else {
+            Gateway::Standard
         }
     }
 
@@ -65,6 +84,7 @@ impl EndpointKind {
             EndpointKind::Direct => msg!(SetupModelExplainDirect, vendor = vendor),
             EndpointKind::Proxy => msg!(SetupModelExplainProxy),
             EndpointKind::Compatible => msg!(SetupModelExplainCompatible, vendor = vendor),
+            EndpointKind::Kong => msg!(SetupModelExplainKong),
         }
     }
 
@@ -73,6 +93,7 @@ impl EndpointKind {
             EndpointKind::Direct => "",
             EndpointKind::Proxy => "https://litellm.example",
             EndpointKind::Compatible => "https://endpoint.example",
+            EndpointKind::Kong => "https://gateway.example.test/acme-route",
         }
     }
 
@@ -82,6 +103,7 @@ impl EndpointKind {
             EndpointKind::Direct => msg!(SetupModelKeyAnthropic),
             EndpointKind::Proxy => msg!(SetupModelKeyProxy),
             EndpointKind::Compatible => msg!(SetupModelKeyEndpoint),
+            EndpointKind::Kong => msg!(SetupModelKeyKong),
         }
     }
 }

@@ -1,5 +1,12 @@
 use super::*;
 
+fn at(url: Option<&str>) -> EndpointAddress<'_> {
+    EndpointAddress {
+        url,
+        key_header: None,
+    }
+}
+
 #[test]
 fn lines_are_read_truncated_and_unknown_discarded() {
     let e = line_read(
@@ -105,7 +112,7 @@ fn command_line_without_secrets_and_with_the_shared_switches() {
     // The values belong in the environment of the child process.
     let env = env_for_kind(
         Provider::ClaudeAgentSdk,
-        Some("http://localhost:4000/"),
+        at(Some("http://localhost:4000/")),
         "sk-geheim",
         "claude-sonnet-5-5",
     );
@@ -169,7 +176,7 @@ fn direct_at_provider_gives_only_the_api_key_further() {
     for empty in [None, Some(""), Some("  ")] {
         let env = env_for_kind(
             Provider::ClaudeAgentSdk,
-            empty,
+            at(empty),
             "sk-ant-geheim",
             "claude-opus-5-5",
         );
@@ -181,7 +188,7 @@ fn direct_at_provider_gives_only_the_api_key_further() {
     // Every name that we set for the process is also in the `-e` list, and the other family is only removed.
     for p in Provider::ALL {
         let names = kind_env_names(p);
-        for (n, v) in env_for_kind(p, None, "k", "m") {
+        for (n, v) in env_for_kind(p, at(None), "k", "m") {
             if v.is_some() {
                 assert!(names.contains(&n), "{p:?} {n}");
             }
@@ -192,7 +199,7 @@ fn direct_at_provider_gives_only_the_api_key_further() {
 #[test]
 fn every_tool_gets_its_adapter_and_the_names_of_its_endpoint_family() {
     for p in [Provider::ClaudeAgentSdk, Provider::ClaudeCode] {
-        let env = env_for_kind(p, Some("http://localhost:4000"), "sk-geheim", "m");
+        let env = env_for_kind(p, at(Some("http://localhost:4000")), "sk-geheim", "m");
         assert!(env.contains(&("COCKPIT_PROVIDER", Some(p.id().to_string()))));
         assert!(env.contains(&("ANTHROPIC_AUTH_TOKEN", Some("sk-geheim".into()))));
         assert!(env.contains(&("ANTHROPIC_MODEL", Some("m".into()))));
@@ -204,7 +211,7 @@ fn every_tool_gets_its_adapter_and_the_names_of_its_endpoint_family() {
     // Codex: bearer key in OPENAI_API_KEY, address with the local machine renamed, model in COCKPIT_MODEL.
     let env = env_for_kind(
         Provider::Codex,
-        Some("http://127.0.0.1:4000/"),
+        at(Some("http://127.0.0.1:4000/")),
         "sk-geheim",
         "gpt-x",
     );
@@ -221,7 +228,7 @@ fn every_tool_gets_its_adapter_and_the_names_of_its_endpoint_family() {
         assert!(env.contains(&(gone, None)), "{gone}");
     }
     // Directly at OpenAI: no base address.
-    let direct = env_for_kind(Provider::Codex, None, "k", "m");
+    let direct = env_for_kind(Provider::Codex, at(None), "k", "m");
     assert!(direct.contains(&("OPENAI_BASE_URL", None)));
     let args = run_args(&RunCommand {
         name: "n",
@@ -264,4 +271,57 @@ fn names_are_clean() {
     assert_eq!(container_name("BAU-142", 7), "cockpit-run-BAU-142-7");
     assert_eq!(container_name("a b/#1", 7), "cockpit-run-a-b--1-7");
     assert_eq!(run_dir("a b/#1"), "a_b__1");
+}
+
+#[test]
+fn a_kong_gateway_hands_the_header_name_to_the_runner_and_never_the_key() {
+    let kong = EndpointAddress {
+        url: Some("https://gateway.example.test/acme-route/"),
+        key_header: Some(" apikey "),
+    };
+    for p in Provider::ALL {
+        let env = env_for_kind(p, kong, "dummy-key", "m");
+        assert!(
+            env.contains(&(KEY_HEADER_ENV, Some("apikey".into()))),
+            "{p:?}"
+        );
+        assert!(kind_env_names(p).contains(&KEY_HEADER_ENV));
+        // The route path is passed on as entered (only a trailing slash goes).
+        let base = if p.openai_compatible() {
+            "OPENAI_BASE_URL"
+        } else {
+            "ANTHROPIC_BASE_URL"
+        };
+        assert!(env.contains(&(base, Some("https://gateway.example.test/acme-route".into()))));
+        // The key stays a value of the process environment, the header name is not the key.
+        assert_eq!(
+            env.iter()
+                .filter(|(_, v)| v.as_deref() == Some("dummy-key"))
+                .count(),
+            1
+        );
+        // Without a Kong header the variable is removed from the inherited environment.
+        let plain = env_for_kind(p, at(Some("http://localhost:4000")), "dummy-key", "m");
+        assert!(plain.contains(&(KEY_HEADER_ENV, None)));
+    }
+    // Directly at the provider there is no header, even if one is left in the settings.
+    let direct = EndpointAddress {
+        url: None,
+        key_header: Some("apikey"),
+    };
+    let env = env_for_kind(Provider::ClaudeCode, direct, "k", "m");
+    assert!(env.contains(&(KEY_HEADER_ENV, None)));
+    let text = run_args(&RunCommand {
+        name: "n",
+        run: "r",
+        clone: Path::new("/c"),
+        clone_only_read: false,
+        job: Path::new("/j"),
+        stdin_open: false,
+        provider: Provider::ClaudeCode,
+        io: AgentIo::Bind,
+    })
+    .join(" ");
+    assert!(text.contains("-e COCKPIT_KEY_HEADER"), "{text}");
+    assert!(!text.contains("dummy-key") && !text.contains("apikey"));
 }

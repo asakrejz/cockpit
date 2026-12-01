@@ -57,6 +57,53 @@ impl Provider {
     }
 }
 
+/// How the endpoint at `[agent.endpoint] url` takes the key.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Gateway {
+    /// Kong AI Gateway: the key travels in a header of its own, by default [`Gateway::DEFAULT_KEY_HEADER`].
+    Kong,
+    /// `Authorization: Bearer <key>` (LiteLLM and other compatible endpoints); also what an unknown name means.
+    #[default]
+    #[serde(other)]
+    Standard,
+}
+
+impl Gateway {
+    /// The header Kong's key-auth plugin reads when `[agent.endpoint] key_header` is not set.
+    pub const DEFAULT_KEY_HEADER: &'static str = "apikey";
+
+    /// The name in `config.toml` (`[agent.endpoint] gateway`) and in the JSON.
+    pub fn id(self) -> &'static str {
+        match self {
+            Gateway::Standard => "standard",
+            Gateway::Kong => "kong",
+        }
+    }
+
+    pub fn from_id(text: &str) -> Option<Gateway> {
+        let t = text.trim().to_lowercase();
+        [Gateway::Standard, Gateway::Kong]
+            .into_iter()
+            .find(|g| g.id() == t)
+    }
+
+    /// The header that carries the key, or `None` for the bearer key. `custom` is
+    /// `[agent.endpoint] key_header`; it only applies to Kong.
+    pub fn key_header(self, custom: Option<&str>) -> Option<String> {
+        match self {
+            Gateway::Standard => None,
+            Gateway::Kong => Some(
+                custom
+                    .map(str::trim)
+                    .filter(|h| !h.is_empty())
+                    .unwrap_or(Self::DEFAULT_KEY_HEADER)
+                    .to_string(),
+            ),
+        }
+    }
+}
+
 /// The agent's connection to its model, as `GET /api/health` reports it. Never the key itself,
 /// only whether one is in the .env file.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
@@ -213,7 +260,8 @@ pub struct EndpointCheck {
     /// The endpoint accepted the key.
     #[serde(default)]
     pub key_ok: bool,
-    /// The configured model name is in the endpoint's list.
+    /// The configured model name is in the endpoint's list; a Kong gateway without a list counts as
+    /// present (the name cannot be checked, the hint says so).
     #[serde(default)]
     pub model_present: bool,
     /// What to do next or what the cause was.

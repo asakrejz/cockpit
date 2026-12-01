@@ -59,6 +59,10 @@ pub(super) struct FileSync {
 pub(super) struct FileEndpoint {
     pub(super) url: Option<String>,
     pub(super) model: Option<String>,
+    /// `kong`; missing = the usual bearer key.
+    pub(super) gateway: Option<String>,
+    /// The header that carries the key (Kong only).
+    pub(super) key_header: Option<String>,
 }
 
 #[derive(Deserialize)]

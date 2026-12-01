@@ -1,4 +1,5 @@
 use super::*;
+use cockpit_core::api::Gateway;
 use cockpit_i18n::Lang;
 
 #[tokio::test]
@@ -182,6 +183,34 @@ async fn claude_code_and_codex_start_runs_with_their_adapter_and_names() {
 }
 
 #[test]
+fn a_kong_gateway_gives_the_run_its_route_and_key_header() {
+    let w = world(true);
+    let choice = |gateway, key_header: Option<&str>| AgentChoice {
+        provider: Provider::ClaudeCode,
+        endpoint: Some(EndpointConfig {
+            url: Some("https://gateway.example.test/acme-route".into()),
+            model: Some("claude-sonnet-5-5".into()),
+            gateway,
+            key_header: key_header.map(str::to_string),
+        }),
+    };
+    let state = with_choice(&w, choice(Gateway::Kong, None));
+    let z = state.access().unwrap();
+    assert_eq!(
+        z.endpoint_url.as_deref(),
+        Some("https://gateway.example.test/acme-route")
+    );
+    assert_eq!(z.key_header.as_deref(), Some("apikey"));
+    let state = with_choice(&w, choice(Gateway::Kong, Some("X-Team-Key")));
+    assert_eq!(
+        state.access().unwrap().key_header.as_deref(),
+        Some("X-Team-Key")
+    );
+    let state = with_choice(&w, choice(Gateway::Standard, None));
+    assert_eq!(state.access().unwrap().key_header, None);
+}
+
+#[test]
 fn direct_at_provider_needs_only_key_and_model() {
     let w = world(true);
     let state = with_choice(
@@ -191,6 +220,7 @@ fn direct_at_provider_needs_only_key_and_model() {
             endpoint: Some(EndpointConfig {
                 url: None,
                 model: Some("claude-opus-5-5".into()),
+                ..Default::default()
             }),
         },
     );

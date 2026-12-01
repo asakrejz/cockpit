@@ -323,3 +323,5 @@ async fn without_a_key_nothing_is_called_and_the_key_never_shows_up() {
 async fn second_server() -> MockServer {
     proxy(ResponseTemplate::new(500)).await
 }
+
+mod kong;

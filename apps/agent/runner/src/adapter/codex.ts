@@ -10,7 +10,8 @@
 //  * The model endpoint is a provider defined per `-c` flag; the key is read by Codex from the environment variable
 //    named there (`OPENAI_API_KEY`), it is never an argument.
 // Endpoint: `OPENAI_BASE_URL` (proxy or compatible endpoint, `/v1` is added if missing) or directly at OpenAI,
-// always `OPENAI_API_KEY` as the bearer key; the model comes in `COCKPIT_MODEL`.
+// always `OPENAI_API_KEY` as the bearer key; the model comes in `COCKPIT_MODEL`. At a Kong gateway
+// (`COCKPIT_KEY_HEADER`) the provider also sends the key in that header, read by Codex from the same variable.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,6 +20,7 @@ import { type Job, systemText, tasksText } from "../job.ts";
 import { tx } from "../texts.ts";
 import { type Outcome, type Spec, type Translator, baseEnv, runCli } from "./cli.ts";
 import type { Adapter } from "./interface.ts";
+import { keyHeader } from "../gateway.ts";
 import type { Sink } from "../event.ts";
 
 /** The central definition of the CLI call. */
@@ -41,7 +43,7 @@ export function codexBase(env: Record<string, string | undefined>): string {
 }
 
 /** The arguments of `codex`. The prompt comes through stdin (`-`), the key through the environment. */
-export function codexArgs(o: { model: string; plan: boolean; root: string; base: string }): string[] {
+export function codexArgs(o: { model: string; plan: boolean; root: string; base: string; keyHeader?: string | null }): string[] {
   const c = (k: string, v: string | boolean) => ["-c", `${k}=${typeof v === "boolean" ? v : JSON.stringify(v)}`];
   const p = `model_providers.${CODEX.provider}`;
   return [
@@ -58,6 +60,8 @@ export function codexArgs(o: { model: string; plan: boolean; root: string; base:
     ...c(`${p}.base_url`, o.base),
     ...c(`${p}.env_key`, CODEX.keyVariable),
     ...c(`${p}.wire_api`, CODEX.wireApi),
+    // `env_http_headers` maps a header name to the environment variable that holds its value: the key stays out of the arguments.
+    ...(o.keyHeader ? ["-c", `${p}.env_http_headers={ ${JSON.stringify(o.keyHeader)} = ${JSON.stringify(CODEX.keyVariable)} }`] : []),
     "-",
   ];
 }
@@ -173,7 +177,7 @@ export function codex(): Adapter {
         return {
           label: "Codex",
           command: CODEX.command,
-          args: codexArgs({ model, plan: job.mode === "plan" || job.mode === "review", root: d.root, base: codexBase(d.env) }),
+          args: codexArgs({ model, plan: job.mode === "plan" || job.mode === "review", root: d.root, base: codexBase(d.env), keyHeader: keyHeader(d.env) }),
           env: codexEnv(d.env, home),
           // Codex has no system prompt flag: the fixed rules go in front of the task.
           stdin: `${systemText(job)}\n\n${tasksText(job, { canAsk: false })}`,

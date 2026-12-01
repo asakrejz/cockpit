@@ -22,6 +22,7 @@ async fn check_out_the_container_names_vpn_when_only_the_mac_the_proxy_reached()
             endpoint: Some(EndpointConfig {
                 url: Some(proxy.uri()),
                 model: Some("claude-sonnet-5-5".into()),
+                ..Default::default()
             }),
         },
         ..w.state.inner.settings.clone()
@@ -109,6 +110,7 @@ async fn check_out_the_container_for_codex_uses_the_openai_names() {
             endpoint: Some(EndpointConfig {
                 url: Some(proxy.uri()),
                 model: Some("gpt-test".into()),
+                ..Default::default()
             }),
         },
         ..w.state.inner.settings.clone()

@@ -121,6 +121,10 @@ const TEXTS = {
     de: "Im Container ist kein Key (OPENAI_API_KEY) eingestellt.",
     en: "The container has no key (OPENAI_API_KEY) set.",
   },
+  check_no_list: {
+    de: "{who} antwortet aus dem Container und nimmt den Key an, hat aber keine Modellliste.",
+    en: "{who} answers from the container and accepts the key, but has no model list.",
+  },
   check_answers: { de: "{who} antwortet aus dem Container.", en: "{who} answers from the container." },
   check_key_refused: {
     de: "{who} antwortet aus dem Container, lehnt den Key aber ab (Status {status}).",

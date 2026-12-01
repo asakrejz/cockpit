@@ -129,6 +129,12 @@ pub struct EndpointInput {
     pub url: Option<String>,
     #[serde(default)]
     pub model: Option<String>,
+    /// `[agent.endpoint] gateway`; `Standard` removes the key.
+    #[serde(default)]
+    pub gateway: Option<Gateway>,
+    /// `[agent.endpoint] key_header` (Kong only); empty removes the key.
+    #[serde(default)]
+    pub key_header: Option<String>,
 }
 
 /// Body of `PUT /api/config`: only the sections that change. Keys do not belong
@@ -207,6 +213,11 @@ pub struct Setup {
     pub endpoint_url: Option<String>,
     #[serde(default)]
     pub endpoint_model: Option<String>,
+    #[serde(default)]
+    pub endpoint_gateway: Gateway,
+    /// The configured header name for the key (Kong); `None` = the default of the gateway.
+    #[serde(default)]
+    pub endpoint_key_header: Option<String>,
     /// The address entered as callback in the GitHub App.
     #[serde(default)]
     pub callback_github: String,
