@@ -179,7 +179,7 @@
 }
 
 /* Label of a sidebar entry: one line, ends with "…". */
-.ui-sidebar__label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-sidebar__label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Segmented picker: never wider than its container; if the options do not fit they wrap. */
 .ui-segmented { max-width: 100%; flex-wrap: wrap; }
@@ -396,7 +396,7 @@
 .ui-bottomnav__item[aria-current="page"] { font-weight: 600; }
 .ui-bottomnav__item[aria-current="page"] svg { color: var(--sys-color-label); }
 .ui-bottomnav__item:focus-visible { outline: none; box-shadow: var(--sys-focus-ring); }
-.ui-bottomnav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-bottomnav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ui-bottomnav__icon { position: relative; display: inline-flex; }
 .ui-bottomnav__badge {
   position: absolute;
@@ -790,7 +790,7 @@ body.ui-scroll-locked { overflow: hidden; }
   height: 1px;
   background: var(--sys-color-separator, var(--sys-color-secondary-fill));
 }
-.ui-combo__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-combo__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ui-combo__hint { padding: var(--ref-space-8) var(--ref-space-12); color: var(--sys-color-secondary-label); font: var(--sys-type-footnote); }
 /* The person picker inside a list row: takes the free width. */
 .ck-assignee { flex: 1 1 220px; min-width: 0; }
@@ -870,9 +870,7 @@ body.ui-scroll-locked { overflow: hidden; }
 .ui-card > *, .ui-pane__header > *, .ui-pane__body > * { min-width: 0; }
 .ui-list__title { overflow-wrap: anywhere; }
 .ui-list__detail { min-width: 0; max-width: 50%; overflow-wrap: anywhere; text-align: end; }
-.ui-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-badge[data-variant="count"], .ui-avatar, .ui-status, .ui-list__icon, .ui-list__chevron { flex: none; }
-.ui-button { max-width: 100%; }
 .ui-root img, .ui-root video, .ui-root svg { max-width: 100%; }
 .ui-root svg { flex-shrink: 0; }
 /* Code: blocks scroll sideways inside their box, inline code breaks. */
@@ -883,6 +881,19 @@ body.ui-scroll-locked { overflow: hidden; }
 .ui-field__input, .ui-select, .ui-root textarea, .ui-root input { max-width: 100%; min-width: 0; }
 .ui-field__label, .ui-field__hint { overflow-wrap: anywhere; }
 .ck-empty, .ck-gate { overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------
+   Controls keep their label on one line. A label never wraps inside its control: a control that is
+   too narrow shrinks and ends its label with "…" (the component sets `title` where the full text is
+   needed); a row of controls wraps between the controls (`.ui-flex-wrap`, `.ui-segmented`).
+   --------------------------------------------------------------------- */
+.ui-button, .ui-badge, .ui-chip, .ui-status, .ui-toggle, .ui-segmented button, .ui-select,
+.ui-stepper, .ui-combo__label, .ui-navbar__link, .ui-sidebar__item, .ui-sidebar__label-text, .ui-tabbar__item,
+.ui-bottomnav__item, .ui-bottomnav__label { white-space: nowrap; }
+.ui-button, .ui-badge, .ui-chip, .ui-segmented { max-width: 100%; }
+.ui-button { min-width: 0; }
+.ui-badge, .ui-chip, .ui-segmented button, .ui-navbar__link, .ui-tabbar__item { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-segmented button { flex: 1 1 auto; }
 
 /* ---------------------------------------------------------------------
    Cards: a column, the body grows, the footer (name, meta, actions) sits at the bottom.

@@ -16,6 +16,11 @@ const LONG_WORD: &str =
     "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenhalterungsschraube";
 const URL: &str = "https://example.invalid/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb?q=1";
 const BRANCH: &str = "feature/PROJ-12345-ein-sehr-langer-branch-name-ohne-ein-einziges-leerzeichen-der-nicht-aufhoert";
+const LONG_LABELS: &[(&str, &str)] = &[
+    ("a", "Zugangsdaten überprüfen"),
+    ("b", "Vollständigkeitsprüfung"),
+    ("c", "Donaudampfschifffahrtsgesellschaft"),
+];
 const SHORT_BODY: &str = "Kurz";
 
 fn card(title: &'static str, body: &'static str, who: &'static str) -> impl IntoView {
@@ -33,6 +38,8 @@ fn card(title: &'static str, body: &'static str, who: &'static str) -> impl Into
 }
 
 fn render() -> AnyView {
+    let picked = RwSignal::new("a");
+    let on = RwSignal::new(true);
     view! {
         <div data-extreme="" style="min-width: 0">
             <Section title="Karten · gleiche Höhe, Fußzeile unten rechts" api="<CardGrid> · <Card> · <CardBody> · <CardFooter>">
@@ -43,6 +50,18 @@ fn render() -> AnyView {
                         {card("", "", "")}
                         {card("Mittel", "Ein normaler Satz mit etwas mehr Text als bei der kurzen Karte.", "Chris")}
                     </CardGrid>
+                </div>
+            </Section>
+            <Section title="Steuerelemente · Beschriftung bleibt einzeilig" api="<Button> · <Segmented> · <Badge> · <Chip> · <Toggle>">
+                <div class="ui-pane" data-extreme-pane="" style="padding: 16px">
+                    <div class="ui-hstack ui-flex-wrap ui-gap-8">
+                        <Button>"Zugangsdaten überprüfen und speichern"</Button>
+                        <Button variant=ButtonStyle::BorderedProminent>"Vollständigkeitsprüfung starten"</Button>
+                        <Badge>{LONG_WORD}</Badge>
+                        <Chip>{BRANCH}</Chip>
+                        <Toggle checked=on aria_label="Benachrichtigungen" />
+                    </div>
+                    <Segmented options=LONG_LABELS value=picked aria_label="Lange Beschriftungen" />
                 </div>
             </Section>
             <Section title="Listenzeilen" api="<ListRow> · .ui-ellipsis">

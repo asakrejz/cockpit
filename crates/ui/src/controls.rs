@@ -42,6 +42,7 @@ pub fn Segmented(
                     view! {
                         <button
                             type="button"
+                            title=label
                             aria-pressed=move || (value.get() == id).to_string()
                             on:click=move |_| value.set(id)
                         >
@@ -81,6 +82,7 @@ pub fn SegmentedPicker(
                     view! {
                         <button
                             type="button"
+                            title=label
                             aria-pressed=move || (value.get() == id).to_string()
                             on:click=move |_| on_change.run(id)
                         >
