@@ -38,34 +38,74 @@ use model::ModelStep;
 use projects::ProjectsStep;
 use source::SourceStep;
 
-/// The progress display: one item per step in the order of [`Step::ALL`]. All steps before the
-/// current one count as done.
+/// The compact step header: "Step 3 of 6 · GitHub" and a progress bar. Only the steps that apply
+/// to the current choice count; they are numbered consecutively.
 #[component]
-fn StepProgress(
-    #[prop(into)] current: Signal<usize>,
+fn StepHeader(
+    #[prop(into)] current: Signal<Step>,
     #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
 ) -> impl IntoView {
+    let number = move || current.get().number(from.get()).unwrap_or(1);
+    let total = move || Step::count(from.get());
     view! {
-        <ol class="ui-steps" aria-label=move || t!(SetupProgress)>
-            {Step::ALL
-                .iter()
-                .enumerate()
-                .map(|(i, step)| {
-                    let step = *step;
-                    view! {
-                        <li
-                            class="ui-steps__item"
-                            style:display=move || (!step.shown(from.get())).then_some("none")
-                            aria-current=move || (current.get() == i).then_some("step")
-                            data-done=move || (current.get() > i).then_some("")
-                        >
-                            <span class="ui-steps__no">{i + 1}</span>
-                            {move || fields::step_label(step)}
-                        </li>
-                    }
-                })
-                .collect_view()}
-        </ol>
+        <div class="ui-wizard__head">
+            <p class="t-headline">
+                {move || {
+                    t!(
+                        SetupStepOf,
+                        number = number().to_string(),
+                        total = total().to_string(),
+                        name = fields::step_label(current.get())
+                    )
+                }}
+            </p>
+            {move || view! { <Progress value=number() max=total() label=t!(SetupProgress) /> }}
+        </div>
+    }
+}
+
+/// The list of the shown steps for wide screens. Every step jumps there; the current one has
+/// `aria-current`, earlier ones count as done.
+#[component]
+fn StepList(
+    #[prop(into)] current: Signal<Step>,
+    #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
+    jump: Callback<Step>,
+) -> impl IntoView {
+    view! {
+        <nav aria-label=move || t!(SetupStepsList)>
+            <ol class="ui-wizard__list">
+                {Step::ALL
+                    .iter()
+                    .map(|step| {
+                        let step = *step;
+                        view! {
+                            <Show when=move || step.shown(from.get())>
+                                <li
+                                    class="ui-wizard__item"
+                                    aria-current=move || (current.get() == step).then_some("step")
+                                    data-done=move || {
+                                        (step.number(from.get()) < current.get().number(from.get()))
+                                            .then_some("")
+                                    }
+                                >
+                                    <button
+                                        type="button"
+                                        class="ui-wizard__button"
+                                        on:click=move |_| jump.run(step)
+                                    >
+                                        <span class="ui-steps__no">
+                                            {move || step.number(from.get())}
+                                        </span>
+                                        {fields::step_label(step)}
+                                    </button>
+                                </li>
+                            </Show>
+                        }
+                    })
+                    .collect_view()}
+            </ol>
+        </nav>
     }
 }
 
@@ -75,7 +115,6 @@ pub fn SetupPage() -> impl IntoView {
     // Every visit asks anew: a lot can have happened between two visits.
     let ctx = Context::create(store);
     let step = RwSignal::new(Step::Container);
-    let index = Signal::derive(move || step.get().index());
     // The step is part of the address (`#/setup/jira`), so it survives a reload of the page and
     // the back button works. Without a step in the address the assistant opens at the first step
     // that is not done yet (see below), once.
@@ -140,7 +179,13 @@ pub fn SetupPage() -> impl IntoView {
 
     view! {
         <div class="ck-setup">
-            <Container readable=true>
+            <Container>
+              <div class="ui-wizard">
+                <div class="ui-wizard__layout">
+                <aside class="ui-wizard__side">
+                    <StepList current=step from=from jump=jump />
+                </aside>
+                <div class="ui-wizard__main">
                 <VStack class="ck-setup-flow">
                     <VStack class="ui-gap-10">
                         <HStack class="ui-gap-10">
@@ -155,7 +200,9 @@ pub fn SetupPage() -> impl IntoView {
                         <p class="t-title3 t-secondary">{t!(SetupIntro)}</p>
                     </VStack>
 
-                    <StepProgress current=index from=from />
+                    <StepHeader current=step from=from />
+
+                    <p class="t-body">{move || fields::step_intro(step.get())}</p>
 
                     {move || {
                         if !ready.get() {
@@ -201,6 +248,9 @@ pub fn SetupPage() -> impl IntoView {
                         }}
                     </HStack>
                 </VStack>
+                </div>
+                </div>
+              </div>
             </Container>
         </div>
     }

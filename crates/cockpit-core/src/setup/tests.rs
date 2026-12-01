@@ -18,6 +18,27 @@ fn steps_walk_forward_and_back() {
 }
 
 #[test]
+fn steps_are_numbered_among_the_shown_ones() {
+    use crate::TicketsFrom;
+    let numbers = |from| Step::ALL.iter().map(|s| s.number(from)).collect::<Vec<_>>();
+    assert_eq!(Step::count(TicketsFrom::Both), Step::ALL.len());
+    assert_eq!(
+        numbers(TicketsFrom::Both),
+        (1..=8).map(Some).collect::<Vec<_>>()
+    );
+    assert_eq!(Step::count(TicketsFrom::Jira), Step::ALL.len() - 1);
+    assert_eq!(Step::Projects.number(TicketsFrom::Jira), None);
+    assert_eq!(Step::Model.number(TicketsFrom::Jira), Some(5));
+    assert_eq!(Step::Jira.number(TicketsFrom::GitHubProjects), None);
+    assert_eq!(Step::GitHub.number(TicketsFrom::GitHubProjects), Some(3));
+    for from in TicketsFrom::ALL {
+        let last = Step::shown_steps(from).last();
+        assert_eq!(last, Some(Step::Done));
+        assert_eq!(Step::Done.number(from), Some(Step::count(from)));
+    }
+}
+
+#[test]
 fn step_addresses_use_english_ids() {
     assert_eq!(Step::Model.hash(), "#/setup/model");
     assert_eq!(Step::Done.hash(), "#/setup/done");

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { claudeArgs, claudeCode, claudeEnv, claudeSettings } from "../src/adapter/claude-code.ts";
 import { hookAnswer } from "../src/hook.ts";
 import { job } from "./helpers.ts";
-import { TOKEN, adapterEnv, commits, fakeBin, repo } from "./cli-helpers.ts";
+import { TOKEN, adapterEnv, commits, fakeBin, missingEnv, repo } from "./cli-helpers.ts";
 
 const PROXY = { ANTHROPIC_BASE_URL: "http://cockpit-host:4000", ANTHROPIC_AUTH_TOKEN: TOKEN, ANTHROPIC_MODEL: "claude-sonnet-5-5" };
 const j = (line: unknown) => JSON.stringify(line);
@@ -215,10 +215,10 @@ test("settings: hook on every tool and denied tools", () => {
 });
 
 test("missing program and missing model", async () => {
-  const { s, d } = adapterEnv("/nicht/da", repo(), PROXY);
+  const { s, d } = missingEnv(repo(), PROXY);
   assert.equal(await claudeCode().run(job(), d), 2);
   assert.match((s.e[0] as any).text, /Claude Code is not in the image/);
-  const x = adapterEnv("/nicht/da", repo(), {});
+  const x = missingEnv(repo(), {});
   assert.equal(await claudeCode().run(job(), x.d), 1);
   assert.match((x.s.e[0] as any).text, /ANTHROPIC_MODEL is missing/);
 });

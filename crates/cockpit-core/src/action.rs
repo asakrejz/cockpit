@@ -330,6 +330,9 @@ pub enum Action {
         quiet: QuietHours,
     },
     // Miscellaneous
+    /// The person finishes the setup assistant (the button in its summary). Only then do the
+    /// sync and the rest of the app start.
+    FinishSetup,
     /// The sync: merges the state of Jira and GitHub with the workspace
     /// (see [`crate::sync`]). Only the system triggers it – the backend after every fetch.
     SyncRemote {
@@ -343,8 +346,9 @@ impl Action {
     ///
     /// * `Some(Actor::User)`: everything that reaches Jira or GitHub (every action that
     ///   `cockpit_integrations::outbound::plan_call` can turn into a call, and the pull request and
-    ///   project flows of the server), merging, the follow-up jobs of the real agent and removing
-    ///   runs. Neither the agent nor the system may do those.
+    ///   project flows of the server), merging, the follow-up jobs of the real agent, removing
+    ///   runs and finishing the setup (only the person decides that). Neither the agent nor the
+    ///   system may do those.
     /// * `Some(Actor::System)`: only the backend itself (the sync, closing a finished run).
     /// * `Some(Actor::Agent)`: only the agent in the container, through the backend.
     ///
@@ -371,7 +375,8 @@ impl Action {
             | Action::AddressReviewThreads { .. }
             | Action::FixFailedChecks { .. }
             | Action::StartPrReview { .. }
-            | Action::CreatePullRequest { .. } => Some(Actor::User),
+            | Action::CreatePullRequest { .. }
+            | Action::FinishSetup => Some(Actor::User),
             Action::SyncRemote { .. } | Action::CloseAgentRun { .. } => Some(Actor::System),
             Action::ReportAgent { .. } => Some(Actor::Agent),
             Action::MarkDone { .. }

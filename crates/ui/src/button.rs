@@ -160,7 +160,7 @@ pub fn Button(
                 aria-disabled=move || disabled.get().then_some("true")
                 on:click=click
             >
-                {children()}
+                <span class="ui-button__label">{children()}</span>
             </a>
         }
         .into_any(),
@@ -176,7 +176,7 @@ pub fn Button(
                 disabled=move || disabled.get()
                 on:click=click
             >
-                {children()}
+                <span class="ui-button__label">{children()}</span>
             </button>
         }
         .into_any(),

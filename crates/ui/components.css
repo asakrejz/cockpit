@@ -52,7 +52,7 @@
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: var(--comp-button-height-regular); padding-inline: var(--comp-button-pad-regular);
   border: 0; border-radius: var(--comp-button-radius);
-  font: var(--sys-type-body); letter-spacing: var(--sys-tracking-body); white-space: nowrap;
+  font: var(--sys-type-body); letter-spacing: var(--sys-tracking-body);
   text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background: var(--comp-button-bordered-bg); color: var(--comp-button-bordered-fg);
   transition: transform var(--sys-motion-bouncy), background-color var(--sys-motion-fade), filter var(--sys-motion-fade), box-shadow var(--sys-motion-fade);
@@ -317,6 +317,25 @@ li + li > .ui-inbox-row::before { content: ""; position: absolute; top: 0; right
 .ui-steps__item[aria-current="step"] { background: var(--sys-color-tint-fill); color: var(--sys-color-label); font-weight: 600; }
 .ui-steps__item[aria-current="step"] .ui-steps__no { background: var(--sys-color-tint); color: var(--sys-color-on-tint); }
 .ui-steps__item[data-done] .ui-steps__no { background: var(--sys-color-green); color: #fff; }
+
+/* Step navigation of a multi-step flow: a compact header in the content; from a container width on,
+   a list column beside it (the container is the wizard, so a side bar of the app does not matter). */
+.ui-wizard { --ui-wizard-side: 15rem; container-type: inline-size; }
+.ui-wizard__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ref-space-32); }
+.ui-wizard__main { min-width: 0; max-width: var(--sys-container-readable); }
+.ui-wizard__side { display: none; }
+.ui-wizard__head { display: flex; flex-direction: column; gap: var(--ref-space-8); }
+.ui-wizard__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ref-space-4); }
+.ui-wizard__button { display: flex; align-items: center; gap: var(--ref-space-8); width: 100%; min-height: var(--ref-space-40); padding: 0 var(--ref-space-12) 0 var(--ref-space-6); border: 0; border-radius: var(--ref-radius-full); background: transparent; font: var(--sys-type-subheadline); font-weight: 500; color: var(--sys-color-secondary-label); text-align: start; cursor: pointer; }
+.ui-wizard__button:hover { background: var(--sys-color-tertiary-fill); }
+.ui-wizard__button:focus-visible { outline: 2px solid var(--sys-color-tint); outline-offset: var(--ref-space-2); }
+.ui-wizard__item[aria-current="step"] .ui-wizard__button { background: var(--sys-color-tint-fill); color: var(--sys-color-label); font-weight: 600; }
+.ui-wizard__item[aria-current="step"] .ui-steps__no { background: var(--sys-color-tint); color: var(--sys-color-on-tint); }
+.ui-wizard__item[data-done] .ui-steps__no { background: var(--sys-color-green); color: #fff; }
+@container (min-width: 60rem) {
+  .ui-wizard__layout { grid-template-columns: var(--ui-wizard-side) minmax(0, 1fr); }
+  .ui-wizard__side { display: block; position: sticky; top: var(--ref-space-24); align-self: start; }
+}
 
 /* ---------- Docs helpers (canvas only) ---------- */
 .doc-code { display: block; font: var(--sys-type-footnote); font-family: var(--sys-font-mono); line-height: 1.55; background: var(--sys-color-tertiary-fill); color: var(--sys-color-label); border-radius: var(--ref-radius-16); padding: var(--ref-space-16) var(--ref-space-20); white-space: pre; overflow-x: auto; margin: 0; }

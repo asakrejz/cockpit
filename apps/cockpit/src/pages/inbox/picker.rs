@@ -16,9 +16,11 @@ pub fn Picker(
             {options
                 .into_iter()
                 .map(|(id, label)| {
+                    let title = label.clone();
                     view! {
                         <button
                             type="button"
+                            title=title
                             aria-pressed=move || (value.get() == id).to_string()
                             on:click=move |_| on_change.run(id)
                         >

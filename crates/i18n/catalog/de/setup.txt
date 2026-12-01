@@ -15,3 +15,5 @@ setup.loading = Einrichtung lädt
 setup.back = Zurück
 setup.skip = Überspringen
 setup.next = Weiter
+setup.step_of = Schritt {number} von {total} · {name}
+setup.steps_list = Schritte des Assistenten

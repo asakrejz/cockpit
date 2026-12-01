@@ -159,3 +159,27 @@ fn the_ticks_run_as_the_system() {
         );
     }
 }
+
+#[test]
+fn only_the_user_finishes_the_setup_and_only_once() {
+    assert_eq!(Action::FinishSetup.required_actor(), Some(Actor::User));
+    let mut w = Workspace::default();
+    assert!(!w.setup_finished());
+    for actor in [Actor::Agent, Actor::System] {
+        assert_eq!(
+            w.apply(Action::FinishSetup, actor, T),
+            Err(ActionError::UserOnly(actor))
+        );
+        assert!(!w.setup_finished());
+    }
+    assert_eq!(
+        w.apply(Action::FinishSetup, Actor::User, T),
+        Ok(Applied { logged: 1 })
+    );
+    assert!(w.setup_finished());
+    assert_eq!(w.setup_finished, Some(true));
+    assert_eq!(
+        w.apply(Action::FinishSetup, Actor::User, T),
+        Err(ActionError::Unchanged)
+    );
+}

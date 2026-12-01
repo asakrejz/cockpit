@@ -647,3 +647,81 @@ async fn the_assignees_of_a_repo_are_searched_by_login() {
     // Nothing is sent for something that is no repo.
     assert!(c.assignees("../etc", "x").await.is_err());
 }
+
+// ---------- A fine-grained token that may read only some of the owners ----------
+
+fn denied(path: Value) -> String {
+    json!({"data": null, "errors": [{"type": "FORBIDDEN", "path": path,
+        "message": "Resource not accessible by personal access token"}]})
+    .to_string()
+}
+
+#[tokio::test]
+async fn a_token_that_may_read_the_organization_but_not_the_user_account_still_lists_projects() {
+    let s = MockServer::start().await;
+    gql(
+        &s,
+        "query ViewerProjects",
+        &denied(json!(["viewer", "projectsV2"])),
+    )
+    .await;
+    gql(
+        &s,
+        "query ViewerOrgs",
+        r#"{"data":{"viewer":{"login":"mkeller","organizations":{"nodes":[{"login":"acme"}]}}}}"#,
+    )
+    .await;
+    gql(
+        &s,
+        "query UserProjects",
+        &denied(json!(["viewer", "projectsV2"])),
+    )
+    .await;
+    gql(
+        &s,
+        "query OrgProjects",
+        r#"{"data":{"o0":{"login":"acme","projectsV2":{"nodes":[
+            {"id":"PVT_3","number":3,"title":"Board","closed":false,"url":"u",
+             "owner":{"__typename":"Organization","login":"acme"}}]}}}}"#,
+    )
+    .await;
+    let list = client(&s, "github_pat_11AAA")
+        .list_projects(&[])
+        .await
+        .unwrap();
+    assert_eq!(list.owners, ["mkeller", "acme"]);
+    assert_eq!(list.projects.len(), 1);
+    assert_eq!(list.projects[0].owner, "acme");
+}
+
+#[tokio::test]
+async fn a_refusal_of_every_part_is_still_a_missing_projects_right() {
+    let s = MockServer::start().await;
+    gql(&s, "query ViewerProjects", &denied(json!(["viewer"]))).await;
+    gql(
+        &s,
+        "query ViewerOrgs",
+        r#"{"data":{"viewer":{"login":"mkeller","organizations":{"nodes":[{"login":"acme"}]}}}}"#,
+    )
+    .await;
+    gql(&s, "query UserProjects", &denied(json!(["viewer"]))).await;
+    gql(
+        &s,
+        "query OrgProjects",
+        &json!({"data": {"o0": null}, "errors": [{"type": "FORBIDDEN", "path": ["o0"],
+            "message": "Resource not accessible by personal access token"}]})
+        .to_string(),
+    )
+    .await;
+    let err = client(&s, "github_pat_11AAA")
+        .list_projects(&[])
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        cockpit_integrations::Error::MissingRight {
+            right: Right::ProjectsRead,
+            kind: TokenKind::FineGrained
+        }
+    ));
+}

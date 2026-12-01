@@ -432,3 +432,43 @@ async fn a_refused_project_list_names_the_missing_right_for_a_fine_grained_token
     assert!(problem.contains("fehlt ein Recht"), "{problem}");
     assert!(v["projects"].as_array().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn a_fine_grained_token_that_reads_only_the_organization_gets_no_missing_projects_right() {
+    let gh = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/user"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"login": "mkeller"})))
+        .mount(&gh)
+        .await;
+    let refused = json!({"data": null, "errors": [{"type": "FORBIDDEN",
+        "path": ["viewer", "projectsV2"],
+        "message": "Resource not accessible by personal access token"}]});
+    for (needle, body) in [
+        ("query ViewerProjects", refused.clone()),
+        ("query UserProjects", refused),
+        (
+            "query ViewerOrgs",
+            json!({"data": {"viewer": {"login": "mkeller",
+                "organizations": {"nodes": [{"login": "acme"}]}}}}),
+        ),
+        (
+            "query OrgProjects",
+            json!({"data": {"o0": {"login": "acme", "projectsV2": {"nodes": [
+                {"id": "PVT_3", "number": 3, "title": "Board", "closed": false,
+                 "url": "https://github.com/orgs/acme/projects/3",
+                 "owner": {"__typename": "Organization", "login": "acme"}}]}}}}),
+        ),
+    ] {
+        Mock::given(method("POST"))
+            .and(path("/graphql"))
+            .and(wiremock::matchers::body_string_contains(needle))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&gh)
+            .await;
+    }
+    let v = projects(&gh_app(&gh.uri(), Some("github_pat_11AAA"), None)).await;
+    assert_eq!(v["rights"]["kind"], "fine_grained");
+    assert!(v["problem"].is_null(), "{v}");
+    assert_eq!(v["projects"][0]["title"], "Board");
+}

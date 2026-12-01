@@ -1,7 +1,7 @@
 //! Step 5: summary with ticks and plain text.
 
-use cockpit_core::AuthKind;
 use cockpit_core::setup::{Snapshot, Step, Tone, summary};
+use cockpit_core::{Action, AuthKind};
 use feature_ui::*;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -9,6 +9,7 @@ use leptos::task::spawn_local;
 use super::fields::{Context, Intro};
 use crate::access_hint::{AccessHint, problem_of, use_github_access};
 use crate::server;
+use crate::store::navigate_hash;
 use crate::sync_status::SyncStatus;
 use crate::view::setup_tone;
 
@@ -59,6 +60,15 @@ fn JiraActions(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
 #[component]
 pub fn DoneStep(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
     let (access, recheck) = use_github_access();
+    let finished = move || ctx.store.ws.with(|ws| ws.setup_finished());
+    // The click is only sent; the page changes once the server's state says "finished" (until
+    // then the shell sends every other address back to the assistant).
+    let finishing = RwSignal::new(false);
+    Effect::new(move |_| {
+        if finishing.get() && finished() {
+            navigate_hash(crate::route::Route::TASKS_HASH);
+        }
+    });
     let lines = move || {
         let health = ctx.store.health.get().unwrap_or_default();
         summary(&Snapshot {
@@ -117,12 +127,44 @@ pub fn DoneStep(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
                 </ListSection>
             </List>
             {move || problem_of(&access).map(|a| view! { <AccessHint access=a recheck=recheck /> })}
-            <SyncStatus />
+            {move || finished().then(|| view! { <SyncStatus /> })}
             <HStack class="ui-justify-end">
-                <Button variant=ButtonStyle::GlassProminent size=ControlSize::Large href=crate::route::Route::TASKS_HASH>
-                    {t!(SetupDoneToDashboard)}
-                </Button>
+                {move || {
+                    if finished() {
+                        view! {
+                            <Button
+                                variant=ButtonStyle::GlassProminent
+                                size=ControlSize::Large
+                                href=crate::route::Route::TASKS_HASH
+                            >
+                                {t!(SetupDoneToDashboard)}
+                            </Button>
+                        }
+                            .into_any()
+                    } else {
+                        view! {
+                            <Button
+                                variant=ButtonStyle::GlassProminent
+                                size=ControlSize::Large
+                                disabled=finishing
+                                on_click=move |_| {
+                                    finishing.set(true);
+                                    let _ = ctx.store.dispatch(Action::FinishSetup);
+                                }
+                            >
+                                {t!(SetupDoneFinish)}
+                            </Button>
+                        }
+                            .into_any()
+                    }
+                }}
             </HStack>
+            {move || {
+                (!finished())
+                    .then(|| {
+                        view! { <p class="t-footnote t-secondary ui-px-4">{t!(SetupDoneFinishNote)}</p> }
+                    })
+            }}
             <p class="t-footnote t-secondary ui-px-4">
                 {t!(SetupDoneKeysNote)}
             </p>

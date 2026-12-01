@@ -55,8 +55,9 @@ impl AppState {
     /// Looks up the pull requests of quiet runs and marks the runs whose pull request is merged or
     /// closed as closed (`AgentRun::close`); their clone goes away. Reads from GitHub, changes nothing there.
     pub(crate) async fn reconcile_runs(&self) {
-        let watch = self.inner.live.copy().runs_to_watch();
-        if watch.is_empty() {
+        let known = self.inner.live.copy();
+        let watch = known.runs_to_watch();
+        if watch.is_empty() || !known.setup_finished() {
             return;
         }
         let Ok(client) = self.github_client_async().await else {

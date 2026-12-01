@@ -30,7 +30,7 @@ pub(super) fn filter_button(store: Store, open: RwSignal<bool>) -> impl IntoView
     let count = Signal::derive(move || store.ws.with(|w| active_count(&w.review_filter)));
     view! {
         <Button size=ControlSize::Small on_click=move |_| open.set(true) aria_label=t!(ReviewFilterOpen)>
-            {t!(ReviewFilterButton)}
+            <span class="ui-ellipsis">{t!(ReviewFilterButton)}</span>
             <Show when=move || { count.get() > 0 }>
                 <Badge variant=BadgeVariant::Count>{move || count.get().to_string()}</Badge>
             </Show>

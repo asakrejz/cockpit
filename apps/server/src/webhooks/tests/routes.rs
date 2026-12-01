@@ -391,3 +391,49 @@ fn query_token_and_event_names() {
     assert!(!event_name_ok(&"a".repeat(65)));
     assert!(!event_name_ok("<script>"));
 }
+
+#[tokio::test]
+async fn nothing_is_synced_until_the_setup_is_finished() {
+    let f = plain().await;
+    f.state
+        .inner
+        .live
+        .set_state_for_test(cockpit_core::Workspace::default());
+    assert_eq!(
+        gh(&f, "pull_request", "d1", r#"{"action":"opened"}"#).await,
+        StatusCode::ACCEPTED
+    );
+    let answer = f.state.sync().await.unwrap();
+    assert!(!answer.active);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(count(&f.github, "/user").await, 0);
+    assert_eq!(count(&f.jira, "/rest/api/3/myself").await, 0);
+
+    f.state.inner.live.set_state_for_test(finished_setup());
+    assert!(f.state.sync().await.unwrap().active);
+    assert_eq!(count(&f.github, "/user").await, 1);
+}
+
+#[tokio::test]
+async fn finishing_the_setup_starts_the_first_sync_at_once() {
+    let f = plain().await;
+    f.state
+        .inner
+        .live
+        .set_state_for_test(cockpit_core::Workspace::default());
+    let body = serde_json::to_vec(&json!({"action": cockpit_core::Action::FinishSetup})).unwrap();
+    let headers = vec![("content-type", "application/json".to_string())];
+    let (status, answer) = call(
+        &f.state,
+        "POST",
+        "/api/actions",
+        "127.0.0.1:8787",
+        &headers,
+        body,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(f.state.inner.live.setup_finished());
+    wait_for(&f.github, "/user", 1).await;
+    wait_for(&f.jira, "/rest/api/3/myself", 1).await;
+}
