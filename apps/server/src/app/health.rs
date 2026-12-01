@@ -217,6 +217,7 @@ impl AppState {
             choice.endpoint.as_ref().and_then(|e| e.url.as_deref()),
             self.inner.settings.anthropic_api.as_deref(),
         )
+        .with_key_header(choice.endpoint.as_ref().and_then(|e| e.key_header()))
     }
 
     /// The key of the endpoint. `Err` is already a finished response.

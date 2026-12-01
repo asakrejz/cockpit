@@ -68,6 +68,7 @@ async fn health_reports_the_endpoint_without_the_key() {
             endpoint: Some(EndpointConfig {
                 url: Some("http://localhost:4000".into()),
                 model: Some("claude-sonnet-5-5".into()),
+                ..Default::default()
             }),
         },
         ..empty()

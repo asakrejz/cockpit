@@ -15,6 +15,17 @@ pub struct EndpointConfig {
     /// Without a slash at the end, e.g. `http://localhost:4000`; `None` = directly at the provider.
     pub url: Option<String>,
     pub model: Option<String>,
+    /// How the endpoint takes the key; `Standard` = `Authorization: Bearer`.
+    pub gateway: Gateway,
+    /// `[agent.endpoint] key_header`; only set together with Kong.
+    pub key_header: Option<String>,
+}
+
+impl EndpointConfig {
+    /// The header that carries the key, `None` for the bearer key. The one place that applies the default.
+    pub fn key_header(&self) -> Option<String> {
+        self.gateway.key_header(self.key_header.as_deref())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

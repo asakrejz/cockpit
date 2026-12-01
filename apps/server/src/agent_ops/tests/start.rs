@@ -191,6 +191,7 @@ fn direct_at_provider_needs_only_key_and_model() {
             endpoint: Some(EndpointConfig {
                 url: None,
                 model: Some("claude-opus-5-5".into()),
+                ..Default::default()
             }),
         },
     );

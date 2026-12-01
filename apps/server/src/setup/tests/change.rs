@@ -1,4 +1,5 @@
 use super::*;
+use cockpit_core::api::Gateway;
 use cockpit_i18n::Lang;
 
 #[test]
@@ -31,6 +32,7 @@ fn change_puts_sections_in_a_empty_file_at() {
             provider: Some(Provider::ClaudeAgentSdk),
             url: Some("localhost:4000/".into()),
             model: Some("claude-sonnet-5-5".into()),
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -101,6 +103,7 @@ fn change_switches_on_direct_without_address() {
             provider: Some(Provider::ClaudeAgentSdk),
             url: Some(String::new()),
             model: Some("claude-opus-5-5".into()),
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -117,6 +120,36 @@ fn change_switches_on_direct_without_address() {
         ..Default::default()
     };
     assert_eq!(change("", &a).unwrap().1.provider, Provider::Codex);
+}
+
+#[test]
+fn change_stores_the_kong_gateway_and_its_key_header() {
+    let kong = |gateway, key_header: Option<&str>| ConfigChange {
+        endpoint: Some(EndpointInput {
+            url: Some("https://gateway.example.test/acme-route/".into()),
+            gateway: Some(gateway),
+            key_header: key_header.map(str::to_string),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let (text, c) = change("", &kong(Gateway::Kong, Some(" X-Team-Key "))).unwrap();
+    assert!(text.contains("gateway = \"kong\""), "{text}");
+    assert!(text.contains("key_header = \"X-Team-Key\""), "{text}");
+    let e = c.endpoint.unwrap();
+    assert_eq!(e.url.as_deref(), Some("https://gateway.example.test/acme-route"));
+    assert_eq!(e.key_header().as_deref(), Some("X-Team-Key"));
+    // An empty header goes back to the default of the gateway.
+    let (text, c) = change(&text, &kong(Gateway::Kong, Some(""))).unwrap();
+    assert!(!text.contains("key_header"), "{text}");
+    assert_eq!(c.endpoint.unwrap().key_header().as_deref(), Some("apikey"));
+    // Standard removes both keys.
+    let (text, c) = change(&text, &kong(Gateway::Standard, None)).unwrap();
+    assert!(!text.contains("gateway =") && !text.contains("key_header"), "{text}");
+    assert_eq!(c.endpoint.unwrap().key_header(), None);
+    // A header name that is not a header name is refused, and so is a header without Kong.
+    assert!(change("", &kong(Gateway::Kong, Some("a b"))).is_err());
+    assert!(change("", &kong(Gateway::Standard, Some("apikey"))).is_err());
 }
 
 #[test]

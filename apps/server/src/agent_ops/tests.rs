@@ -256,6 +256,7 @@ fn world_with(set_up: bool, provider: Provider) -> World {
             endpoint: set_up.then(|| EndpointConfig {
                 url: Some("https://litellm.example".into()),
                 model: Some("claude-sonnet-5-5".into()),
+                ..Default::default()
             }),
         },
         agent_repo: Some("firma/app".into()),

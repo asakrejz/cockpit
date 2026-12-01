@@ -260,7 +260,8 @@ pub struct EndpointCheck {
     /// The endpoint accepted the key.
     #[serde(default)]
     pub key_ok: bool,
-    /// The configured model name is in the endpoint's list.
+    /// The configured model name is in the endpoint's list; a Kong gateway without a list counts as
+    /// present (the name cannot be checked, the hint says so).
     #[serde(default)]
     pub model_present: bool,
     /// What to do next or what the cause was.

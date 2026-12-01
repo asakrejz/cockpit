@@ -264,6 +264,36 @@ fn endpoint_and_container() {
 }
 
 #[test]
+fn kong_gateway_keeps_the_route_path_and_names_the_key_header() {
+    let kong = "[agent.endpoint]\nurl = \"https://gateway.example.test/acme-route/\"\ngateway = \"Kong\"\n";
+    let e = Config::parse(Some(kong), no_env).unwrap().endpoint.unwrap();
+    assert_eq!(e.gateway, cockpit_core::api::Gateway::Kong);
+    assert_eq!(e.url.as_deref(), Some("https://gateway.example.test/acme-route"));
+    assert_eq!(e.key_header().as_deref(), Some("apikey"));
+    let own = format!("{kong}key_header = \"X-Team-Key\"\n");
+    let e = Config::parse(Some(&own), no_env).unwrap().endpoint.unwrap();
+    assert_eq!(e.key_header().as_deref(), Some("X-Team-Key"));
+    // Without a gateway the key stays a bearer key and has no header.
+    let plain = "[agent.endpoint]\nurl = \"http://localhost:4000\"\n";
+    let e = Config::parse(Some(plain), no_env).unwrap().endpoint.unwrap();
+    assert_eq!((e.gateway, e.key_header()), (cockpit_core::api::Gateway::Standard, None));
+    for broken in [
+        "[agent.endpoint]\nurl = \"http://x\"\ngateway = \"nginx\"",
+        "[agent.endpoint]\nmodel = \"m\"\ngateway = \"kong\"",
+        "[agent.endpoint]\nurl = \"http://x\"\nkey_header = \"apikey\"",
+        "[agent.endpoint]\nurl = \"http://x\"\ngateway = \"kong\"\nkey_header = \"a b\"",
+    ] {
+        assert!(
+            matches!(
+                Config::parse(Some(broken), no_env),
+                Err(ConfigError::InvalidValue(_))
+            ),
+            "{broken}"
+        );
+    }
+}
+
+#[test]
 fn direct_at_provider_has_no_address() {
     let c = Config::parse(
         Some("[agent.endpoint]\nmodel = \"claude-opus-5-5\""),

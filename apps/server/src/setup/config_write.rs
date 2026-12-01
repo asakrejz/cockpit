@@ -1,6 +1,7 @@
 //! Editing config.toml text: apply a change and write the file atomically.
 
 use super::*;
+use cockpit_core::api::Gateway;
 
 /// Sets `key = value` in the table and keeps comments of the line (before and after).
 pub(super) fn set(table: &mut dyn toml_edit::TableLike, key: &str, updated: Item) {
@@ -50,6 +51,11 @@ pub(super) fn endpoint_write(
     e: &cockpit_core::api::EndpointInput,
 ) -> Result<(), Msg> {
     let url = e.url.as_deref().map(endpoint_url_read).transpose()?;
+    let key_header = e
+        .key_header
+        .as_deref()
+        .map(cockpit_core::setup::key_header_read)
+        .transpose()?;
     let model = match e.model.as_deref().map(str::trim) {
         Some(m) if m.chars().any(|c| c.is_whitespace() || c.is_control()) => {
             return Err(msg!(ServerSetupModelNameInvalid));
@@ -73,6 +79,21 @@ pub(super) fn endpoint_write(
                 ep.remove("url");
             }
             Some(u) => set(ep, "url", value(u)),
+            None => {}
+        }
+        match e.gateway {
+            Some(Gateway::Standard) => {
+                ep.remove("gateway");
+                ep.remove("key_header");
+            }
+            Some(g) => set(ep, "gateway", value(g.id())),
+            None => {}
+        }
+        match key_header.as_deref() {
+            Some("") => {
+                ep.remove("key_header");
+            }
+            Some(h) => set(ep, "key_header", value(h)),
             None => {}
         }
         match model {
