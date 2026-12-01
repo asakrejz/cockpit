@@ -114,3 +114,11 @@ export function adapterEnv(bin: string, root: string, env: Record<string, string
   };
   return { s, d };
 }
+
+/**
+ * Like [`adapterEnv`], but PATH holds only a folder that does not exist: the program is missing
+ * even on a machine where a real `claude` or `codex` is installed, so the test never starts one.
+ */
+export function missingEnv(root: string, env: Record<string, string | undefined>) {
+  return adapterEnv("/nicht/da", root, { ...env, PATH: "/nicht/da" });
+}
