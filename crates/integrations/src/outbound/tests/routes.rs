@@ -39,6 +39,13 @@ fn every_call_goes_through_exactly_one_route() {
             Route::Jira,
         ),
         (
+            Outbound::JiraSprint {
+                key: "ABC-1".into(),
+                sprint: Some(27),
+            },
+            Route::Jira,
+        ),
+        (
             Outbound::GitHubComment {
                 repo: "a/x".into(),
                 number: 1,
@@ -108,8 +115,8 @@ fn every_call_goes_through_exactly_one_route() {
     assert_eq!(
         services,
         [
-            "Jira", "Jira", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub",
-            "GitHub"
+            "Jira", "Jira", "Jira", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub",
+            "GitHub", "GitHub"
         ]
     );
 }

@@ -55,6 +55,17 @@ pub fn plan_call(
                 }
             })
         }
+        Action::MoveToSprint { item, sprint } => {
+            let Some(i) = before.item(item).filter(|i| before.sync.is_synced(&i.id)) else {
+                return Ok(None);
+            };
+            (i.source == cockpit_core::Source::Jira && i.is_ticket() && targets.jira).then(|| {
+                Outbound::JiraSprint {
+                    key: i.key.clone(),
+                    sprint: sprint.as_ref().and_then(cockpit_core::Sprint::jira_id),
+                }
+            })
+        }
         Action::CreateBranch { item } => {
             let Some(i) = before.item(item).filter(|i| before.sync.is_synced(&i.id)) else {
                 return Ok(None);

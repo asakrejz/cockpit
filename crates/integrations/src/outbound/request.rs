@@ -54,6 +54,16 @@ pub fn choose_transition(list: &[Transition], target: TicketStatus) -> Option<&T
     list.iter().find(|t| status_from(&t.to) == target)
 }
 
+/// Sets the sprint field `field` of the ticket to the sprint with Jira's number `sprint`;
+/// `None` empties it, which puts the ticket into the backlog.
+pub fn sprint_field_request(key: &str, field: &str, sprint: Option<u64>) -> Request {
+    Request {
+        method: "PUT",
+        path: format!("/rest/api/3/issue/{key}"),
+        body: Some(json!({ "fields": { field: sprint } })),
+    }
+}
+
 pub fn transition_request(key: &str, id: &str) -> Request {
     Request {
         method: "POST",

@@ -52,3 +52,4 @@ integrations.plan_no_status_field = The project has no status field (a single-se
 integrations.plan_no_column = The status field of the project has no column for "{status}"
 integrations.plan_no_priority = The project has no Priority field with a choice for this priority
 integrations.endpoint_no_list = {who} offers no model list. It answers and accepts the key. Enter the model name by hand; Cockpit cannot check it.
+integrations.jira_no_sprint_field = This Jira site has no sprint field (no Jira Software)

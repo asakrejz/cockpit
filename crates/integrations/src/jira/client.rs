@@ -8,11 +8,13 @@ use serde::de::DeserializeOwned;
 use super::dto::{Myself, TransitionList};
 use crate::http::{base_url, client, send};
 use crate::outbound::{
-    Outbound, Request, choose_transition, jira_comment_request, transition_request,
+    Outbound, Request, choose_transition, jira_comment_request, sprint_field_request,
+    transition_request,
 };
 use crate::{Error, Secret};
 use cockpit_core::TicketStatus;
 
+mod agile;
 mod read;
 
 pub use read::{MAX_ISSUES, SearchPage, find_team_field};
@@ -228,6 +230,7 @@ impl JiraClient {
                 .await
                 .map(|_| ()),
             Outbound::JiraStatus { key, status } => self.status_set(key, *status).await,
+            Outbound::JiraSprint { key, sprint } => self.sprint_set(key, *sprint).await,
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }
@@ -252,6 +255,19 @@ impl JiraClient {
             ))
         })?;
         self.send(&transition_request(key, &transition.id))
+            .await
+            .map(|_| ())
+    }
+
+    /// Puts the ticket into the sprint with Jira's number `sprint`, or into the backlog
+    /// (`None`), through the sprint field of the site. That field takes the change with the
+    /// rights an ordinary edit needs.
+    pub async fn sprint_set(&self, key: &str, sprint: Option<u64>) -> Result<(), Error> {
+        let field = self
+            .sprint_field()
+            .await?
+            .ok_or_else(|| Error::Coded(msg!(IntegrationsJiraNoSprintField)))?;
+        self.send(&sprint_field_request(key, &field, sprint))
             .await
             .map(|_| ())
     }
