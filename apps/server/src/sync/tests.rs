@@ -545,6 +545,7 @@ async fn other_actions_stay_local() {
 }
 mod agent_review;
 mod errors;
+mod jira_create;
 mod projects;
 mod sprints;
 
