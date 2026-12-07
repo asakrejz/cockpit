@@ -1,0 +1,161 @@
+//! The dialog for a new Jira ticket: project, issue type, summary and description. Projects and
+//! issue types come from Jira (read only) when the dialog opens; only the click on "Create"
+//! sends `Action::CreateJiraTicket`, which Jira answers before anything is booked.
+
+use cockpit_core::api::JiraProject;
+use leptos::task::spawn_local;
+
+use super::*;
+
+fn project_label(p: &JiraProject) -> String {
+    if p.name.is_empty() {
+        p.key.clone()
+    } else {
+        format!("{} · {}", p.key, p.name)
+    }
+}
+
+/// The button "New Jira ticket" with its dialog; nothing without a Jira connection.
+#[component]
+pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
+    let open = RwSignal::new(false);
+    let projects = RwSignal::new(Vec::<(String, String)>::new());
+    let types = RwSignal::new(Vec::<(String, String)>::new());
+    let project = RwSignal::new(String::new());
+    let issue_type = RwSignal::new(String::new());
+    let summary = RwSignal::new(String::new());
+    let description = RwSignal::new(String::new());
+
+    // The projects load the first time the dialog opens; the projects of the tickets already
+    // there fill in if Jira's list fails.
+    Effect::new(move |_| {
+        if !open.get() || !projects.with_untracked(Vec::is_empty) {
+            return;
+        }
+        let known: Vec<(String, String)> = store
+            .ws
+            .with_untracked(|w| w.projects())
+            .into_iter()
+            .map(|k| (k.clone(), k))
+            .collect();
+        projects.set(known);
+        if project.get_untracked().is_empty() {
+            let start = store.ws.with_untracked(|w| w.plan_project());
+            project.set(start.unwrap_or_default());
+        }
+        spawn_local(async move {
+            match server::fetch_jira_projects().await {
+                Ok(r) if r.active => {
+                    let mut list: Vec<(String, String)> = r
+                        .projects
+                        .iter()
+                        .map(|p| (p.key.clone(), project_label(p)))
+                        .collect();
+                    for known in projects.get_untracked() {
+                        if !list.iter().any(|(k, _)| *k == known.0) {
+                            list.push(known);
+                        }
+                    }
+                    list.sort_by_key(|a| a.1.to_lowercase());
+                    projects.set(list);
+                }
+                Ok(_) | Err(CallError::Unreachable) => {}
+                Err(e) => store.notify(t!(InboxJiraProjectsFailed, message = e.message())),
+            }
+            if project.get_untracked().is_empty()
+                && let Some((key, _)) = projects.get_untracked().first()
+            {
+                project.set(key.clone());
+            }
+        });
+    });
+
+    // The issue types follow the chosen project.
+    Effect::new(move |_| {
+        let p = project.get();
+        if !open.get() || p.is_empty() {
+            return;
+        }
+        types.set(Vec::new());
+        spawn_local(async move {
+            match server::fetch_jira_issue_types(&p).await {
+                Ok(r) if project.get_untracked() == p => {
+                    let list: Vec<(String, String)> = r
+                        .types
+                        .into_iter()
+                        .map(|t| (t.name.clone(), t.name))
+                        .collect();
+                    if !list.iter().any(|(n, _)| *n == issue_type.get_untracked()) {
+                        issue_type.set(list.first().map(|(n, _)| n.clone()).unwrap_or_default());
+                    }
+                    types.set(list);
+                }
+                Ok(_) | Err(CallError::Unreachable) => {}
+                Err(e) => store.notify(t!(InboxNewTicketTypesFailed, message = e.message())),
+            }
+        });
+    });
+
+    let ready = move || {
+        !project.with(String::is_empty)
+            && !issue_type.with(String::is_empty)
+            && !summary.with(|s| s.trim().is_empty())
+    };
+    let create = move |_| {
+        if !ready() {
+            return;
+        }
+        let _ = store.dispatch(Action::CreateJiraTicket {
+            project: project.get_untracked(),
+            issue_type: issue_type.get_untracked(),
+            summary: summary.get_untracked(),
+            description: description.get_untracked(),
+            created: None,
+        });
+        summary.set(String::new());
+        description.set(String::new());
+        open.set(false);
+    };
+    view! {
+        <Show when=move || store.jira_connected()>
+            <Button size=ControlSize::Small on_click=move |_| open.set(true)>
+                {t!(InboxNewTicketButton)}
+            </Button>
+        </Show>
+        <Dialog
+            open=open
+            title=t!(InboxNewTicketTitle)
+            footer=move || {
+                view! {
+                    <Button on_click=move |_| open.set(false)>{t!(InboxNewTicketCancel)}</Button>
+                    <Button
+                        variant=ButtonStyle::BorderedProminent
+                        disabled=Signal::derive(move || !ready())
+                        on_click=create
+                    >
+                        {t!(InboxNewTicketCreate)}
+                    </Button>
+                }
+            }
+        >
+            <div class="ui-vstack ui-gap-12">
+                <p class="t-footnote t-secondary">{t!(InboxNewTicketHint)}</p>
+                <Select
+                    options=Signal::derive(move || projects.get())
+                    value=project
+                    label=t!(InboxNewTicketProject)
+                    on_change=move |v: String| project.set(v)
+                />
+                <Select
+                    options=Signal::derive(move || types.get())
+                    value=issue_type
+                    label=t!(InboxNewTicketType)
+                    on_change=move |v: String| issue_type.set(v)
+                    disabled=Signal::derive(move || types.with(Vec::is_empty))
+                />
+                <TextField label=t!(InboxNewTicketSummary) value=summary />
+                <Textarea value=description label=t!(InboxNewTicketDescription) />
+            </div>
+        </Dialog>
+    }
+}
