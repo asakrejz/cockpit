@@ -89,14 +89,16 @@ pub fn OAuthCard(
     let store = use_store();
     let status = RwSignal::new(None::<ServiceStatus>);
 
+    // The card can be disposed while a request is still open (the person leaves the step, or the
+    // parent rebuilds the card), so everything after an `await` uses the `try_` variants.
     let load = move || {
         spawn_local(async move {
             if let Ok(services) = server::fetch_services().await {
                 let s = service.pick(&services);
                 if s.connected {
-                    on_connected.run(());
+                    on_connected.try_run(());
                 }
-                status.set(Some(s));
+                status.try_set(Some(s));
             }
         });
     };
@@ -113,18 +115,18 @@ pub fn OAuthCard(
                     if forget_too {
                         match forget_client(service).await {
                             Ok(()) => {
-                                forget.set(false);
+                                forget.try_set(false);
                                 hint = Some(t!(OauthDisconnectedForgot, service = service.name()));
                             }
                             Err(e) => hint = Some(e.message()),
                         }
                     }
-                    on_disconnected.run(());
+                    on_disconnected.try_run(());
                     store.notify(
                         hint.unwrap_or_else(|| t!(OauthDisconnectedNote, service = service.name())),
                     );
                     if let Ok(services) = server::fetch_services().await {
-                        status.set(Some(service.pick(&services)));
+                        status.try_set(Some(service.pick(&services)));
                     }
                 }
                 Err(CallError::Unreachable) => store.notify(t!(OauthServerUnreachable)),

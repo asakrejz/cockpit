@@ -131,7 +131,10 @@ pub fn SetupPage() -> impl IntoView {
             if step.get_untracked() != s {
                 step.set(s);
             }
-            ready.set(true);
+            // `set` notifies even when the value is unchanged, which would rebuild the shown step.
+            if !ready.get_untracked() {
+                ready.set(true);
+            }
         }
     });
     // Step -> address.
