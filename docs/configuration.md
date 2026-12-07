@@ -129,9 +129,9 @@ The variables of `compose.yaml` and `scripts/cockpit-container.sh` (`COCKPIT_IMA
 As soon as GitHub is connected the sync runs; **no repo list is needed**. It searches (`GET /search/issues`) with
 `is:pr is:open author:@me`, `is:pr is:open review-requested:@me` and `is:pr is:open involves:@me` across every repo the
 credential can see and merges the hits without duplicates (three search calls per tick, at most 30 hits each; every hit
-is then loaded as a pull request). Repos in `[github] repos` are *watched* repos on top of that: *all* their open pull
-requests are loaded (most recently updated first, 100 per call), not only yours; their search hits are skipped. A failed
-search (for example its separate rate limit) is only a hint in the source state; what was loaded before stays. Beyond
+is then loaded as a pull request). Repos in `[github] repos` are *watched* repos on top of that (chosen on the Reviews
+page with "Watch repos"): *all* their open pull requests are loaded (most recently updated first, 100 per call), not only
+yours; their search hits are skipped. A failed search (for example its separate rate limit) is only a hint in the source state; what was loaded before stays. Beyond
 `max_prs_per_repo` / `max_prs_total` the rest is left out and the source state says "only the first N PRs per repo
 loaded". Your relation to a pull request comes from the pull request itself (author, requested reviewers, assignees);
 review requests to a *team* are not detected.

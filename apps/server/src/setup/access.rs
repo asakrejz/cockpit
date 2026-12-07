@@ -50,6 +50,7 @@ impl AppState {
         let mut report = GitHubAccess {
             connected: true,
             via_app: access.app,
+            watched: repos.clone(),
             ..GitHubAccess::default()
         };
         for repo in repos.into_iter().take(20) {

@@ -134,10 +134,10 @@ cannot read checks. A GitHub App sign-in sees all of it.
 dialog and the optional pickers) comes from `GET /user/repos` (token; owner, collaborator, organization member; at most
 500) or from the app's installations (OAuth), and the server keeps it for 5 minutes.
 
-**Optional sections.** The step has two collapsed sections: "Watch repos (optional)" (repos whose *all* open pull requests
-Cockpit loads, `[github] repos`) and "Repo settings for the agent (optional)" (base branch, branch pattern, PR language,
-`[[agent.repos]]`, see [configuration.md](configuration.md#several-repos)). Both read the list of reachable repos
-(read-only `GET /api/github/repos`).
+**Optional section.** The step has one collapsed section, "Repo settings for the agent (optional)" (base branch, branch
+pattern, PR language, `[[agent.repos]]`, see [configuration.md](configuration.md#several-repos)). It reads the list of
+reachable repos (read-only `GET /api/github/repos`). Watched repos are not part of the setup: they are chosen on the
+Reviews page with "Watch repos" (see [using-cockpit.md](using-cockpit.md#reviews-filter)).
 
 Which pull requests the Reviews page shows is not set up here: it finds everything that concerns you in every repo the
 credential can see, and the "Filter" button of the page narrows the list (see
