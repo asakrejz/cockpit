@@ -68,12 +68,12 @@ pub use agent::{
 };
 pub use attention::{Hit, Rule, Rules, Snooze, SnoozeChoice};
 pub use connections::{AuthChoice, AuthKind, OAuthTokens, ServiceStatus};
-pub use jira_ticket::CreatedJiraTicket;
 pub use details::{Attachment, DetailField, DetailValue, Details};
 pub use filters::{
     ASSIGNED_TO_ME, ActiveFilter, Applies, Choices, FILTERS, FilterDef, InboxFilter,
     JIRA_PROJECT_FILTER, NO_TICKET, RECENT_DAYS, SprintView, UNASSIGNED, filter_def,
 };
+pub use jira_ticket::CreatedJiraTicket;
 pub use model::*;
 pub use notice::{NoticeAction, NoticeTone, SourceNotice, source_notices};
 pub use notify::{

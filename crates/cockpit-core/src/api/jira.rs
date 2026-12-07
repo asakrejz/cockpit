@@ -35,6 +35,23 @@ pub struct JiraSprintsResponse {
     pub complete: bool,
 }
 
+/// An issue type a new ticket of a project can have (`Task`, `Bug` …).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct JiraIssueType {
+    pub id: String,
+    pub name: String,
+}
+
+/// Response to `GET /api/jira/issue-types?project=…`.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct JiraIssueTypesResponse {
+    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    pub active: bool,
+    /// In Jira's order; sub-tasks are left out (they need a parent).
+    #[serde(default)]
+    pub types: Vec<JiraIssueType>,
+}
+
 /// What the connection test to Jira failed on (or `Ok`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

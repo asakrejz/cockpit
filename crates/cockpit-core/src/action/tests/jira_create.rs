@@ -87,9 +87,6 @@ fn the_same_answer_twice_books_one_ticket() {
     let mut w = ws();
     let action = create("BAU", "Login fails", answer("bau-999", "BAU-999"));
     w.apply(action.clone(), Actor::User, 1).unwrap();
-    assert_eq!(
-        w.apply(action, Actor::User, 2),
-        Err(ActionError::Unchanged)
-    );
+    assert_eq!(w.apply(action, Actor::User, 2), Err(ActionError::Unchanged));
     assert_eq!(w.items.iter().filter(|i| i.id == "bau-999").count(), 1);
 }
