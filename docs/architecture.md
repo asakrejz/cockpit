@@ -294,6 +294,9 @@ a call needs `Actor::User`, merging included: `Action::required_actor` names the
 | `Reply` | Jira: comment (`POST /rest/api/3/issue/{key}/comment`, ADF) · GitHub: `POST /repos/{repo}/issues/{n}/comments` |
 | `SetStatus` | Jira: look for the transition that leads to the target status (`GET …/transitions`), then `POST …/transitions` |
 | `MoveToSprint` | Jira: the sprint field of the site (`GET /rest/api/3/field`, once per client), then `PUT /rest/api/3/issue/{key}` with `{"fields": {"<sprint field>": <sprint ID>}}`; `null` moves the ticket into the backlog |
+| `AssignTicket` | Jira: the account (you: `GET /rest/api/3/myself`; someone else: the one exact display name in `GET /rest/api/3/user/assignable/search?project=`), then `PUT /rest/api/3/issue/{key}/assignee` with `{"accountId": …}`; `null` unassigns |
+| `SetPriority` | Jira: the priorities the ticket allows (`GET /rest/api/3/issue/{key}/editmeta`), the first whose name means the priority, then `PUT /rest/api/3/issue/{key}` with `{"fields": {"priority": {"id": …}}}` |
+| `EditTicket` | Jira: `PUT /rest/api/3/issue/{key}` with only the changed fields: `summary`, `description` (ADF, `null` when empty) |
 | `CreateBranch` | GitHub: ref from the default branch of the default repo (`[agent] repo`, or the only configured repo; without one a message asks for it) (`POST /repos/{repo}/git/refs`) |
 | `SendReview` | `POST /repos/{repo}/pulls/{n}/reviews` with verdict, text, approved suggestions and your own line comments as position comments (including `suggestion` blocks), bound to the commit seen |
 | `MergePr` | `PUT /repos/{repo}/pulls/{n}/merge` with method and the commit seen (a new push makes GitHub refuse) |
@@ -594,10 +597,10 @@ Containerfile   the Cockpit image; compose.yaml and compose.agent.yaml start it
 
 | Module | Content |
 |--------|---------|
-| `outbound` | `Outbound`, `Targets`, `Route`, `Request`; `plan.rs` (action → call), `request.rs` (the requests of the calls), `review.rs` (the review as GitHub takes it) |
+| `outbound` | `Outbound`, `Targets`, `Route`, `Request`; `plan.rs` (action → call), `request.rs` (the requests of the calls), `jira_edit.rs` (assignee, priority, title and description of a Jira ticket: plan, requests, choices), `review.rs` (the review as GitHub takes it) |
 | `sync` | `Services` (the configured sources, `execute`, `fetch`); `load_github.rs`, `load_jira.rs`, `load_projects.rs` (what one sync loads per source) |
 | `github` | `client.rs` (connection and `execute`) with `pulls.rs`, `checks.rs`, `repos.rs`, `types.rs`; `map`, `dto`, `followup`, `panel`, `patch`; `projects/` (GraphQL: `client.rs` with `read.rs`, `write.rs`, `map.rs` with `map/heavy.rs`, `queries.rs`, `dto.rs`) |
-| `jira` | `client.rs` (connection and `execute`) with `read.rs`; `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |
+| `jira` | `client.rs` (connection and `execute`) with `read.rs`, `agile.rs` (open sprints), `write.rs` (edits of a ticket); `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |
 | `oauth`, `endpoint` | sign-in flows of GitHub and Atlassian; connection test and model list of the model endpoint |
 
 Scripts in `scripts/`:

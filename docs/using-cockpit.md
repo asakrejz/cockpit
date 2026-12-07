@@ -60,7 +60,12 @@ The Jira project and sprint choice also decides what the sync fetches (queries: 
 
 **Assignee of a ticket.** In the ticket detail the assignee is a search field with suggestions: people already seen in the
 workspace come first, then Jira's own search for people the ticket can be assigned to (`GET /api/jira/assignable`, read
-only). Choosing one sets the assignee in Cockpit; it is not sent to Jira.
+only). For a Jira ticket, choosing one assigns the ticket in Jira first and only then in Cockpit; a refusal by Jira
+changes nothing. Cockpit keeps no Jira account IDs: it looks the person up by display name among the people Jira lets
+tickets of the project be assigned to, and refuses when no one or several people carry exactly that name (then assign
+the ticket in Jira itself). Priority, title and description of a Jira ticket go to Jira the same way; only the fields
+you changed are sent, so an untouched description keeps its formatting in Jira. An edited description goes out as
+plain paragraphs.
 
 **Sprint of a ticket.** The ticket detail of a Jira ticket has a "Sprint" row: the active and planned sprints of the
 project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
