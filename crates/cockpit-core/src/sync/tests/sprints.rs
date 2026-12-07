@@ -7,6 +7,7 @@ use crate::{Filter, InboxFilter, SourceFilter};
 fn in_sprint(key: &str, state: SprintState) -> Item {
     Item {
         sprint: Some(Sprint {
+            id: "7".into(),
             name: "Sprint 7".into(),
             state,
             start: String::new(),

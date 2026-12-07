@@ -114,6 +114,8 @@ impl Workspace {
                 self.perform_assign_ticket(item, person, at_ms)
             }
             Action::SetPriority { item, priority } => self.perform_set_priority(item, priority),
+            // sprint.rs: sprint of a Jira ticket
+            Action::MoveToSprint { item, sprint } => self.perform_move_to_sprint(item, sprint),
             Action::AutoLinkPrs => self.perform_auto_link_prs(),
             Action::SyncTicketStatus => self.perform_sync_ticket_status(),
             Action::SetStatusFollowsPr { enabled } => self.perform_set_status_follows_pr(enabled),

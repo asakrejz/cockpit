@@ -155,7 +155,7 @@ the project, not only yours):
 |---------|----------------------|-------|
 | none | Current sprint (default) | `sprint in openSprints()` (restricted to `projects`), or your own `jql` |
 | `APP` | Current sprint | `project = APP AND sprint in openSprints()` |
-| `APP` or none | All open | `project in (APP) AND statusCategory != Done` |
+| `APP` or none | All open, Planning | `project in (APP) AND statusCategory != Done` |
 | `APP` or none | Backlog | … `AND sprint is EMPTY` |
 | `APP` or none | Recently updated | … `AND updated >= -14d` |
 

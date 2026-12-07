@@ -197,3 +197,7 @@ core_action.log_run_removed = Run for {label} removed from the list
 core_action.log_runs_removed.one = {n} finished run removed from the list
 core_action.log_runs_removed.other = {n} finished runs removed from the list
 core_action.err_run_still_active = The run for {label} is still working or waiting. Cancel it first.
+# Sprint of a Jira ticket
+core_action.log_sprint_moved = Moved {key} to "{sprint}"
+core_action.log_sprint_backlog = Moved {key} to the backlog
+core_action.err_not_a_jira_ticket = This only works for Jira tickets

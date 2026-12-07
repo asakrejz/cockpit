@@ -197,3 +197,7 @@ core_action.log_run_removed = Lauf für {label} aus der Liste entfernt
 core_action.log_runs_removed.one = {n} beendeter Lauf aus der Liste entfernt
 core_action.log_runs_removed.other = {n} beendete Läufe aus der Liste entfernt
 core_action.err_run_still_active = Der Lauf für {label} arbeitet oder wartet noch. Brich ihn zuerst ab.
+# Sprint of a Jira ticket
+core_action.log_sprint_moved = {key} in „{sprint}“ verschoben
+core_action.log_sprint_backlog = {key} ins Backlog verschoben
+core_action.err_not_a_jira_ticket = Das geht nur bei Jira-Tickets

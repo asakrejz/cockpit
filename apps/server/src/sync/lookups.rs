@@ -66,6 +66,45 @@ impl AppState {
         })
     }
 
+    /// Where a ticket of `project` can move to: the open sprints of the project's boards, plus
+    /// the open sprints its synced tickets stand in. Read only. When the boards cannot be read
+    /// (for example a sign-in without the rights of Jira Software) the synced ones remain and
+    /// `complete` is `false`. Without Jira or key: `active: false`.
+    pub async fn jira_sprints(&self, project: &str) -> Result<JiraSprintsResponse, ActionFailure> {
+        if self.sources().jira.is_none() {
+            return Ok(JiraSprintsResponse::default());
+        }
+        if !cockpit_core::is_project_key(project) {
+            return Err(ActionFailure::Plan(msg!(
+                IntegrationsJiraBadProjectKey,
+                project = project
+            )));
+        }
+        self.oauth_refresh().await;
+        let s = self.clone();
+        let client = tokio::task::spawn_blocking(move || s.jira_client())
+            .await
+            .map_err(|_| ActionFailure::Internal)?;
+        let Some(client) = client else {
+            return Ok(JiraSprintsResponse::default());
+        };
+        let client =
+            client.map_err(|e| ActionFailure::Plan(msg!(ServerRunJiraError, error = e.msg())))?;
+        let (listed, complete) = match client.open_sprints(project).await {
+            Ok(list) => (list, true),
+            Err(e) => {
+                tracing::warn!("Jira sprints of the boards: {e}");
+                (Vec::new(), false)
+            }
+        };
+        let known = self.inner.live.copy().known_sprints(project);
+        Ok(JiraSprintsResponse {
+            active: true,
+            sprints: cockpit_core::sprints::sprint_choices(&listed, &known),
+            complete,
+        })
+    }
+
     /// People GitHub lets you assign issues of `repo` to, whose login matches `query`. Read only.
     /// Without GitHub or key: `active: false`.
     pub async fn github_assignable(

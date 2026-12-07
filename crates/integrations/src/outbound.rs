@@ -19,7 +19,7 @@ pub use plan::plan_call;
 pub use request::{
     branch_delete_request, branch_request, check_again_request, choose_transition,
     github_comment_request, jira_comment_request, merge_request, pull_request_request,
-    review_request, transition_request,
+    review_request, sprint_field_request, transition_request,
 };
 pub use review::{LineComment, ReviewData, review_data};
 
@@ -49,6 +49,11 @@ pub enum Outbound {
     JiraStatus {
         key: String,
         status: TicketStatus,
+    },
+    /// Into the sprint with Jira's number `sprint`, or into the backlog (`None`).
+    JiraSprint {
+        key: String,
+        sprint: Option<u64>,
     },
     GitHubComment {
         repo: String,
@@ -112,7 +117,9 @@ impl Outbound {
     /// Which service sends this call.
     pub fn route(&self) -> Route {
         match self {
-            Outbound::JiraComment { .. } | Outbound::JiraStatus { .. } => Route::Jira,
+            Outbound::JiraComment { .. }
+            | Outbound::JiraStatus { .. }
+            | Outbound::JiraSprint { .. } => Route::Jira,
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::agent::{AgentOptions, AgentReport, AgentRun, Closure, PullRequestRef};
 use crate::attention::Rule;
-use crate::model::{Person, PrKey, Priority, TicketStatus};
+use crate::model::{Person, PrKey, Priority, Sprint, TicketStatus};
 use crate::notify::{Channel, NotifyReason, QuietHours};
 use crate::review::{Decision, MergeBlocker, MergeMethod, SendError, Verdict};
 use crate::rules::{PathViolation, RepoRules, ViolationKind};
@@ -73,6 +73,13 @@ pub enum Action {
     SetPriority {
         item: String,
         priority: Priority,
+    },
+    /// Moves a Jira ticket into an open sprint of its board (`sprint`, as Jira lists it), or
+    /// back to the backlog (`None`). The target needs Jira's ID and must not be closed.
+    MoveToSprint {
+        item: String,
+        #[serde(default)]
+        sprint: Option<Sprint>,
     },
     // Ticket and pull request
     /// The tick: link pull requests whose branch, title or body names a ticket key.
@@ -362,6 +369,7 @@ impl Action {
             | Action::EditTicket { .. }
             | Action::AssignTicket { .. }
             | Action::SetPriority { .. }
+            | Action::MoveToSprint { .. }
             | Action::SetLabel { .. }
             | Action::SetIssueClosed { .. }
             | Action::SetProjectField { .. }
@@ -428,6 +436,7 @@ mod note;
 mod projects;
 mod review;
 mod settings;
+mod sprint;
 #[cfg(test)]
 mod tests;
 

@@ -153,15 +153,21 @@ fn attachment_card(a: &Attachment) -> impl IntoView {
 }
 
 /// The "Details" and "Attachments" sections of a ticket; nothing for entries without them.
-pub(super) fn details_sections(details: Option<&Details>) -> AnyView {
+/// `without_sprint` leaves out the sprint field (the pane shows it with its picker).
+pub(super) fn details_sections(details: Option<&Details>, without_sprint: bool) -> AnyView {
     let Some(details) = details.filter(|d| !d.is_empty()) else {
         return ().into_any();
     };
-    let fields = (!details.fields.is_empty()).then(|| {
+    let shown: Vec<&DetailField> = details
+        .fields
+        .iter()
+        .filter(|f| !(without_sprint && f.id == "sprint"))
+        .collect();
+    let fields = (!shown.is_empty()).then(|| {
         view! {
             <div class="ui-list__section">
                 <p class="ui-list__header">{t!(InboxDetailDetails)}</p>
-                <ul class="ck-fields">{details.fields.iter().map(field_row).collect_view()}</ul>
+                <ul class="ck-fields">{shown.into_iter().map(field_row).collect_view()}</ul>
             </div>
         }
     });

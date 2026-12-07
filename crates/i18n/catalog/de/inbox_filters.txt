@@ -40,6 +40,7 @@ inbox_filters.opt_sprint_current = Aktueller Sprint
 inbox_filters.opt_sprint_open = Alle offenen
 inbox_filters.opt_sprint_recent = Zuletzt aktualisiert (14 Tage)
 inbox_filters.opt_sprint_backlog = Backlog (kein Sprint)
+inbox_filters.opt_sprint_plan = Planung (nach Sprint)
 inbox_filters.opt_done_on = Erledigte ausblenden
 inbox_filters.opt_done_off = Erledigte zeigen
 inbox_filters.person_me = Mir

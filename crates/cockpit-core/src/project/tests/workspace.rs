@@ -117,6 +117,7 @@ fn the_sprint_view_keeps_project_tickets_without_an_iteration() {
         .find(|i| i.id == "gh-acme-app-31")
         .unwrap();
     issue.sprint = Some(crate::Sprint {
+        id: String::new(),
         name: "Sprint 20".into(),
         state: crate::SprintState::Closed,
         start: String::new(),

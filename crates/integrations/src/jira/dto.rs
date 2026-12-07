@@ -206,3 +206,37 @@ pub struct JiraComment {
     #[serde(default)]
     pub created: String,
 }
+
+/// A page of `GET /rest/agile/1.0/board?projectKeyOrId=…`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BoardPage {
+    #[serde(default)]
+    pub values: Vec<Board>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Board {
+    pub id: u64,
+}
+
+/// A page of `GET /rest/agile/1.0/board/{id}/sprint`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SprintPage {
+    #[serde(default)]
+    pub values: Vec<AgileSprint>,
+}
+
+/// A sprint as the Agile API lists it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgileSprint {
+    pub id: u64,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub start_date: Option<String>,
+    #[serde(default)]
+    pub end_date: Option<String>,
+}

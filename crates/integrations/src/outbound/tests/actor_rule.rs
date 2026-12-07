@@ -11,7 +11,7 @@ use cockpit_core::{
 };
 
 /// How many variants `Action` has. See [`slot`].
-const VARIANTS: usize = 60;
+const VARIANTS: usize = 61;
 
 /// Gives every variant its own number. The `match` has no wildcard arm on purpose: a new variant
 /// does not compile until it is added here, and then [`every_action`] has to contain it (the test
@@ -78,6 +78,7 @@ fn slot(action: &Action) -> usize {
         Action::SetQuietHours { .. } => 57,
         Action::FinishSetup => 58,
         Action::SyncRemote { .. } => 59,
+        Action::MoveToSprint { .. } => 60,
     }
 }
 
@@ -86,6 +87,7 @@ fn kind(call: &Outbound) -> &'static str {
     match call {
         Outbound::JiraComment { .. } => "JiraComment",
         Outbound::JiraStatus { .. } => "JiraStatus",
+        Outbound::JiraSprint { .. } => "JiraSprint",
         Outbound::GitHubComment { .. } => "GitHubComment",
         Outbound::GitHubBranch { .. } => "GitHubBranch",
         Outbound::GitHubReview { .. } => "GitHubReview",
@@ -97,9 +99,10 @@ fn kind(call: &Outbound) -> &'static str {
     }
 }
 
-const KINDS: [&str; 10] = [
+const KINDS: [&str; 11] = [
     "JiraComment",
     "JiraStatus",
+    "JiraSprint",
     "GitHubComment",
     "GitHubBranch",
     "GitHubReview",
@@ -259,6 +262,16 @@ fn every_action() -> Vec<Action> {
         Action::SetPriority {
             item: issue(),
             priority: Priority::High,
+        },
+        Action::MoveToSprint {
+            item: jira(),
+            sprint: Some(cockpit_core::Sprint {
+                id: "27".into(),
+                name: "Next".into(),
+                state: cockpit_core::SprintState::Future,
+                start: String::new(),
+                end: String::new(),
+            }),
         },
         // Ticket and pull request
         Action::AutoLinkPrs,

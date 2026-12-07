@@ -54,6 +54,8 @@ pub enum ActionError {
     NotAnIssue,
     /// This only works for drafts of a GitHub project.
     NotADraft,
+    /// This only works for Jira tickets (not for issues of a GitHub project or pull requests).
+    NotAJiraTicket,
     /// The change needs the backend: it happens at GitHub first.
     NeedsBackend,
     /// The project has no such field, or the field has no such choice.
@@ -118,6 +120,7 @@ impl ActionError {
             }
             ActionError::NotAnIssue => msg!(CoreActionErrNotAnIssue),
             ActionError::NotADraft => msg!(CoreActionErrNotADraft),
+            ActionError::NotAJiraTicket => msg!(CoreActionErrNotAJiraTicket),
             ActionError::RunStillActive(label) => {
                 msg!(CoreActionErrRunStillActive, label = label)
             }

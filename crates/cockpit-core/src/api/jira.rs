@@ -21,6 +21,20 @@ pub struct JiraProjectsResponse {
     pub projects: Vec<JiraProject>,
 }
 
+/// Response to `GET /api/jira/sprints?project=…`: where a ticket of the project can move to.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct JiraSprintsResponse {
+    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    pub active: bool,
+    /// The open sprints, active ones first (see [`crate::sprints::sprint_choices`]).
+    #[serde(default)]
+    pub sprints: Vec<crate::Sprint>,
+    /// `false` when Jira's boards could not be read: the list then holds only the sprints the
+    /// synced tickets stand in, and empty planned sprints are missing.
+    #[serde(default)]
+    pub complete: bool,
+}
+
 /// What the connection test to Jira failed on (or `Ok`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

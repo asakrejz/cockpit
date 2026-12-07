@@ -546,6 +546,7 @@ async fn other_actions_stay_local() {
 mod agent_review;
 mod errors;
 mod projects;
+mod sprints;
 
 /// GitHub without any configured repo: the pull request is only reachable through the search.
 async fn github_search_only() -> MockServer {

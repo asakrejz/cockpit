@@ -1,6 +1,6 @@
-//! Jira: projects, assignable people and the connection test (`/api/jira/…`).
+//! Jira: projects, assignable people, sprints and the connection test (`/api/jira/…`).
 
-use cockpit_core::api::{AssignableResponse, JiraCheck, JiraProjectsResponse};
+use cockpit_core::api::{AssignableResponse, JiraCheck, JiraProjectsResponse, JiraSprintsResponse};
 use feature_ui::t;
 use gloo_net::http::Request;
 
@@ -35,6 +35,21 @@ pub async fn fetch_jira_assignable(
         return Err(rejection(resp).await);
     }
     resp.json::<AssignableResponse>()
+        .await
+        .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
+}
+
+/// The open sprints a ticket of `project` can move to (`GET /api/jira/sprints`, read only).
+pub async fn fetch_jira_sprints(project: &str) -> Result<JiraSprintsResponse, CallError> {
+    let resp = Request::get("/api/jira/sprints")
+        .query([("project", project)])
+        .send()
+        .await
+        .map_err(|_| CallError::Unreachable)?;
+    if !resp.ok() {
+        return Err(rejection(resp).await);
+    }
+    resp.json::<JiraSprintsResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }

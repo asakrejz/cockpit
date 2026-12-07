@@ -271,6 +271,7 @@ async fn the_sprint_field_is_found_by_type_then_by_name_and_may_be_missing() {
 fn sprint_values_of_both_forms_are_read() {
     let s = sprint_of(&json!([sprint("S1", "closed"), sprint("S2", "future")])).unwrap();
     assert_eq!((s.name.as_str(), s.state), ("S2", SprintState::Future));
+    assert_eq!(s.id, "7", "the ID comes along: moving needs it");
     let s = sprint_of(&json!([sprint("S1", "closed"), sprint("S0", "closed")])).unwrap();
     assert_eq!(s.name, "S0", "the last closed one");
     let old = json!([
@@ -278,8 +279,8 @@ fn sprint_values_of_both_forms_are_read() {
     ]);
     let s = sprint_of(&old).unwrap();
     assert_eq!(
-        (s.name.as_str(), s.state),
-        ("Sprint 7", SprintState::Active)
+        (s.id.as_str(), s.name.as_str(), s.state),
+        ("7", "Sprint 7", SprintState::Active)
     );
     assert_eq!(sprint_of(&json!(null)), None);
     assert_eq!(sprint_of(&json!([])), None);

@@ -1,4 +1,5 @@
 use super::assignee::AssigneeField;
+use super::sprint::SprintField;
 use super::*;
 
 /// The detail of the chosen entry.
@@ -139,6 +140,17 @@ pub(super) fn detail(
     });
 
     let ticket_key = item.key.clone();
+    // A Jira ticket can move between the sprints of its board and the backlog.
+    let sprint_row = item.project().map(str::to_string).map(|project| {
+        view! {
+            <li>
+                <div class="ui-list__row ui-flex-wrap">
+                    <span class="ui-list__title">{t!(InboxDetailSprint)}</span>
+                    <SprintField store=store item=id.get_value() project=project />
+                </div>
+            </li>
+        }
+    });
     let ticket_props = is_ticket.then(|| {
         view! {
             <ListSection header=t!(InboxDetailTicket) nested=true>
@@ -166,6 +178,7 @@ pub(super) fn detail(
                         <AssigneeField store=store item=id.get_value() key=ticket_key />
                     </div>
                 </li>
+                {sprint_row}
             </ListSection>
         }
     });
@@ -325,7 +338,10 @@ pub(super) fn detail(
 
     let project_part = project::project_section(store, &item);
     let key_link = super::details::key_link(&item);
-    let detail_sections = super::details::details_sections(item.details.as_ref());
+    // The sprint of a Jira ticket has its own row with the picker, which stays current after a
+    // move; the detail fields would show the old one until the next sync.
+    let detail_sections =
+        super::details::details_sections(item.details.as_ref(), item.project().is_some());
     let agent_note = item.agent_note_in(lang());
     view! {
         <PaneHeader>

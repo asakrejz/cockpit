@@ -277,6 +277,10 @@ impl SprintState {
 /// The sprint of a ticket as the sync delivers it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Sprint {
+    /// The service's ID of the sprint (Jira: its number as text), empty = unknown. Moving a
+    /// ticket needs it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
     #[serde(default)]
     pub name: String,
     pub state: SprintState,
@@ -287,7 +291,30 @@ pub struct Sprint {
     pub end: String,
 }
 
+impl Sprint {
+    /// Jira's number of the sprint, if the ID is one (digits, not zero). Moving a ticket sends
+    /// this number; a sprint without it cannot be a target.
+    pub fn jira_id(&self) -> Option<u64> {
+        let id = self.id.trim();
+        if id.is_empty() || !id.bytes().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        id.parse().ok().filter(|n| *n > 0)
+    }
+
+    /// Is the sprint still open (active or planned)? A ticket whose only sprint is closed
+    /// stands in the backlog.
+    pub fn is_open(&self) -> bool {
+        self.state != SprintState::Closed
+    }
+}
+
 impl Item {
+    /// The open sprint the ticket stands in; `None` = the backlog.
+    pub fn open_sprint(&self) -> Option<&Sprint> {
+        self.sprint.as_ref().filter(|s| s.is_open())
+    }
+
     /// Sets why the entry needs attention: the kind and the message.
     pub fn set_reason(&mut self, reason: ReasonKind, msg: cockpit_i18n::Msg) {
         self.reason = reason;

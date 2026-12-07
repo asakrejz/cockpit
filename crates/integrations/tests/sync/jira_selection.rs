@@ -103,6 +103,11 @@ fn the_other_sprint_views_ask_for_open_tickets_of_everybody() {
         query(Some("BAU"), SprintView::Recent).jql,
         "project in (BAU) AND statusCategory != Done AND updated >= -14d ORDER BY updated DESC"
     );
+    assert_eq!(
+        query(Some("BAU"), SprintView::Plan).jql,
+        query(Some("BAU"), SprintView::AllOpen).jql,
+        "the planning view needs every sprint and the backlog"
+    );
     let all = jql_for_selection(&[], None, None, SprintView::AllOpen).unwrap();
     assert_eq!(all.jql, "statusCategory != Done ORDER BY updated DESC");
     for q in [&all, &query(Some("BAU"), SprintView::Backlog)] {

@@ -36,7 +36,8 @@ pub struct InboxFilter {
     /// Jira project of the ticket, or of the ticket key in branch and title of a pull request;
     /// [`NO_TICKET`] = pull requests without a ticket key.
     pub project: Option<String>,
-    /// Which tickets count by their sprint. Pull requests are not affected.
+    /// Which tickets count by their sprint. Pull requests are not affected, except by
+    /// [`SprintView::Plan`], which shows tickets only.
     pub sprint: SprintView,
     /// Hide done tickets.
     pub hide_done: bool,
@@ -211,16 +212,17 @@ impl InboxFilter {
         }
     }
 
-    /// Sprint and „done“ only concern tickets.
+    /// Sprint and „done“ only concern tickets; the planning view keeps Jira tickets only.
     fn matches_ticket_state(&self, item: &Item, now_ms: u64) -> bool {
         if !item.is_ticket() {
-            return true;
+            return self.sprint != SprintView::Plan;
         }
         if self.hide_done && item.status == TicketStatus::Done {
             return false;
         }
         match self.sprint {
             SprintView::AllOpen => true,
+            SprintView::Plan => item.source == crate::model::Source::Jira,
             // A project ticket without an iteration may come from a project that has none: it
             // stays visible, only a ticket in a past or future iteration drops out.
             SprintView::Current => item

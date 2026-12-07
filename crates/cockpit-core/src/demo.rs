@@ -339,6 +339,7 @@ fn add_team_pull_requests(ws: &mut Workspace) {
 /// filter of the inbox has something to choose from.
 fn add_sprints(ws: &mut Workspace) {
     let sprint = |name: &str, state, start: &str, end: &str| Sprint {
+        id: name.trim_start_matches("Sprint ").into(),
         name: name.into(),
         state,
         start: start.into(),

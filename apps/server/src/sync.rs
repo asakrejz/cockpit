@@ -8,7 +8,8 @@
 use std::time::Duration;
 
 use cockpit_core::api::{
-    ActionResponse, AssignableResponse, JiraProject, JiraProjectsResponse, SyncResponse,
+    ActionResponse, AssignableResponse, JiraProject, JiraProjectsResponse, JiraSprintsResponse,
+    SyncResponse,
 };
 use cockpit_core::{Action, ActionError, Actor, Source};
 use cockpit_i18n::{Msg, msg};

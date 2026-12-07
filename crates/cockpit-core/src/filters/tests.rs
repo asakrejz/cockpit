@@ -69,6 +69,7 @@ fn ticket(key: &str, sprint: Option<SprintState>, status: TicketStatus, age_days
     item.status = status;
     item.comments.clear();
     item.sprint = sprint.map(|state| Sprint {
+        id: "7".into(),
         name: "Sprint 7".into(),
         state,
         start: String::new(),
@@ -225,6 +226,23 @@ fn the_sprint_filter_and_done_toggle() {
         ["BAU-1", "BAU-2", "BAU-3", "BAU-4"]
     );
     assert_eq!(keys(&ws, &by(SprintView::AllOpen, false)).len(), 5);
+}
+
+#[test]
+fn the_planning_view_keeps_every_open_jira_ticket_and_no_pull_request() {
+    let ws = workspace(vec![
+        ticket("BAU-1", Some(SprintState::Active), TicketStatus::Open, 1),
+        ticket("BAU-3", None, TicketStatus::Open, 40),
+        ticket("BAU-4", Some(SprintState::Future), TicketStatus::Open, 20),
+        ticket("BAU-5", Some(SprintState::Active), TicketStatus::Done, 1),
+        pull(10, "Fix focus", "feature/bau-1-focus", false),
+    ]);
+    let plan = InboxFilter {
+        sprint: SprintView::Plan,
+        ..all()
+    };
+    assert_eq!(keys(&ws, &plan), ["BAU-1", "BAU-3", "BAU-4"]);
+    assert_eq!(SprintView::from_id("plan"), Some(SprintView::Plan));
 }
 
 #[test]

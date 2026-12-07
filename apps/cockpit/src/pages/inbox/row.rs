@@ -3,14 +3,24 @@ use super::*;
 /// A row of the inbox.
 pub(super) fn row(store: Store, item: Item, selected: bool, filter: Filter) -> impl IntoView {
     let id = item.id.clone();
+    view! {
+        <InboxRow selected=selected on_select=move |_| open(&id, filter, store)>
+            {row_body(store, item)}
+        </InboxRow>
+    }
+}
+
+/// Chooses the entry. It gets its own address: on narrow screens that opens the detail level.
+pub(super) fn open(id: &str, filter: Filter, store: Store) {
+    store.selected.set(id.to_string());
+    navigate(&Route::InboxItem(filter, id.to_string()));
+}
+
+/// What a row shows: source, key, time, title, reason and owner.
+pub(super) fn row_body(store: Store, item: Item) -> impl IntoView {
     let reason = item.reason_line();
     let time_of = item.clone();
     view! {
-        <InboxRow selected=selected on_select=move |_| {
-            store.selected.set(id.clone());
-            // The entry gets its own address: on narrow screens that opens the detail level.
-            navigate(&Route::InboxItem(filter, id.clone()));
-        }>
             <UnreadDot read=item.read />
             <span class="ui-vstack ui-gap-4 ui-grow">
                 <span class="ui-hstack ui-gap-6 ui-flex-nowrap">
@@ -34,7 +44,6 @@ pub(super) fn row(store: Store, item: Item, selected: bool, filter: Filter) -> i
                     <Avatar initials=item.owner.initials_in(lang()) title=item.owner.name_in(lang()) />
                 </span>
             </span>
-        </InboxRow>
     }
 }
 
