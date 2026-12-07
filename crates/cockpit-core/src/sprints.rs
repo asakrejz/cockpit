@@ -27,11 +27,14 @@ pub fn sprint_choices(listed: &[Sprint], known: &[Sprint]) -> Vec<Sprint> {
 
 impl Workspace {
     /// The open sprints the synced Jira tickets of `project` stand in, in the order of the
-    /// inbox. They stand in for Jira's list when the boards cannot be read.
+    /// inbox. They stand in for Jira's list when the boards cannot be read. Sample data never
+    /// counts: its sprints do not exist in Jira.
     pub fn known_sprints(&self, project: &str) -> Vec<Sprint> {
         let mut out: Vec<Sprint> = Vec::new();
         let in_project = |i: &&Item| {
-            i.source == Source::Jira && i.project().is_some_and(|p| p.eq_ignore_ascii_case(project))
+            i.source == Source::Jira
+                && self.sync.is_synced(&i.id)
+                && i.project().is_some_and(|p| p.eq_ignore_ascii_case(project))
         };
         for s in self
             .items
@@ -95,8 +98,16 @@ mod tests {
     }
 
     #[test]
-    fn the_known_sprints_are_the_open_ones_of_the_project() {
+    fn the_known_sprints_are_the_open_ones_of_the_project_from_synced_tickets() {
         let mut w = demo::workspace();
+        w.item_mut("bau142").unwrap().sprint = Some(sprint("12", "Sprint 12", SprintState::Active));
+        assert!(
+            w.known_sprints("BAU").is_empty(),
+            "sample data is not in Jira"
+        );
+        w.sync.items = ["bau150", "bau142", "bau138", "doc7"]
+            .map(String::from)
+            .to_vec();
         w.item_mut("bau150").unwrap().sprint = Some(sprint("12", "Sprint 12", SprintState::Active));
         w.item_mut("bau142").unwrap().sprint = Some(sprint("12", "Sprint 12", SprintState::Active));
         w.item_mut("bau138").unwrap().sprint = Some(sprint("11", "Sprint 11", SprintState::Closed));

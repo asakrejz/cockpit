@@ -172,6 +172,19 @@ pub(super) async fn jira_assignable(
     }
 }
 
+/// `GET /api/jira/sprints?project=…`: the open sprints a ticket of the project can move to (read
+/// only).
+pub(super) async fn jira_sprints(
+    State(state): State<AppState>,
+    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    let project = q.get("project").map(String::as_str).unwrap_or_default();
+    match state.jira_sprints(project).await {
+        Ok(answer) => Json(answer).into_response(),
+        Err(e) => action_error(e),
+    }
+}
+
 /// `GET /api/github/assignable?repo=…&query=…`: people the issues of the repo can be assigned to
 /// (read only).
 pub(super) async fn github_assignable(
