@@ -63,7 +63,7 @@ pub struct JiraQuery {
 /// * Nothing chosen (`chosen` is `None` and the sprint view is "Current sprint"):
 ///   [`jql_for`] with the settings file.
 /// * Project chosen, current sprint: [`jql_for_project`].
-/// * Another sprint view ("All open", "Recently updated", "Backlog"): all open tickets
+/// * Another sprint view ("All open", "Recently updated", "Backlog", "Planning"): all open tickets
 ///   of the project (or of the projects of the settings file; all projects if there are none) –
 ///   whoever they are assigned to. A JQL set by hand is only replaced when a project is chosen.
 pub fn jql_for_selection(
@@ -103,7 +103,7 @@ pub fn jql_for_selection(
         SprintView::Recent => {
             clauses.push(format!("updated >= -{}d", cockpit_core::RECENT_DAYS));
         }
-        SprintView::AllOpen | SprintView::Current => {}
+        SprintView::AllOpen | SprintView::Plan | SprintView::Current => {}| SprintView::Current => {}
     }
     Ok(plain(format!("{} {ORDER}", clauses.join(" AND ")), true))
 }

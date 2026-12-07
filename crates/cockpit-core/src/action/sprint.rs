@@ -31,12 +31,7 @@ impl Workspace {
             }
             None => None,
         };
-        let unchanged = match (current.open_sprint(), &target) {
-            (None, None) => true,
-            (Some(now), Some(to)) => now.jira_id() == to.jira_id(),
-            _ => false,
-        };
-        if unchanged {
+        if crate::sprints::same_place(current.open_sprint(), target.as_ref()) {
             return Err(ActionError::Unchanged);
         }
         let text = match &target {

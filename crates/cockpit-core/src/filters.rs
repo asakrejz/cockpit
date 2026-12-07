@@ -19,11 +19,14 @@ pub enum SprintView {
     Recent,
     /// Tickets without a sprint.
     Backlog,
+    /// The planning view: the open Jira tickets of one project, grouped by sprint like Jira's
+    /// backlog (see [`crate::sprints::plan_sections`]). Pull requests drop out.
+    Plan,
 }
 
 impl SprintView {
     /// The IDs, in display order.
-    pub const IDS: &'static [&'static str] = &["current", "open", "recent", "backlog"];
+    pub const IDS: &'static [&'static str] = &["current", "open", "recent", "backlog", "plan"];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -31,6 +34,7 @@ impl SprintView {
             SprintView::AllOpen => "open",
             SprintView::Recent => "recent",
             SprintView::Backlog => "backlog",
+            SprintView::Plan => "plan",
         }
     }
 
@@ -40,6 +44,7 @@ impl SprintView {
             SprintView::AllOpen,
             SprintView::Recent,
             SprintView::Backlog,
+            SprintView::Plan,
         ]
         .into_iter()
         .find(|v| v.id() == id)

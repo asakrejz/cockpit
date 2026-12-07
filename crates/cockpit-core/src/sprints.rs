@@ -5,6 +5,20 @@
 use crate::model::{Item, Source, Sprint, SprintState};
 use crate::workspace::Workspace;
 
+mod plan;
+
+pub use plan::{PlanSection, plan_sections, plan_targets};
+
+/// Does a ticket in the open sprint `now` (`None` = backlog) already stand where `to` points? Two
+/// sprints are the same by Jira's ID.
+pub(crate) fn same_place(now: Option<&Sprint>, to: Option<&Sprint>) -> bool {
+    match (now, to) {
+        (None, None) => true,
+        (Some(now), Some(to)) => now.jira_id() == to.jira_id(),
+        _ => false,
+    }
+}
+
 /// The targets in the order of Jira's backlog: the active sprints first, then the planned ones,
 /// each in the order they come in (`listed` before `known`). Every sprint appears once (by
 /// Jira's ID); closed sprints and sprints without a usable ID are left out.
