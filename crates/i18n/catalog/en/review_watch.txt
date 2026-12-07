@@ -1,0 +1,15 @@
+# Watching repos from the Reviews list: all open pull requests of a watched repo are loaded.
+review_watch.open = Watch repos
+review_watch.title = Watch repos
+review_watch.intro = Without this list you see all pull requests you wrote, review or are mentioned in – in every repo you can see. In a watched repo you see all open pull requests, your colleagues’ too.
+review_watch.in_list = From your list
+review_watch.more = More repos
+review_watch.chosen = Watched
+review_watch.none_chosen = No repo watched yet.
+review_watch.saved = Saved. Cockpit now loads all open pull requests of these repos.
+review_watch.none_left = No repo is watched any more.
+review_watch.save = Save
+review_watch.close = Close
+review_watch.hint_repo = In {repo} you only see pull requests you are involved in.
+review_watch.hint_repos = In {n} repos you only see pull requests you are involved in.
+review_watch.hint_how = Watch a repo to see all its open pull requests.

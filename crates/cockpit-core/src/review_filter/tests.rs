@@ -349,3 +349,41 @@ fn the_review_list_follows_the_ownership_and_keeps_the_open_review() {
     ws.items.clear();
     assert_eq!(ws.reviews_for(Ownership::Mine, None).len(), all_reviews);
 }
+
+#[test]
+fn repos_that_are_not_watched_are_named_once_and_sorted() {
+    let ws = demo::seed();
+    let all = ws.review_repos_unwatched(&[]);
+    assert!(all.len() >= 3, "{all:?}");
+    let mut sorted = all.clone();
+    sorted.sort_by_key(|r| r.to_lowercase());
+    assert_eq!(all, sorted);
+    for repo in &all {
+        assert_eq!(all.iter().filter(|r| *r == repo).count(), 1);
+    }
+}
+
+#[test]
+fn a_watched_repo_is_left_out_without_regard_to_case() {
+    let ws = demo::seed();
+    let watched = vec![demo::DEMO_REPO_SHOP.to_uppercase()];
+    let left = ws.review_repos_unwatched(&watched);
+    assert!(!left.iter().any(|r| r == demo::DEMO_REPO_SHOP));
+    assert!(left.iter().any(|r| r == demo::DEMO_REPO));
+}
+
+#[test]
+fn nothing_is_unwatched_when_every_repo_is_watched() {
+    let ws = demo::seed();
+    let every: Vec<String> = ws.reviews.iter().map(|r| r.repo.clone()).collect();
+    assert!(ws.review_repos_unwatched(&every).is_empty());
+}
+
+#[test]
+fn a_review_without_repo_is_not_a_repo() {
+    let mut ws = demo::seed();
+    for r in &mut ws.reviews {
+        r.repo.clear();
+    }
+    assert!(ws.review_repos_unwatched(&[]).is_empty());
+}

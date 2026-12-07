@@ -19,8 +19,7 @@ mod optional;
 mod projects;
 mod repo_picker;
 mod source;
-pub(crate) use fields::error_text;
-mod watched_repos;
+pub(crate) use fields::{Feedback, Message, error_text};
 
 use cockpit_core::setup::{Snapshot, Step, first_open_step, summary};
 use feature_ui::*;

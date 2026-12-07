@@ -395,6 +395,24 @@ impl Workspace {
         sections
     }
 
+    /// The repos in the Reviews list that are not watched (`watched` are `owner/name`, compared
+    /// without regard to case). Of these the sync only loads the pull requests I am involved in,
+    /// so the list may miss my colleagues' ones. Each repo once, sorted without regard to case.
+    pub fn review_repos_unwatched(&self, watched: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for r in &self.reviews {
+            if r.repo.is_empty()
+                || watched.iter().any(|w| w.eq_ignore_ascii_case(&r.repo))
+                || out.iter().any(|o| o.eq_ignore_ascii_case(&r.repo))
+            {
+                continue;
+            }
+            out.push(r.repo.clone());
+        }
+        out.sort_by_key(|r| r.to_lowercase());
+        out
+    }
+
     /// Replaces the chosen Reviews filter. `false` if nothing changes.
     pub fn set_review_filter(&mut self, filter: ReviewFilter) -> bool {
         if self.review_filter == filter {
