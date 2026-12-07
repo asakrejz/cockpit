@@ -1,0 +1,10 @@
+inbox_plan.no_project_title = Welches Projekt planen?
+inbox_plan.no_project_text = Die Planung zeigt die Sprints eines Jira-Projekts. Wähle im Filter ein Projekt.
+inbox_plan.choose_project = Projekt wählen
+inbox_plan.count = {n} Tickets
+inbox_plan.select = {key} auswählen
+inbox_plan.select_section = Alle in {name} auswählen
+inbox_plan.selected = {n} ausgewählt
+inbox_plan.bar = Ausgewählte Tickets
+inbox_plan.move_to = Verschieben nach …
+inbox_plan.clear = Auswahl aufheben

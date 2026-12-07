@@ -66,6 +66,7 @@ fn choice_label(id: &str, value: &str, fallback: &str) -> String {
         ("sprint", "open") => t!(InboxFiltersOptSprintOpen),
         ("sprint", "recent") => t!(InboxFiltersOptSprintRecent),
         ("sprint", "backlog") => t!(InboxFiltersOptSprintBacklog),
+        ("sprint", "plan") => t!(InboxFiltersOptSprintPlan),
         ("status", status) => TicketStatus::from_id(status)
             .map(labels::ticket_status)
             .unwrap_or_else(|| fallback.to_string()),

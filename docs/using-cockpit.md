@@ -42,7 +42,7 @@ its "✕" removes only that filter.
 | ID | Label | Choices (default first) |
 |----|-------|-------------------------|
 | `source` | Source | All · Jira · GitHub (covers pull requests and GitHub Projects tickets) |
-| `sprint` | Sprint (tickets only) | Current sprint · All open · Recently updated (14 days) · Backlog (no sprint) |
+| `sprint` | Sprint (tickets only) | Current sprint · All open · Recently updated (14 days) · Backlog (no sprint) · Planning (by sprint) |
 | `project` | Ticket project | all · each Jira project (a pull request counts to the project of the ticket key in its branch name or title) · No ticket (pull requests without a key) |
 | `repo` | Repo | all · each repo (pull requests only) |
 | `person` | Assignee | Everyone · Me · Unassigned · each person of the tickets (a Jira ticket without assignee has no owner) |
@@ -69,6 +69,13 @@ backlog) and only then in Cockpit; a refusal by Jira changes nothing. The list c
 (`GET /api/jira/sprints`, read only). The Atlassian sign-in (OAuth) does not include the rights of Jira Software, so with
 it the list holds only the sprints the synced tickets stand in, and empty planned sprints are missing; the row says so.
 With an API token the list is complete. Moving works with either sign-in.
+
+**Planning.** The sprint view "Planning (by sprint)" groups the open Jira tickets of one project like Jira's backlog:
+the active sprint, the planned sprints in Jira's order (empty ones included), then the backlog, each with its number of
+tickets. Pull requests are not shown. The project is the chosen Jira project, else the ticket project of the filter, else
+the only project the tickets belong to; without one the list asks for it. Every ticket and every section head has a
+checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
+the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project.
 
 ## People per source and "My team"
 

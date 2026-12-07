@@ -29,15 +29,22 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
     // The filters are part of the workspace and change in the filter dialog by `Action::SetInboxFilter`.
     let inbox_filter = Memo::new(move |_| store.ws.with(|w| w.inbox_filter.clone()));
     let filter_open = RwSignal::new(false);
+    let plan = planning::use_plan(store, inbox_filter);
     let items = Memo::new(move |_| {
         let (query, now) = (query.get(), store.now.get());
         let inbox_filter = inbox_filter.get();
-        store.ws.with(|w| {
+        let list = store.ws.with(|w| {
             w.inbox(filter, SourceFilter::All, &query, now, &inbox_filter)
                 .into_iter()
                 .map(|item| with_reason(w, item, filter, now))
                 .collect::<Vec<Item>>()
-        })
+        });
+        // The planning view shows the tickets in the order of its sections.
+        if plan.on.get() {
+            plan.ordered(list)
+        } else {
+            list
+        }
     });
     // An entry opened by its address (`#/item/<id>`) that the filters hide: it is shown anyway,
     // with a note and a way to reset the filters.
@@ -165,6 +172,7 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
                     <div class="ck-search">
                         <SearchField value=query placeholder=t!(InboxSearch) />
                     </div>
+                    {planning::bar(store, plan, items)}
                     <p class="ui-sr-only" role="status">
                         {move || t!(InboxEntries, n = items.with(Vec::len))}
                     </p>
@@ -177,7 +185,12 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
                 <ul class="ck-inbox">
                     {move || {
                         let list = items.get();
-                        if list.is_empty() && is_narrowed(&query.get(), &inbox_filter.get()) {
+                        if plan.on.get() && plan.project.get().is_none() {
+                            planning::no_project(filter_open).into_any()
+                        } else if plan.on.get() && !list.is_empty() {
+                            let active = current.get().map(|i| i.id);
+                            planning::list(store, plan, list, active, filter).into_any()
+                        } else if list.is_empty() && is_narrowed(&query.get(), &inbox_filter.get()) {
                             let reset = move |_| {
                                 query.set(String::new());
                                 let _ = store
@@ -421,6 +434,7 @@ mod filters;
 mod keyboard;
 pub mod labels;
 pub mod picker;
+mod planning;
 mod project;
 mod row;
 mod sprint;
@@ -430,4 +444,4 @@ use detail::detail;
 use filters::{filter_button, filter_chips, filter_dialog};
 use keyboard::{on_key, query_html};
 use picker::Picker;
-use row::{row, row_icon};
+use row::{open, row, row_body, row_icon};

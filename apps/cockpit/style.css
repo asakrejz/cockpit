@@ -185,6 +185,17 @@ body { margin: 0; }
 .ck-external svg { width: 100%; height: 100%; }
 /* The sprint picker inside a list row: takes the free width. */
 .ck-sprint { flex: 1 1 220px; min-width: 0; }
+
+/* Planning view (planning.rs): a head per sprint, rows with a checkbox, a bar for the choice. */
+.ck-planning__head { display: flex; align-items: center; gap: var(--ref-space-8); padding: var(--ref-space-16) var(--ref-space-16) var(--ref-space-4) var(--ref-space-12); border-bottom: 0.5px solid var(--sys-color-separator); }
+.ck-planning__row { display: flex; align-items: center; padding-inline-start: var(--ref-space-12); }
+.ck-planning__row > .ui-inbox-row { flex: 1 1 auto; min-width: 0; }
+.ck-planning__note { padding: var(--ref-space-8) var(--ref-space-16) 0; }
+.ck-planning__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ref-space-8); }
+.ck-planning__head input, .ck-planning__row input { flex: none; margin: 0; accent-color: var(--sys-color-tint); }
+@media (max-width: 1100px), (pointer: coarse) {
+  .ck-planning__head input, .ck-planning__row input { width: var(--ck-icon-size); height: var(--ck-icon-size); }
+}
 .ck-fields { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ck-field { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); gap: var(--ref-space-4) var(--ref-space-12); padding: var(--ref-space-8) 0; border-block-end: 0.5px solid var(--sys-color-separator); }
 .ck-field:last-child { border-block-end: 0; }

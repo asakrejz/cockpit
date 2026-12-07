@@ -26,7 +26,10 @@ fn shape(sections: &[PlanSection]) -> Vec<(String, Vec<String>)> {
     sections
         .iter()
         .map(|s| {
-            let name = s.sprint.as_ref().map_or("-".to_string(), |s| s.name.clone());
+            let name = s
+                .sprint
+                .as_ref()
+                .map_or("-".to_string(), |s| s.name.clone());
             (name, s.items.clone())
         })
         .collect()
@@ -45,7 +48,11 @@ fn tickets_fall_into_jiras_sprints_in_order_and_the_rest_into_the_backlog() {
     assert_eq!(shape[0].0, "Sprint 12");
     assert!(shape[0].1.contains(&"bau150".to_string()));
     assert!(shape[0].1.contains(&"bau142".to_string()));
-    assert_eq!(shape[1], ("Refinement".to_string(), vec![]), "empty sprints stay");
+    assert_eq!(
+        shape[1],
+        ("Refinement".to_string(), vec![]),
+        "empty sprints stay"
+    );
     let backlog = shape.last().unwrap();
     assert_eq!(backlog.0, "-");
     assert!(

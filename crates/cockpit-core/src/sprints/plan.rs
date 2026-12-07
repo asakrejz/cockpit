@@ -75,7 +75,9 @@ pub fn plan_targets(sections: &[PlanSection]) -> Vec<Sprint> {
 fn in_project(item: &Item, project: &str) -> bool {
     item.is_ticket()
         && item.source == Source::Jira
-        && item.project().is_some_and(|p| p.eq_ignore_ascii_case(project))
+        && item
+            .project()
+            .is_some_and(|p| p.eq_ignore_ascii_case(project))
 }
 
 /// The same sprint: by Jira's ID when both have one, otherwise by name.
@@ -94,7 +96,12 @@ impl Workspace {
         if let Some(p) = &self.jira_project {
             return Some(p.clone());
         }
-        if let Some(p) = self.inbox_filter.project.as_deref().filter(|p| is_project_key(p)) {
+        if let Some(p) = self
+            .inbox_filter
+            .project
+            .as_deref()
+            .filter(|p| is_project_key(p))
+        {
             return Some(p.to_string());
         }
         let mut projects = self

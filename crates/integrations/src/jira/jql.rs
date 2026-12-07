@@ -103,7 +103,7 @@ pub fn jql_for_selection(
         SprintView::Recent => {
             clauses.push(format!("updated >= -{}d", cockpit_core::RECENT_DAYS));
         }
-        SprintView::AllOpen | SprintView::Plan | SprintView::Current => {}| SprintView::Current => {}
+        SprintView::AllOpen | SprintView::Plan | SprintView::Current => {}
     }
     Ok(plain(format!("{} {ORDER}", clauses.join(" AND ")), true))
 }
