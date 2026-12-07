@@ -68,6 +68,10 @@ pub struct GitHubAccess {
     pub via_app: bool,
     #[serde(default)]
     pub repos: Vec<RepoSight>,
+    /// Every watched repo (`owner/name`): the sync loads all their open pull requests. `repos`
+    /// checks only the first 20; this list is complete.
+    #[serde(default)]
+    pub watched: Vec<String>,
     /// Only with the app, only if a repo is not visible: is the app installed anywhere?
     #[serde(default)]
     pub installed: Option<bool>,

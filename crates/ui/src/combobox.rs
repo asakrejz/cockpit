@@ -1,7 +1,12 @@
-use leptos::ev::{FocusEvent, KeyboardEvent};
+use leptos::ev::{self, FocusEvent, KeyboardEvent};
 use leptos::prelude::*;
+use leptos::wasm_bindgen::{JsCast, closure::Closure};
 
 use crate::{Avatar, next_id};
+
+mod place;
+
+use place::{Anchor, Placement, place};
 
 /// One suggestion of a [`Combobox`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,7 +42,11 @@ impl ComboOption {
     }
 }
 
-/// Text field with an inline list of suggestions (ARIA combobox with a listbox).
+/// Text field with a floating list of suggestions (ARIA combobox with a listbox).
+///
+/// The list is a popover in the top layer, placed under the field (or above it when the room
+/// below is too small). It floats over whatever follows, so the surroundings keep their size and
+/// a container that clips its overflow (a list group, a card) does not cut it off.
 ///
 /// The caller decides *what* is suggested: it reads `query` and passes the matching `options`
 /// (ranked, cut to a sensible number, quick choices on top). The component takes care of the
@@ -80,6 +89,71 @@ pub fn Combobox(
     let active = RwSignal::new(None::<usize>);
     // Set by the focus; the mouse-up that ends the same click must not undo the selection.
     let just_focused = RwSignal::new(false);
+    let input_ref = NodeRef::<leptos::html::Input>::new();
+    let list_ref = NodeRef::<leptos::html::Ul>::new();
+    let placement = RwSignal::new(None::<Placement>);
+
+    // Where the list floats, measured from the field.
+    let measure = move || {
+        let Some(input) = input_ref.get_untracked() else {
+            return;
+        };
+        let rect = input.get_bounding_client_rect();
+        let height = window()
+            .inner_height()
+            .ok()
+            .and_then(|h| h.as_f64())
+            .unwrap_or(0.0);
+        let anchor = Anchor {
+            top: rect.top(),
+            bottom: rect.bottom(),
+            left: rect.left(),
+            width: rect.width(),
+        };
+        placement.set(Some(place(anchor, height)));
+    };
+    // The popover follows `open`.
+    Effect::new(move |_| {
+        let show = open.get();
+        let Some(list) = list_ref.get() else {
+            return;
+        };
+        // Errors only mean "already in that state" or "not in the document".
+        if show {
+            measure();
+            let _ = list.show_popover();
+        } else {
+            let _ = list.hide_popover();
+        }
+    });
+    // While open, the list moves with the field. Scroll events do not bubble: listen in the
+    // capture phase to see every scroller.
+    let on_scroll = Closure::<dyn FnMut(web_sys::Event)>::new(move |_: web_sys::Event| {
+        if open.get_untracked() {
+            measure();
+        }
+    });
+    let _ = document().add_event_listener_with_callback_and_bool(
+        "scroll",
+        on_scroll.as_ref().unchecked_ref(),
+        true,
+    );
+    let scroll_listener = StoredValue::new_local(on_scroll);
+    on_cleanup(move || {
+        scroll_listener.with_value(|f| {
+            let _ = document().remove_event_listener_with_callback_and_bool(
+                "scroll",
+                f.as_ref().unchecked_ref(),
+                true,
+            );
+        });
+    });
+    let resize = window_event_listener(ev::resize, move |_| {
+        if open.get_untracked() {
+            measure();
+        }
+    });
+    on_cleanup(move || resize.remove());
 
     let count = move || options.with(Vec::len);
     let close = move || {
@@ -159,6 +233,7 @@ pub fn Combobox(
             <label class="ui-field__label" class:ui-sr-only=label_hidden for=id.clone()>{label}</label>
             <input
                 class="ui-field__input"
+                node_ref=input_ref
                 id=id.clone()
                 type="text"
                 role="combobox"
@@ -193,18 +268,23 @@ pub fn Combobox(
                 on:keydown=on_key
                 on:blur=on_blur
             />
-            <Show when=move || open.get()>
-                <ul
-                    class="ui-combo__list"
-                    id=list_id.clone()
-                    role="listbox"
-                    // Keep the focus in the field when the list is touched; the click then chooses.
-                    on:mousedown=move |ev| ev.prevent_default()
-                >
-                    {
-                        let option_id = option_id_view.clone();
-                        move || {
-                            let list = options.get();
+            <ul
+                class="ui-combo__list"
+                node_ref=list_ref
+                id=list_id.clone()
+                role="listbox"
+                popover="manual"
+                style=move || placement.get().map(|p| p.css())
+                // Keep the focus in the field when the list is touched; the click then chooses.
+                on:mousedown=move |ev| ev.prevent_default()
+            >
+                {
+                    let option_id = option_id_view.clone();
+                    move || {
+                        if !open.get() {
+                            return Vec::new();
+                        }
+                        let list = options.get();
                             let typed = !query.with(|q| q.trim().is_empty());
                             let mut items = list
                                 .into_iter()
@@ -252,8 +332,10 @@ pub fn Combobox(
                             items
                         }
                     }
-                </ul>
-            </Show>
+            </ul>
         </div>
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -54,7 +54,7 @@ state then says so). Pull requests of colleagues never raise attention or notifi
 to you (author, requested reviewer, assignee) can. In the inbox they are listed in the tabs "All" and "Team"; the tab "Me"
 holds only your own entries. On the Pull requests page (`#/review`) the "Whose" selection (default "All") lists the pull
 requests that concern you in every repo plus all open pull requests of the watched repos (`[github] repos`); "Mine" keeps
-only those that concern you.
+only those that concern you. To watch a repo, see [Reviews filter](#reviews-filter).
 
 The Jira project and sprint choice also decides what the sync fetches (queries: [configuration.md](configuration.md#jira)).
 
@@ -131,7 +131,7 @@ screen when the pull request moves; it does not write to GitHub by itself.
 ## Reviews filter
 
 The Pull requests page lists the open pull requests that concern you (author, review requested, involved) in **every repo
-your GitHub access can see**, plus all open pull requests of the repos you watch (see
+your GitHub access can see**, plus all open pull requests of the repos you watch (see "Watching repos" below and
 [configuration.md](configuration.md#several-repos)). Nothing in the setup limits this by Jira project or repo. The "Filter"
 button above the list opens a dialog:
 
@@ -141,6 +141,11 @@ button above the list opens a dialog:
   all repos.
 - **GitHub Projects:** shown when GitHub Projects are connected; only pull requests that are linked to an item of the chosen
   project (on the issue's timeline or named in it) stay.
+
+**Watching repos.** Under the list a hint names the repos of the list that are not watched: there you only see pull
+requests you are involved in. Its button "Watch repos" opens a dialog that offers those repos first, then every repo the
+access can see (`GET /api/github/repos`, read only) and a field for a repo by hand. "Save" writes `[github] repos`
+(`PUT /api/config`), and the next sync loads all open pull requests of the chosen repos.
 
 **Sections.** The list is grouped by repo: one section per `owner/name` with a header that shows the number of pull requests
 (and, in a badge, how many need your attention: a review requested from you, or your own pull request with requested

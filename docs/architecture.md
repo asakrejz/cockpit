@@ -150,7 +150,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `GET /api/setup` | what the assistant prefills: Jira site/email/projects, client IDs, repos, provider, endpoint address and model, both callback addresses, and per key only `{name, set}` |
 | `GET /api/github/repos` | the repos the credential can see (`GET /user/repos` for a token, the installations for an app; at most 500, kept 5 minutes) |
 | `POST /api/github/check` | body `{repos:[…]}`: connection test for GitHub, read only (`GET /user`, `GET /repos/{owner}/{name}` per repo) |
-| `GET /api/github/access` | whether the sign-in sees the watched repos: per repo `visible`, `not_visible`, `no_permission` or `unreachable`, plus the installations when something is hidden; read only |
+| `GET /api/github/access` | whether the sign-in sees the watched repos: per repo `visible`, `not_visible`, `no_permission` or `unreachable` (at most 20), the complete list of watched repos (`watched`), plus the installations when something is hidden; read only |
 | `POST /api/github/branch-suggestion` | proposal of a branch pattern from the `CONTRIBUTING.md` of a repo; reads only, saves nothing |
 | `POST /api/github/repos/check` | read-only look at repos (`{repos:[…]}` → per repo `Ok`/`ReadOnly`/`NotFound`/`NoAccess`/`Failed` plus the default branch); only `GET /repos/{owner}/{name}`, never changes anything |
 | `GET /api/agent/repo-suggestions?ticket=KEY` | repos to offer first for the ticket, best first, each with a reason (`issue`, `previous_run`, `linked_pr`, `mentioned`, `default`); only reads |

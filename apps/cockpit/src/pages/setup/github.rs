@@ -15,7 +15,6 @@ use super::fields::{
 };
 use super::optional::Optional;
 use super::repo_picker::RepoPicker;
-use super::watched_repos::WatchedRepos;
 use crate::access_hint::{AccessHint, problem_of, use_github_access};
 use crate::oauth_card::{OAuthCard, Service, Service as OAuthService};
 use crate::server;
@@ -421,7 +420,6 @@ pub fn GitHubStep(ctx: Context) -> impl IntoView {
     });
     let method = current(chosen, default);
     let (access, recheck) = use_github_access();
-    let watch_opened = RwSignal::new(false);
     let settings_opened = RwSignal::new(false);
 
     view! {
@@ -454,9 +452,6 @@ pub fn GitHubStep(ctx: Context) -> impl IntoView {
                     <AppWay ctx=ctx />
                 </VStack>
             </div>
-            <Optional title=t!(SetupReposWatchTitle) opened=watch_opened>
-                <WatchedRepos ctx=ctx opened=watch_opened />
-            </Optional>
             <Optional title=t!(SetupReposTitle) opened=settings_opened>
                 <RepoPicker ctx=ctx opened=settings_opened />
             </Optional>

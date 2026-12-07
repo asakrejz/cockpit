@@ -73,6 +73,9 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
 
     // Which pull requests the list shows: the persisted filter (repos, projects, whose).
     let filter_open = RwSignal::new(false);
+    // Repos of the list whose pull requests are only partly loaded, and the dialog to watch them.
+    let watch_open = RwSignal::new(false);
+    let unwatched = watch::unwatched(store, access);
     // Sections per repo; collapsed ones are remembered per browser.
     let collapsed = RwSignal::new(sections::load());
     sections::reveal(store, collapsed, number.get_value());
@@ -98,10 +101,12 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
                     {filter::filter_summary(store)}
                 </Show>
                 {filter::filter_dialog(store, filter_open)}
+                {watch::watch_dialog(watch_open, unwatched, recheck)}
                 {list}
                 <Show when=move || filtered_out()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewFilterNoneTitle)}</p>
                 </Show>
+                {watch::watch_hint(unwatched, watch_open)}
                 <Show when=move || no_reviews() && problem_of(&access).is_none()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewListEmpty)}</p>
                 </Show>
@@ -235,6 +240,7 @@ mod merge;
 mod panel;
 mod sections;
 mod suggestions;
+mod watch;
 
 use checks::{checks_label, checks_section};
 use diff::diff_pane;

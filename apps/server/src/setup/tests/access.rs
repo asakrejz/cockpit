@@ -90,6 +90,7 @@ async fn everything_reachable_is_no_problem() {
     assert_eq!(a["connected"], true);
     assert_eq!(a["via_app"], true);
     assert_eq!(states(&a), ["visible", "visible"]);
+    assert_eq!(a["watched"], json!(REPOS));
     assert!(a["installed"].is_null());
     // Everything was read, nothing changed.
     let requests = gh.received_requests().await.unwrap();

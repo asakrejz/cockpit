@@ -745,18 +745,31 @@ body.ui-scroll-locked { overflow: hidden; }
 .ck-combo__empty { padding: var(--ref-space-8) var(--ref-space-12); }
 /* Combobox: text field with an inline list of suggestions (`Combobox`). */
 .ui-combo { position: relative; }
+/* The list is a popover in the top layer: it floats over what follows and is not clipped. The
+   component sets the position (`--combo-*`) from the field. */
 .ui-combo__list {
+  position: fixed;
+  inset: auto;
+  top: var(--combo-top, auto);
+  bottom: var(--combo-bottom, auto);
+  left: var(--combo-left, 0);
+  width: var(--combo-width, auto);
+  height: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: min(60vh, 360px);
+  max-height: min(var(--combo-room, 60vh), 360px);
   margin: 0;
   padding: var(--ref-space-4);
   overflow-y: auto;
   list-style: none;
+  border: 0;
   border-radius: var(--ref-radius-12, 12px);
-  background: var(--sys-color-tertiary-fill);
+  color: inherit;
+  background: var(--sys-color-tertiary-background);
+  box-shadow: var(--sys-glass-edge, none), var(--sys-glass-shadow);
 }
+.ui-combo__list:not(:popover-open) { display: none; }
 .ui-combo__option {
   display: flex;
   align-items: center;
