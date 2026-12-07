@@ -25,6 +25,9 @@ pub fn plan_call(
     if let Some(planned) = plan_project(before, action, targets) {
         return planned;
     }
+    if let Some(planned) = super::jira_edit::plan(before, action, targets) {
+        return planned;
+    }
     Ok(match action {
         Action::Reply { item, text } => {
             let Some(i) = before.item(item).filter(|i| before.sync.is_synced(&i.id)) else {

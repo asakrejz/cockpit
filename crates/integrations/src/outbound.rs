@@ -11,10 +11,15 @@
 //! `Workspace::apply` checks that and the other rules (e.g. „only you may merge“) **before** the call;
 //! the test `only_actions_that_require_the_user_become_calls` walks through every action.
 
+mod jira_edit;
 mod plan;
 mod request;
 mod review;
 
+pub use jira_edit::{
+    JiraAssignee, JiraEdit, NoAccount, choose_account, choose_priority, jira_assignee_request,
+    jira_fields_request, jira_priority_request,
+};
 pub use plan::plan_call;
 pub use request::{
     branch_delete_request, branch_request, check_again_request, choose_transition,
@@ -54,6 +59,11 @@ pub enum Outbound {
     JiraSprint {
         key: String,
         sprint: Option<u64>,
+    },
+    /// Assignee, priority, or title and description of a ticket.
+    JiraEdit {
+        key: String,
+        edit: JiraEdit,
     },
     GitHubComment {
         repo: String,
@@ -119,7 +129,8 @@ impl Outbound {
         match self {
             Outbound::JiraComment { .. }
             | Outbound::JiraStatus { .. }
-            | Outbound::JiraSprint { .. } => Route::Jira,
+            | Outbound::JiraSprint { .. }
+            | Outbound::JiraEdit { .. } => Route::Jira,
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }

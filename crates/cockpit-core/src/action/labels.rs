@@ -32,13 +32,7 @@ pub(crate) fn status(status: TicketStatus) -> Msg {
 }
 
 pub(crate) fn priority(priority: Priority) -> Msg {
-    match priority {
-        Priority::Highest => msg!(CoreActionPriorityHighest),
-        Priority::High => msg!(CoreActionPriorityHigh),
-        Priority::Medium => msg!(CoreActionPriorityMedium),
-        Priority::Low => msg!(CoreActionPriorityLow),
-        Priority::Lowest => msg!(CoreActionPriorityLowest),
-    }
+    priority.name_msg()
 }
 
 pub(crate) fn rule(rule: Rule) -> Msg {

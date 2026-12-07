@@ -206,7 +206,8 @@ impl GitHubClient {
             } => self.issue_write(repo, *number, write).await,
             Outbound::JiraComment { .. }
             | Outbound::JiraStatus { .. }
-            | Outbound::JiraSprint { .. } => Err(Error::Config("not a GitHub call".into())),
+            | Outbound::JiraSprint { .. }
+            | Outbound::JiraEdit { .. } => Err(Error::Config("not a GitHub call".into())),
         }
     }
 }

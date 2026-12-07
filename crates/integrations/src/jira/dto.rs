@@ -240,3 +240,33 @@ pub struct AgileSprint {
     #[serde(default)]
     pub end_date: Option<String>,
 }
+
+/// `GET /rest/api/3/issue/{key}/editmeta`: the fields the key may edit on this ticket. Only the
+/// priority is read.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct EditMeta {
+    #[serde(default)]
+    pub fields: EditFields,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct EditFields {
+    /// Missing: the priority cannot be edited on this ticket.
+    #[serde(default)]
+    pub priority: Option<EditField>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditField {
+    #[serde(default)]
+    pub allowed_values: Vec<AllowedValue>,
+}
+
+/// One value an edit field allows (a priority: its ID on the site and its name).
+#[derive(Debug, Clone, Deserialize)]
+pub struct AllowedValue {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+}
