@@ -197,7 +197,7 @@ pub(super) fn watch_dialog(
                         selected=chosen
                         on_toggle=Callback::new(toggle)
                     >
-                        {()}
+                        <p class="t-footnote t-secondary">{t!(ReviewWatchInListHint)}</p>
                     </RepoList>
                 </Show>
                 <span class="t-headline">{t!(ReviewWatchMore)}</span>

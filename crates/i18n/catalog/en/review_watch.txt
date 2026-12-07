@@ -3,6 +3,7 @@ review_watch.open = Watch repos
 review_watch.title = Watch repos
 review_watch.intro = Without this list you see all pull requests you wrote, review or are mentioned in – in every repo you can see. In a watched repo you see all open pull requests, your colleagues’ too.
 review_watch.in_list = From your list
+review_watch.in_list_hint = There you only see pull requests you are involved in so far.
 review_watch.more = More repos
 review_watch.chosen = Watched
 review_watch.none_chosen = No repo watched yet.

@@ -3,6 +3,7 @@ review_watch.open = Repos beobachten
 review_watch.title = Repos beobachten
 review_watch.intro = Ohne diese Liste siehst du alle Pull Requests, die du geschrieben hast, bei denen du prüfen sollst oder in denen du erwähnt wirst – in jedem Repo, das du sehen kannst. In einem beobachteten Repo siehst du alle offenen Pull Requests, auch die deiner Kolleginnen und Kollegen.
 review_watch.in_list = Aus deiner Liste
+review_watch.in_list_hint = Dort siehst du bisher nur Pull Requests, an denen du beteiligt bist.
 review_watch.more = Weitere Repos
 review_watch.chosen = Beobachtet
 review_watch.none_chosen = Noch kein Repo beobachtet.
