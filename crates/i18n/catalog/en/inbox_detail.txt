@@ -80,3 +80,8 @@ inbox_detail.field_issuelinks = Linked tickets
 inbox_detail.field_project = Project
 inbox_detail.field_milestone = Milestone
 inbox_detail.field_sub_issues = Sub-issues
+# Sprint of a Jira ticket
+inbox_detail.sprint = Sprint
+inbox_detail.sprint_backlog = Backlog
+inbox_detail.sprint_active = {name} (active)
+inbox_detail.sprint_incomplete = Empty planned sprints are missing here: Cockpit could not read the boards of the project in Jira. The sign-in with Atlassian does not allow that, an API token does.

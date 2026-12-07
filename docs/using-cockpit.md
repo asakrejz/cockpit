@@ -62,6 +62,14 @@ The Jira project and sprint choice also decides what the sync fetches (queries: 
 workspace come first, then Jira's own search for people the ticket can be assigned to (`GET /api/jira/assignable`, read
 only). Choosing one sets the assignee in Cockpit; it is not sent to Jira.
 
+**Sprint of a ticket.** The ticket detail of a Jira ticket has a "Sprint" row: the active and planned sprints of the
+project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
+moves the ticket in Jira first (`PUT /rest/api/3/issue/{key}` with the site's sprint field; an empty field is the
+backlog) and only then in Cockpit; a refusal by Jira changes nothing. The list comes from Jira's Agile API
+(`GET /api/jira/sprints`, read only). The Atlassian sign-in (OAuth) does not include the rights of Jira Software, so with
+it the list holds only the sprints the synced tickets stand in, and empty planned sprints are missing; the row says so.
+With an API token the list is complete. Moving works with either sign-in.
+
 ## People per source and "My team"
 
 Jira people and GitHub users are different identities, and the same person often has both a Jira display name and a GitHub

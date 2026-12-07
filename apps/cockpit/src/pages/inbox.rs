@@ -423,6 +423,7 @@ pub mod labels;
 pub mod picker;
 mod project;
 mod row;
+mod sprint;
 
 use controls::is_narrowed;
 use detail::detail;

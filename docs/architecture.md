@@ -132,6 +132,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `GET /api/events` | server-sent events: first the current revision, then one event per action with the new revision and new log entries, plus keep-alive |
 | `GET /api/jira/attachment/{id}`, `GET /api/jira/attachment/{id}/thumbnail` | the bytes of an attachment of a synced ticket, read with the server's own key; rules in [security.md](security.md#jira-attachments-get-apijiraattachmentid) |
 | `GET /api/jira/projects` | Jira projects for the filter dialog of the inbox: `{active, projects: [{key, name}]}` |
+| `GET /api/jira/sprints?project=` | Where a ticket of the project can move to (read only): `{active, sprints: [{id, name, state, start, end}], complete}`, the active and planned sprints of the project's boards (`GET /rest/agile/1.0/board?projectKeyOrId=`, then `…/board/{id}/sprint?state=active,future`) merged with the open sprints of the synced tickets (`cockpit_core::sprints::sprint_choices`). Boards that cannot be read leave the synced ones and `complete: false`. Serves the sprint row of the ticket detail; the move itself is `Action::MoveToSprint` |
 | `GET /api/jira/assignable?project=&query=` | People Jira lets you assign tickets of the project to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. Serves the search field of the assignee in the ticket detail |
 | `POST /api/jira/check` | connection test for Jira with an API token, read only (`GET /rest/api/3/myself`): `{ok, cause, message, name}`; `cause` is `ok`, `details`, `address`, `token`, `permission`, `reachable` or `other`; never the token |
 | `GET /api/agent/image`, `POST /api/agent/image` | state of "build image" `{running, present, error, lines}`, or start the build in the background |
@@ -292,6 +293,7 @@ a call needs `Actor::User`, merging included: `Action::required_actor` names the
 |--------|------|
 | `Reply` | Jira: comment (`POST /rest/api/3/issue/{key}/comment`, ADF) · GitHub: `POST /repos/{repo}/issues/{n}/comments` |
 | `SetStatus` | Jira: look for the transition that leads to the target status (`GET …/transitions`), then `POST …/transitions` |
+| `MoveToSprint` | Jira: the sprint field of the site (`GET /rest/api/3/field`, once per client), then `PUT /rest/api/3/issue/{key}` with `{"fields": {"<sprint field>": <sprint ID>}}`; `null` moves the ticket into the backlog |
 | `CreateBranch` | GitHub: ref from the default branch of the default repo (`[agent] repo`, or the only configured repo; without one a message asks for it) (`POST /repos/{repo}/git/refs`) |
 | `SendReview` | `POST /repos/{repo}/pulls/{n}/reviews` with verdict, text, approved suggestions and your own line comments as position comments (including `suggestion` blocks), bound to the commit seen |
 | `MergePr` | `PUT /repos/{repo}/pulls/{n}/merge` with method and the commit seen (a new push makes GitHub refuse) |
