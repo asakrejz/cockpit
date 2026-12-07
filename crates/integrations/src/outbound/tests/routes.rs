@@ -122,8 +122,8 @@ fn every_call_goes_through_exactly_one_route() {
     assert_eq!(
         services,
         [
-            "Jira", "Jira", "Jira", "Jira", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub",
-            "GitHub", "GitHub"
+            "Jira", "Jira", "Jira", "Jira", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub",
+            "GitHub", "GitHub", "GitHub"
         ]
     );
 }

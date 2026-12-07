@@ -80,7 +80,9 @@ async fn me_and_nobody_need_no_search() {
     let s = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/rest/api/3/myself"))
-        .respond_with(json_ok(json!({"accountId": "dummy-me", "displayName": "Me"})))
+        .respond_with(json_ok(
+            json!({"accountId": "dummy-me", "displayName": "Me"}),
+        ))
         .expect(1)
         .mount(&s)
         .await;
@@ -112,7 +114,10 @@ async fn without_exactly_one_account_nobody_is_assigned() {
     )
     .await;
     no_writes(&s).await;
-    let error = jira(&s).execute(&edit("ACME-7", named())).await.unwrap_err();
+    let error = jira(&s)
+        .execute(&edit("ACME-7", named()))
+        .await
+        .unwrap_err();
     assert_eq!(
         error.msg().render(Lang::En),
         "Jira has no one called \"Ada Lovelace\" who can take ACME-7"
@@ -129,7 +134,10 @@ async fn without_exactly_one_account_nobody_is_assigned() {
     )
     .await;
     no_writes(&s).await;
-    let error = jira(&s).execute(&edit("ACME-7", named())).await.unwrap_err();
+    let error = jira(&s)
+        .execute(&edit("ACME-7", named()))
+        .await
+        .unwrap_err();
     assert_eq!(
         error.msg().render(Lang::De),
         "In Jira heißen mehrere Personen „Ada Lovelace“. Weise ACME-7 direkt in Jira zu."

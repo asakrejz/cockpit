@@ -47,7 +47,11 @@ fn the_assignee_of_a_synced_jira_ticket_goes_to_jira() {
     );
     // A named person is looked up among the people of the ticket's project.
     assert_eq!(
-        plan(&w, assign("abc-1", Person::new(" Ada Lovelace ", "AL")), &all()),
+        plan(
+            &w,
+            assign("abc-1", Person::new(" Ada Lovelace ", "AL")),
+            &all()
+        ),
         call(JiraEdit::Assign(JiraAssignee::Named {
             name: "Ada Lovelace".into(),
             project: "ABC".into(),
@@ -82,7 +86,10 @@ fn only_the_changed_fields_go_to_jira() {
             description: Some("Text".into()),
         })
     );
-    assert_eq!(plan(&w, edit("abc-1", "Avatar Größe", ""), &all()), Ok(None));
+    assert_eq!(
+        plan(&w, edit("abc-1", "Avatar Größe", ""), &all()),
+        Ok(None)
+    );
 }
 
 #[test]
@@ -110,10 +117,7 @@ fn without_jira_or_sync_the_edits_stay_local() {
         assert_eq!(plan(&demo, demo_action, &all()), Ok(None));
     }
     // A pull request is no Jira ticket.
-    assert_eq!(
-        plan(&w, prio("gh-a-x-7", Priority::Low), &all()),
-        Ok(None)
-    );
+    assert_eq!(plan(&w, prio("gh-a-x-7", Priority::Low), &all()), Ok(None));
 }
 
 #[test]
