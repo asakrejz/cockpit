@@ -32,6 +32,7 @@ pub mod connections;
 pub mod demo;
 pub mod details;
 pub mod filters;
+pub mod jira_ticket;
 pub mod language;
 pub mod link;
 pub mod model;
@@ -67,6 +68,7 @@ pub use agent::{
 };
 pub use attention::{Hit, Rule, Rules, Snooze, SnoozeChoice};
 pub use connections::{AuthChoice, AuthKind, OAuthTokens, ServiceStatus};
+pub use jira_ticket::CreatedJiraTicket;
 pub use details::{Attachment, DetailField, DetailValue, Details};
 pub use filters::{
     ASSIGNED_TO_ME, ActiveFilter, Applies, Choices, FILTERS, FilterDef, InboxFilter,

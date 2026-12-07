@@ -36,6 +36,17 @@ fn outward() -> Vec<Action> {
             item: "bau142".into(),
             sprint: None,
         },
+        Action::CreateJiraTicket {
+            project: "BAU".into(),
+            issue_type: "Task".into(),
+            summary: "New ticket".into(),
+            description: String::new(),
+            created: Some(crate::CreatedJiraTicket {
+                id: "bau-999".into(),
+                key: "BAU-999".into(),
+                url: String::new(),
+            }),
+        },
         Action::SendReview {
             review: 87.into(),
             comment: "Looks good".into(),
