@@ -163,7 +163,13 @@ pub fn sprint_of(value: &serde_json::Value) -> Option<Sprint> {
         .filter_map(|v| match v {
             serde_json::Value::Object(o) => {
                 let text = |k: &str| o.get(k).and_then(|v| v.as_str()).unwrap_or_default();
+                let id = match o.get("id") {
+                    Some(serde_json::Value::Number(n)) => n.to_string(),
+                    Some(serde_json::Value::String(t)) => t.trim().to_string(),
+                    _ => String::new(),
+                };
                 Some(Sprint {
+                    id,
                     name: text("name").to_string(),
                     state: SprintState::parse(text("state"))?,
                     start: text("startDate").to_string(),
@@ -190,6 +196,7 @@ fn sprint_from_text(t: &str) -> Option<Sprint> {
             .to_string()
     };
     Some(Sprint {
+        id: part("id"),
         name: part("name"),
         state: SprintState::parse(&part("state"))?,
         start: part("startDate"),

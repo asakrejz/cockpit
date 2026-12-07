@@ -32,6 +32,10 @@ fn outward() -> Vec<Action> {
             item: "bau142".into(),
             priority: Priority::High,
         },
+        Action::MoveToSprint {
+            item: "bau142".into(),
+            sprint: None,
+        },
         Action::SendReview {
             review: 87.into(),
             comment: "Looks good".into(),

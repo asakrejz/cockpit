@@ -69,6 +69,7 @@ fn ticket(key: &str, sprint: Option<SprintState>, status: TicketStatus, age_days
     item.status = status;
     item.comments.clear();
     item.sprint = sprint.map(|state| Sprint {
+        id: "7".into(),
         name: "Sprint 7".into(),
         state,
         start: String::new(),

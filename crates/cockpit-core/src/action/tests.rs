@@ -236,6 +236,7 @@ mod remove_runs;
 mod repos;
 mod review;
 mod review_filter;
+mod sprint;
 mod status_sync;
 mod tickets;
 

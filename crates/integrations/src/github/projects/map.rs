@@ -206,6 +206,7 @@ pub fn map_item(
                         .map(|s| day_of(s + i64::from(days.max(1)) * 86_400))
                         .unwrap_or_default();
                     sprint = Some(Sprint {
+                        id: String::new(),
                         name: fv.text.clone(),
                         state,
                         start,
