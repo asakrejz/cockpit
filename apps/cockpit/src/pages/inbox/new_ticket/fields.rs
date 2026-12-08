@@ -73,13 +73,18 @@ pub(super) fn ChoiceFields(
                 && project.try_get_untracked().is_some_and(|now| now == p)
             {
                 complete.try_set(answer.complete);
-                listed.try_set(sprint_choices(&answer.sprints, &[]));
+                listed.try_set(answer.sprints);
             }
         });
     });
 
+    // The chosen sprint stays among them while the list is not there.
+    let sprints = Memo::new(move |_| {
+        let chosen: Vec<Sprint> = choices.sprint.get().into_iter().collect();
+        listed.with(|l| sprint_choices(l, &chosen))
+    });
     let sprint_options = Signal::derive(move || {
-        listed
+        sprints
             .get()
             .iter()
             .map(|s| (s.id.clone(), sprint_label(s)))
@@ -95,7 +100,7 @@ pub(super) fn ChoiceFields(
             .with(|s| s.as_ref().map_or(BACKLOG.to_string(), |s| s.id.clone()))
     });
     let on_sprint = move |v: String| {
-        let sprint = listed.with_untracked(|l| l.iter().find(|s| s.id == v).cloned());
+        let sprint = sprints.with_untracked(|l| l.iter().find(|s| s.id == v).cloned());
         choices.sprint.set(sprint);
     };
 
