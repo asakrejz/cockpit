@@ -87,6 +87,7 @@ issue type, title and description. Projects and issue types come from Jira (read
 because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
 then shows up in the inbox with Jira's key, in the backlog. If Jira refuses (for example because the project requires
 a field the dialog does not have), the message names Jira's reason and nothing is booked.
+The agent can write title and description for you, see [Ticket drafts](#ticket-drafts).
 
 ## People per source and "My team"
 
@@ -138,6 +139,21 @@ comment; priority and every other project field have their own control (empty cl
 issue" with the repo to create it in; and "New issue" next to the filters creates an issue in a project (optionally in a
 column) and adds it to the project. "Status follows the pull request" brings the status of a linked ticket in line on your
 screen when the pull request moves; it does not write to GitHub by itself.
+
+## Ticket drafts
+
+When the agent is set up, the dialogs "New Jira ticket" and "New issue" have a section **Write with the agent**. Describe
+the problem and click "Write a draft". The agent reads the code (the default agent repo for a Jira ticket, the repo of the
+issue otherwise) and proposes a title, a description in Markdown with acceptance criteria where useful, an issue type
+(Jira) and a priority. An empty dialog is filled right away; if you have already typed a title or description, the draft
+waits until you click "Use draft". Check and edit the text. The priority is a suggestion shown next to the draft; it is
+not set on the ticket by itself.
+
+**Only your click on "Create ticket" or "Create issue" reaches Jira or GitHub.** The agent works on a read-only copy of
+the repo, creates nothing and pushes nothing. There is one draft per dialog at a time; you can close the dialog while it
+is written and open it again later. "Cancel draft" stops it. A draft costs tokens like any agent run: it counts for the
+budgets, the time limit and the number of parallel runs in "Limits & rules". A draft that reaches a limit ends without a
+proposal.
 
 ## Reviews filter
 

@@ -384,6 +384,17 @@ comments (range via `start_line`, `suggestion` block from `code`) of **one** `PO
 `COMMENT` unless you choose otherwise. Nothing is sent before `SendReview`, and not while a draft is undecided. The run
 never pushes (no publish step; `finish_review_run` only marks the review as looked through).
 
+**Ticket draft** (actions `StartTicketDraft` and `DiscardTicketDraft`, only you; `cockpit_core::draft`). A draft is not
+a run on a ticket: it lives in `Workspace::drafts` (at most one per dialog kind) under the key `draft:<kind>:<start>`,
+which cannot collide with a ticket key. The backend sets the checkout (`DraftCheckout`: the default agent repo for Jira,
+the repo of the issue for GitHub Projects, base branch from the configuration), clones it like for a review (token only
+during the clone, mounted `:ro`) and writes the job (`mode: "draft"`, `agent_run::draft_job`, own keys redacted). The
+runner's `draft` event becomes `AgentReport::TicketDraft`; `clean_draft` limits it again (shared cases
+`draft_cases.json` with the runner). `ReportAgent` with a draft key goes to `TicketDraft::report`; steps are charged to
+the usage ledger, and a limit ends the draft. The browser puts the proposal into the dialog and discards the draft. A
+draft never becomes an `Outbound` call: creating the ticket or issue is the separate click that sends
+`CreateJiraTicket` or `CreateIssue`.
+
 **One run in several repos.** The start options carry `repos` (the user's choice, first = primary); the backend replaces
 `targets` (base branch, pattern and PR language per repo, from the configuration, never from the request) and
 `AgentRun::repos` keeps, per repo (`RunRepo`), its settings, rules, pushed files, `RunRepoState`
