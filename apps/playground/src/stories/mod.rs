@@ -21,6 +21,7 @@ mod navigation;
 mod pager;
 mod phone;
 mod rich_text;
+mod sample;
 mod stack_nav;
 mod states;
 

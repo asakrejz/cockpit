@@ -1,7 +1,7 @@
 use feature_ui::*;
 use leptos::prelude::*;
 
-use super::{Story, common::Section};
+use super::{Story, common::Section, sample};
 
 pub const STORY: Story = Story {
     id: "markdown",
@@ -50,11 +50,20 @@ Unsicherer Link: [klick](javascript:alert(1)) · Bild: ![Screenshot](https://exa
 "#;
 
 fn render() -> AnyView {
+    // Sample data: the description of pull request #87 and a comment on it, as the app shows them.
+    let description = sample::review(87).description;
+    let comment = sample::item("acme/app#87")
+        .comments
+        .first()
+        .cloned()
+        .expect("sample comment on #87");
+    // The last section is the story's own text: the sample data has no tables, task lists or
+    // links of every kind, and this text shows every element the view handles.
     view! {
         <Section title="PR-Beschreibung" api="<Markdown text>">
             <Card>
                 <CardBody>
-                    <Markdown text=SAMPLE />
+                    <Markdown text=description />
                 </CardBody>
             </Card>
         </Section>
@@ -62,7 +71,15 @@ fn render() -> AnyView {
         <Section title="Kommentar" api="<Markdown text class=\"t-subheadline\">">
             <Card>
                 <CardBody>
-                    <Markdown text="Bitte **vor dem Merge** prüfen:\n\n- [ ] Tests\n- [x] Lint" class="t-subheadline" />
+                    <Markdown text=comment.text_in(lang()) class="t-subheadline" />
+                </CardBody>
+            </Card>
+        </Section>
+
+        <Section title="Alle Elemente" api="<Markdown text> · eigener Beispieltext">
+            <Card>
+                <CardBody>
+                    <Markdown text=SAMPLE />
                 </CardBody>
             </Card>
         </Section>

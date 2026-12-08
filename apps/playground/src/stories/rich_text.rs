@@ -1,9 +1,9 @@
-use cockpit_core::adf;
+use cockpit_core::{Person, adf};
 use feature_ui::*;
 use leptos::prelude::*;
 use serde_json::json;
 
-use super::{Story, common::Section};
+use super::{Story, common::Section, sample};
 
 pub const STORY: Story = Story {
     id: "rich-text",
@@ -73,29 +73,60 @@ fn sample() -> adf::Doc {
 }
 
 fn render() -> AnyView {
-    let comment = adf::parse(
-        &json!({"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": [
-            text("Danke, "),
-            {"type": "text", "text": "sieht gut aus", "marks": [{"type": "strong"}]},
-            text("."),
-        ]}]}),
-        "",
-    )
-    .expect("valid sample");
+    // Sample data: the description of BAU-142 and its comment, as the app shows them.
+    let ticket = sample::item("BAU-142");
+    let description = ticket.description_rich.clone().unwrap_or_default();
+    let comment = ticket
+        .comments
+        .first()
+        .cloned()
+        .expect("sample comment on BAU-142");
+    // The texts of the view are prepared here: the view macro moves what it uses.
+    let lena = comment.author.clone();
+    let lena_name = lena.name_in(lang());
+    let lena_initials = lena.initials_in(lang());
+    let lena_text = comment.text_in(lang());
+    let lena_rich = comment.rich.clone().unwrap_or_default();
+    let lena_time = comment.time.clone();
+    let me = Person::me();
+    let me_name = me.name_in(lang());
+    let me_initials = me.initials_in(lang());
+    // The last section is the story's own text: the sample data has no unsafe links, status
+    // lozenges or unknown nodes, and this text shows every element the view handles.
     view! {
         <Section title="Beschreibung" api="<RichText doc>">
             <Card>
                 <CardBody>
-                    <RichText doc=sample() />
+                    <RichText doc=description />
                 </CardBody>
             </Card>
         </Section>
 
         <Section title="Kommentar" api="<CommentBubble rich>">
             <VStack spacing="12px">
-                <CommentBubble who="Lena" initials="LK" time="vor 12 Min." text="Danke, sieht gut aus." rich=comment />
-                <CommentBubble who="Du" initials="DU" time="gerade eben" text="Reiner Text bleibt lesbar." own=true />
+                <CommentBubble
+                    who=lena_name
+                    initials=lena_initials
+                    time=lena_time
+                    text=lena_text
+                    rich=lena_rich
+                />
+                <CommentBubble
+                    who=me_name
+                    initials=me_initials
+                    time="gerade eben"
+                    text="Reiner Text bleibt lesbar."
+                    own=true
+                />
             </VStack>
+        </Section>
+
+        <Section title="Alle Elemente" api="<RichText doc> · eigener Beispieltext">
+            <Card>
+                <CardBody>
+                    <RichText doc=sample() />
+                </CardBody>
+            </Card>
         </Section>
     }
     .into_any()
