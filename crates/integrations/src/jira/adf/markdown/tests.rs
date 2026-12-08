@@ -248,6 +248,11 @@ fn web_and_mail_links_become_links() {
             linked("shot", "https://example.com/s.png"),
         ])])
     );
+    // Two links to one address in a row join without the address showing up.
+    assert_eq!(
+        blocks("[a](https://example.com)[b](https://example.com)"),
+        json!([p(&[linked("ab", "https://example.com")])])
+    );
     assert_eq!(
         blocks("[a](https://example.com \"Title\")")[0]["content"][0]["marks"][0]["attrs"],
         json!({"href": "https://example.com", "title": "Title"})

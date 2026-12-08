@@ -77,7 +77,7 @@ enum Open {
     Link {
         mark: Value,
         url: String,
-        /// Number of nodes before the link, to notice a link without any text.
+        /// [`Line::added`] at the start of the link, to notice a link without any text.
         before: usize,
     },
 }
@@ -87,6 +87,8 @@ enum Open {
 struct Line {
     nodes: Vec<Value>,
     open: Vec<Open>,
+    /// How many pieces of text were added, joined ones included.
+    added: usize,
 }
 
 impl Line {
@@ -126,6 +128,7 @@ impl Line {
             if part.is_empty() {
                 continue;
             }
+            self.added += 1;
             let mut node = json!({"type": "text", "text": part});
             if !marks.is_empty() {
                 node["marks"] = Value::Array(marks.clone());
@@ -145,7 +148,7 @@ impl Line {
     fn close(&mut self) {
         // A link with an empty label shows its address.
         if let Some(Open::Link { url, before, .. }) = self.open.last()
-            && *before == self.nodes.len()
+            && *before == self.added
         {
             let url = url.clone();
             self.text(&url, false);
@@ -284,7 +287,7 @@ impl<'a> Converter<'a> {
                 line.open.push(Open::Link {
                     mark: json!({"type": "link", "attrs": attrs}),
                     url: url.to_string(),
-                    before: line.nodes.len(),
+                    before: line.added,
                 });
             }
             _ => {
