@@ -6,6 +6,17 @@ use cockpit_i18n::msg;
 use super::*;
 use crate::model::Source;
 
+/// The sprint a ticket can move into, with ID and name trimmed: it needs Jira's ID and a name and
+/// must not be closed.
+pub(super) fn sprint_target(mut sprint: Sprint) -> Result<Sprint, ActionError> {
+    sprint.id = sprint.id.trim().to_string();
+    sprint.name = sprint.name.trim().to_string();
+    if sprint.jira_id().is_none() || !sprint.is_open() || sprint.name.is_empty() {
+        return Err(ActionError::InvalidInput);
+    }
+    Ok(sprint)
+}
+
 impl Workspace {
     pub(super) fn perform_move_to_sprint(
         &mut self,
@@ -20,17 +31,7 @@ impl Workspace {
         if current.source != Source::Jira {
             return Err(ActionError::NotAJiraTicket);
         }
-        let target = match sprint {
-            Some(mut s) => {
-                s.id = s.id.trim().to_string();
-                s.name = s.name.trim().to_string();
-                if s.jira_id().is_none() || !s.is_open() || s.name.is_empty() {
-                    return Err(ActionError::InvalidInput);
-                }
-                Some(s)
-            }
-            None => None,
-        };
+        let target = sprint.map(sprint_target).transpose()?;
         if crate::sprints::same_place(current.open_sprint(), target.as_ref()) {
             return Err(ActionError::Unchanged);
         }

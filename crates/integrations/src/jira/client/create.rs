@@ -1,8 +1,8 @@
 //! A new Jira ticket: the issue types a project offers (read only) and the call that creates the
 //! ticket (`POST /rest/api/3/issue`, scope `write:jira-work`).
 
-use cockpit_core::CreatedJiraTicket;
 use cockpit_core::api::JiraIssueType;
+use cockpit_core::{CreatedJiraTicket, JiraFieldInput, JiraFieldValue};
 use cockpit_i18n::msg;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -32,17 +32,33 @@ struct Created {
     key: String,
 }
 
-fn bad_key(project: &str) -> Error {
+pub(super) fn bad_key(project: &str) -> Error {
     Error::Coded(msg!(IntegrationsJiraBadProjectKey, project = project))
 }
 
-/// The body that creates a ticket: project by key, issue type by name, the summary and, if not
-/// empty, the description as ADF.
+/// A field value in the shape Jira takes it. A number that does not parse becomes `null`.
+fn field_json(value: &JiraFieldInput) -> Value {
+    match value {
+        JiraFieldInput::Text(t) => json!(t.trim()),
+        JiraFieldInput::Paragraph(t) => text_to_adf(t.trim()),
+        JiraFieldInput::Number(n) => {
+            let n = n.trim();
+            n.parse::<i64>()
+                .map(Value::from)
+                .unwrap_or_else(|_| json!(n.parse::<f64>().ok()))
+        }
+        JiraFieldInput::Option(id) => json!({ "id": id.trim() }),
+    }
+}
+
+/// The body that creates a ticket: project by key, issue type by name, the summary, if not
+/// empty the description as ADF, and the further fields under their IDs.
 pub fn create_ticket_body(
     project: &str,
     issue_type: &str,
     summary: &str,
     description: &str,
+    extra: &[JiraFieldValue],
 ) -> Value {
     let mut fields = json!({
         "project": { "key": project },
@@ -51,6 +67,9 @@ pub fn create_ticket_body(
     });
     if !description.trim().is_empty() {
         fields["description"] = text_to_adf(description.trim());
+    }
+    for field in extra {
+        fields[field.id.as_str()] = field_json(&field.value);
     }
     json!({ "fields": fields })
 }
@@ -78,19 +97,30 @@ impl JiraClient {
     }
 
     /// Creates a ticket in `project` and returns what Cockpit books: the key Jira gave it, the
-    /// entry ID by the rule of the sync and the page of the ticket. A field Jira requires beyond
-    /// these is Jira's to name in its refusal.
+    /// entry ID by the rule of the sync and the page of the ticket. `extra` holds the further
+    /// fields the project requires ([`JiraClient::create_fields`]); one that is still missing
+    /// is Jira's to name in its refusal.
     pub async fn create_ticket(
         &self,
         project: &str,
         issue_type: &str,
         summary: &str,
         description: &str,
+        extra: &[JiraFieldValue],
     ) -> Result<CreatedJiraTicket, Error> {
         if !cockpit_core::is_project_key(project) {
             return Err(bad_key(project));
         }
-        let body = create_ticket_body(project, issue_type.trim(), summary.trim(), description);
+        if !cockpit_core::jira_ticket::fields_valid(extra) {
+            return Err(Error::Coded(msg!(IntegrationsJiraCreateBadFields)));
+        }
+        let body = create_ticket_body(
+            project,
+            issue_type.trim(),
+            summary.trim(),
+            description,
+            extra,
+        );
         let answer: Created = self
             .read_json(
                 self.request(reqwest::Method::POST, "/rest/api/3/issue")

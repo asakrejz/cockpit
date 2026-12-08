@@ -47,7 +47,9 @@ async fn a_bad_project_key_never_reaches_jira() {
         Err(Error::Coded(_))
     ));
     assert!(matches!(
-        client.create_ticket("A CME", "Task", "Title", "").await,
+        client
+            .create_ticket("A CME", "Task", "Title", "", &[])
+            .await,
         Err(Error::Coded(_))
     ));
     assert!(s.received_requests().await.unwrap().is_empty());
@@ -56,7 +58,7 @@ async fn a_bad_project_key_never_reaches_jira() {
 #[tokio::test]
 async fn creating_sends_project_type_summary_and_description_and_books_the_key() {
     let s = MockServer::start().await;
-    let expected = create_ticket_body("ACME", "Bug", "Login fails", "Steps:\n1. Open");
+    let expected = create_ticket_body("ACME", "Bug", "Login fails", "Steps:\n1. Open", &[]);
     assert_eq!(expected["fields"]["project"]["key"], "ACME");
     assert_eq!(expected["fields"]["issuetype"]["name"], "Bug");
     assert_eq!(expected["fields"]["description"]["type"], "doc");
@@ -72,7 +74,7 @@ async fn creating_sends_project_type_summary_and_description_and_books_the_key()
         .mount(&s)
         .await;
     let created = jira(&s)
-        .create_ticket("ACME", " Bug ", " Login fails ", "Steps:\n1. Open")
+        .create_ticket("ACME", " Bug ", " Login fails ", "Steps:\n1. Open", &[])
         .await
         .unwrap();
     assert_eq!(created.key, "ACME-77");
@@ -85,7 +87,7 @@ async fn creating_sends_project_type_summary_and_description_and_books_the_key()
 
 #[tokio::test]
 async fn an_empty_description_is_left_out() {
-    let body = create_ticket_body("ACME", "Task", "Title", "  ");
+    let body = create_ticket_body("ACME", "Task", "Title", "  ", &[]);
     assert!(body["fields"].get("description").is_none());
 }
 
@@ -101,7 +103,7 @@ async fn a_refusal_names_jiras_reason_and_never_the_key() {
         .mount(&s)
         .await;
     let error = jira(&s)
-        .create_ticket("ACME", "Epic", "Title", "")
+        .create_ticket("ACME", "Epic", "Title", "", &[])
         .await
         .unwrap_err();
     let text = error.msg().render(Lang::En);

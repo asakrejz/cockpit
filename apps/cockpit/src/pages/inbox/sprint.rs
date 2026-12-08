@@ -8,12 +8,13 @@ use cockpit_core::{Sprint, SprintState};
 use leptos::task::spawn_local;
 
 /// The value of the backlog in the choice (sprint IDs are digits).
-const BACKLOG: &str = "backlog";
+pub(super) const BACKLOG: &str = "backlog";
 /// The value of a current sprint that has no usable ID (a state from before IDs were kept); it
 /// is shown, but choosing it does nothing.
 const CURRENT: &str = "current";
 
-fn label(s: &Sprint) -> String {
+/// The text of a sprint in a choice.
+pub(super) fn label(s: &Sprint) -> String {
     match s.state {
         SprintState::Active => t!(InboxDetailSprintActive, name = s.name.clone()),
         SprintState::Future | SprintState::Closed => s.name.clone(),

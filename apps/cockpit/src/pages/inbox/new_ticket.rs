@@ -1,11 +1,18 @@
-//! The dialog for a new Jira ticket: project, issue type, summary and description. Projects and
-//! issue types come from Jira (read only) when the dialog opens; only the click on "Create"
-//! sends `Action::CreateJiraTicket`, which Jira answers before anything is booked.
+//! The dialog for a new Jira ticket: project, issue type, summary, description and the optional
+//! fields of [`fields`]. Projects, issue types and sprints come from Jira (read only) when the
+//! dialog opens; only the click on "Create" sends `Action::CreateJiraTicket`, which Jira answers
+//! before anything is booked.
 
 use cockpit_core::api::JiraProject;
 use leptos::task::spawn_local;
 
 use super::*;
+use fields::{ChoiceFields, Choices};
+
+mod fields;
+
+mod required;
+use required::{Required, RequiredFields};
 
 pub mod preset;
 
@@ -28,6 +35,8 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
     let issue_type = RwSignal::new(String::new());
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
+    let choices = Choices::new();
+    let required = Required::new(open, project, issue_type);
 
     let request = preset::NewTicketRequest::of_app();
     Effect::new(move |_| {
@@ -96,6 +105,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         spawn_local(async move {
             match server::fetch_jira_issue_types(&p).await {
                 Ok(r) if project.get_untracked() == p => {
+                    required.offer(&p, &r.types);
                     let list: Vec<(String, String)> = r
                         .types
                         .into_iter()
@@ -116,6 +126,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         !project.with(String::is_empty)
             && !issue_type.with(String::is_empty)
             && !summary.with(|s| s.trim().is_empty())
+            && required.ready()
     };
     let create = move |_| {
         if !ready() {
@@ -127,9 +138,15 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
             summary: summary.get_untracked(),
             description: description.get_untracked(),
             created: None,
+            sprint: choices.sprint.get_untracked(),
+            assignee: choices.assignee.get_untracked(),
+            priority: choices.priority.get_untracked(),
+            fields: required.fields(),
         });
+        required.clear();
         summary.set(String::new());
         description.set(String::new());
+        choices.reset();
         open.set(false);
     };
     view! {
@@ -171,6 +188,8 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
                 />
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
                 <Textarea value=description label=t!(InboxNewTicketDescription) />
+                <ChoiceFields store=store project=project choices=choices />
+                <RequiredFields required=required />
             </div>
         </Dialog>
     }

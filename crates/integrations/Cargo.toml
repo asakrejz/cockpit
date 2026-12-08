@@ -13,6 +13,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 # rustls instead of OpenSSL: no system library needed.
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "form", "rustls"] }
+# Markdown of descriptions and comments → ADF
+pulldown-cmark = { version = "0.13", default-features = false }
 # PKCE and random values for `state` (backend only)
 sha2 = "0.11"
 base64 = "0.23"

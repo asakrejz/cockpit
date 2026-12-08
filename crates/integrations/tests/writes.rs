@@ -221,8 +221,11 @@ async fn jira_comment_as_adf() {
         .and(header_exists("authorization"))
         .and(body_json(
             json!({"body": {"type": "doc", "version": 1, "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": "Eins"}]},
-                {"type": "paragraph", "content": [{"type": "text", "text": "Zwei"}]}
+                {"type": "paragraph", "content": [
+                    {"type": "text", "text": "Eins"},
+                    {"type": "hardBreak"},
+                    {"type": "text", "text": "Zwei"}
+                ]}
             ]}}),
         ))
         .respond_with(ResponseTemplate::new(201).set_body_json(json!({"id": "1"})))
