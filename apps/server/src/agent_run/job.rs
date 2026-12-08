@@ -160,6 +160,38 @@ pub fn review_input(ws: &Workspace, run: &AgentRun) -> Option<Value> {
     }))
 }
 
+/// The job of a ticket draft. The problem description is a text of the person; the runner puts it
+/// into the prompt as data.
+pub fn draft_job(ws: &Workspace, draft: &TicketDraft) -> Value {
+    let (project, issue_types) = match &draft.target {
+        DraftTarget::Jira {
+            project,
+            issue_types,
+        } => (project.clone(), issue_types.clone()),
+        DraftTarget::Project { project, .. } => {
+            let title = ws.sync.projects.iter().find(|p| &p.id == project);
+            (
+                title.map(|p| p.title.clone()).unwrap_or_default(),
+                Vec::new(),
+            )
+        }
+    };
+    json!({
+        "mode": Mode::Draft.id(),
+        "ticket": { "key": "-", "title": "-" },
+        "language": ws.language.unwrap_or_default().code(),
+        "repo": draft.checkout.repo,
+        "base_branch": draft.checkout.base_branch,
+        "draft": {
+            "kind": draft.kind().id(),
+            "project": project,
+            "repo": draft.checkout.repo,
+            "issue_types": issue_types,
+            "problem": draft.text,
+        },
+    })
+}
+
 /// The job for the reachability check. It carries the language of the interface, the runner
 /// writes its hint in it.
 pub fn check_job(language: cockpit_i18n::Lang) -> Value {

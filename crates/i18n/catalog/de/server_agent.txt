@@ -48,3 +48,4 @@ server_agent.branch_no_own = Zu diesem Lauf gehört kein Branch, den das Cockpit
 server_agent.branch_gone = Den Branch „{branch}“ gibt es auf GitHub nicht mehr.
 server_agent.joined = {parts}
 server_agent.repo_not_in_run = Das Repo „{repo}“ gehört nicht zu diesem Lauf.
+server_agent.draft_no_default_repo = Es ist kein Standard-Repo festgelegt. Der Agent braucht eines, um den Code zu lesen. Lege in der Einrichtung ein Standard-Repo fest.

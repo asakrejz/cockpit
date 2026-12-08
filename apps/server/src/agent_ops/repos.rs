@@ -7,6 +7,7 @@ use cockpit_core::AgentRepo;
 use cockpit_core::api::{AgentReposInput, ConfigChange};
 use cockpit_core::branch::{BranchType, DEFAULT_PATTERN};
 use cockpit_core::model::PrKey;
+use cockpit_core::{DraftCheckout, DraftTarget};
 use cockpit_i18n::{Msg, msg};
 
 impl AppState {
@@ -58,6 +59,10 @@ impl AppState {
             Action::StartPrReview { review, .. }
             | Action::AddressReviewThreads { review, .. }
             | Action::FixFailedChecks { review, .. } => of_pr(review),
+            Action::StartTicketDraft {
+                target: DraftTarget::Project { repo, .. },
+                ..
+            } => vec![repo.trim().to_string()],
             _ => Vec::new(),
         }
     }
@@ -244,6 +249,14 @@ impl AppState {
                     repo_language,
                 });
             }
+            Action::StartTicketDraft { target, text, .. } => {
+                let checkout = self.draft_checkout(&repos, &target)?;
+                return Ok(Action::StartTicketDraft {
+                    target,
+                    text,
+                    checkout,
+                });
+            }
             other => return Ok(other),
         };
         // Pattern and type come from the configuration and the ticket, never from the request.
@@ -272,6 +285,29 @@ impl AppState {
                 .into();
         }
         Ok(Action::StartAgent { ticket, options })
+    }
+
+    /// The repo a ticket draft reads: the repo of the new issue, or the default agent repo for a
+    /// Jira ticket. Base branch from the configuration, whatever the request carried.
+    fn draft_checkout(
+        &self,
+        repos: &AgentRepos,
+        target: &DraftTarget,
+    ) -> Result<DraftCheckout, Msg> {
+        let repo = match target {
+            DraftTarget::Jira { .. } => repos
+                .default
+                .clone()
+                .ok_or_else(|| msg!(ServerAgentDraftNoDefaultRepo))?,
+            DraftTarget::Project { repo, .. } => repo.trim().to_string(),
+        };
+        if !self.repo_usable(&repo) {
+            return Err(msg!(ServerAgentRepoNotAllowed, repo = repo));
+        }
+        Ok(DraftCheckout {
+            base_branch: repos.base_branch(&repo),
+            repo,
+        })
     }
 
     /// Writes the chosen repos into the options with the base branch, pattern and language of

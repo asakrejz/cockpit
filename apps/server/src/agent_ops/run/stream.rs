@@ -109,14 +109,22 @@ pub(super) async fn container_start(
     })
 }
 
-/// Books "started" on the run, with the runtime, what kind of run it is and the model.
-pub(super) async fn report_started(
-    state: &AppState,
-    key: &str,
-    mode: Mode,
-    run: &cockpit_core::AgentRun,
-    access: &Access,
-) {
+/// What a run does, for the "started" line.
+pub(super) fn what_it_does(mode: Mode, kind: &RunKind) -> Msg {
+    match (mode, kind) {
+        (Mode::Plan, _) => msg!(ServerRunModePlan),
+        (Mode::Review, _) => msg!(ServerRunModeReview),
+        (Mode::Draft, _) => msg!(ServerRunModeDraft),
+        (Mode::Implement, RunKind::Followup { task, .. }) => match task {
+            FollowupTask::ReviewThreads => msg!(ServerRunModeReviewComments),
+            FollowupTask::FailedChecks { .. } => msg!(ServerRunModeFailedChecks),
+        },
+        (Mode::Implement, _) => msg!(ServerRunModeTicket),
+    }
+}
+
+/// Books "started" on the run or draft, with the runtime, what it does and the model.
+pub(super) async fn report_started(state: &AppState, key: &str, what: Msg, access: &Access) {
     let runtime = access
         .cli
         .file_name()
@@ -128,15 +136,7 @@ pub(super) async fn report_started(
             detail: msg!(
                 ServerRunStartedDetail,
                 runtime = runtime,
-                what = match (mode, &run.kind) {
-                    (Mode::Plan, _) => msg!(ServerRunModePlan),
-                    (Mode::Review, _) => msg!(ServerRunModeReview),
-                    (Mode::Implement, RunKind::Followup { task, .. }) => match task {
-                        FollowupTask::ReviewThreads => msg!(ServerRunModeReviewComments),
-                        FollowupTask::FailedChecks { .. } => msg!(ServerRunModeFailedChecks),
-                    },
-                    (Mode::Implement, _) => msg!(ServerRunModeTicket),
-                },
+                what = what,
                 model = &access.model
             ),
         },

@@ -69,6 +69,7 @@ pub(super) async fn prepare(
         Mode::Plan => "plan",
         Mode::Review => "review",
         Mode::Implement => "run",
+        Mode::Draft => "draft",
     });
     // A run in several repos (only "implement ticket" and its plan): every repo gets its own
     // clone in `<mode>/<owner>__<name>`, and the container sees `/work/<owner>__<name>`. A run in

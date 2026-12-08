@@ -232,6 +232,7 @@ impl AppState {
     pub(crate) fn agent_lock(&self, action: &Action) -> Option<Msg> {
         match action {
             Action::StartAgent { .. }
+            | Action::StartTicketDraft { .. }
             | Action::ResumeStopped { .. }
             | Action::AddressReviewThreads { .. }
             | Action::FixFailedChecks { .. } => {

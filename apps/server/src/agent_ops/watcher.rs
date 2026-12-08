@@ -98,6 +98,13 @@ impl AppState {
                 _ => {}
             }
         }
+        // A draft that was at work has lost its container too.
+        for d in ws.drafts.iter().filter(|d| d.is_running()) {
+            let reason = cockpit_i18n::msg!(ServerRunRestartLost);
+            if let Err(e) = self.report_blocking(&d.key, AgentReport::Failed { reason }) {
+                tracing::warn!("Draft {} not marked as aborted: {e:?}", d.key);
+            }
+        }
         // Clones and jobs that do not belong to a waiting run.
         if let Ok(entries) = std::fs::read_dir(self.agent_dir().join("runs")) {
             for e in entries.flatten() {

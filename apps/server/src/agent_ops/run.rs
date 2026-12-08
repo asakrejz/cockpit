@@ -2,13 +2,14 @@ use cockpit_i18n::{ArgValue, Lang, Msg, msg};
 
 use super::*;
 
+mod draft;
 mod prepare;
 mod publish;
 mod stream;
 
 use prepare::{Prepared, Target, prepare};
 use publish::{publish_repos, publish_single};
-use stream::{container_start, exit_code, exit_reason, halt, report_started, watch};
+use stream::{container_start, exit_code, exit_reason, halt, report_started, watch, what_it_does};
 
 // ---------- A run ----------
 
@@ -83,6 +84,28 @@ pub(super) fn command_line(t: &str, text: &str) -> String {
     format!("{}\n", serde_json::json!({ "t": t, "text": text }))
 }
 
+/// Everything a container needs, with a fresh sign-in where one is due.
+async fn access_now(state: &AppState) -> Result<Access, Msg> {
+    state.oauth_refresh().await;
+    let s = state.clone();
+    match tokio::task::spawn_blocking(move || s.access()).await {
+        Ok(Ok(a)) => Ok(a),
+        Ok(Err(missing)) => Err(msg!(
+            ServerRunCannotStart,
+            reasons = ArgValue::joined(missing, " ")
+        )),
+        Err(_) => Err(msg!(ServerRunInternalPrepare)),
+    }
+}
+
+/// The secrets that never leave in a job file, a message or a log line.
+fn secrets_of(access: &Access) -> [String; 2] {
+    [
+        access.key.expose().to_string(),
+        access.github.expose().to_string(),
+    ]
+}
+
 pub(super) async fn run_run(
     state: &AppState,
     key: &str,
@@ -91,21 +114,16 @@ pub(super) async fn run_run(
     info: &Arc<Mutex<Info>>,
     created: &mut Option<(PathBuf, String)>,
 ) -> End {
+    if mode == Mode::Draft {
+        return draft::run_draft(state, key, rx, info, created).await;
+    }
     let ws: Workspace = state.inner.live.copy();
     let Some(run) = ws.run(key) else {
         return End::Quiet;
     };
-    state.oauth_refresh().await;
-    let s = state.clone();
-    let access = match tokio::task::spawn_blocking(move || s.access()).await {
-        Ok(Ok(z)) => z,
-        Ok(Err(missing)) => {
-            return End::Error(msg!(
-                ServerRunCannotStart,
-                reasons = ArgValue::joined(missing, " ")
-            ));
-        }
-        Err(_) => return End::Error(msg!(ServerRunInternalPrepare)),
+    let access = match access_now(state).await {
+        Ok(a) => a,
+        Err(m) => return End::Error(m),
     };
     // The repo this run works in (always one of the configured ones).
     let repo = match state.run_repo(&run) {
@@ -114,10 +132,7 @@ pub(super) async fn run_run(
     };
     let mut run = run;
     run.repo.clone_from(&repo);
-    let secret = [
-        access.key.expose().to_string(),
-        access.github.expose().to_string(),
-    ];
+    let secret = secrets_of(&access);
     let secret_refs: Vec<&str> = secret.iter().map(String::as_str).collect();
 
     // Clone the repos and write the job file.
@@ -134,7 +149,7 @@ pub(super) async fn run_run(
             Ok(c) => c,
             Err(m) => return End::Error(m),
         };
-    report_started(state, key, mode, &run, &access).await;
+    report_started(state, key, what_it_does(mode, &run.kind), &access).await;
 
     // Time limit of the run (run time of the agent, without pauses and waiting time for you).
     let allowed_s = state
@@ -203,23 +218,22 @@ pub(super) async fn run_run(
     .await
 }
 
-pub(super) fn run_active(state: &AppState, key: &str) -> bool {
-    state
-        .inner
-        .live
-        .copy()
-        .runs
-        .iter()
-        .any(|r| r.key() == key && r.is_active())
+fn draft_running(ws: &Workspace, key: &str) -> bool {
+    ws.draft_by_key(key).is_some_and(|d| d.is_running())
 }
 
-/// The run is no longer active or was halted by a limit: the container should end.
+/// The run or draft `key` still takes reports.
+pub(super) fn run_active(state: &AppState, key: &str) -> bool {
+    let ws = state.inner.live.copy();
+    draft_running(&ws, key) || ws.runs.iter().any(|r| r.key() == key && r.is_active())
+}
+
+/// The run or draft is no longer active or was halted by a limit: the container should end.
 pub(super) fn run_halted_or_gone(state: &AppState, key: &str) -> bool {
-    !state
-        .inner
-        .live
-        .copy()
-        .runs
-        .iter()
-        .any(|r| r.key() == key && r.is_active() && !r.is_stopped())
+    let ws = state.inner.live.copy();
+    !draft_running(&ws, key)
+        && !ws
+            .runs
+            .iter()
+            .any(|r| r.key() == key && r.is_active() && !r.is_stopped())
 }

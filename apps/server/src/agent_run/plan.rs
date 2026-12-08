@@ -24,7 +24,7 @@ pub enum Instruction {
     Hints(String, Vec<String>),
 }
 
-/// Compares the runs of the workspace with the running containers. Pure: whoever executes them is
+/// Compares the runs and ticket drafts of the workspace with the running containers. Pure: whoever executes them is
 /// the operation. `blocked` are runs that have just failed (no immediate restart).
 pub fn plan_instructions(
     ws: &Workspace,
@@ -95,9 +95,19 @@ pub fn plan_instructions(
             }
         }
     }
-    // Container without a run (deleted, reset): end it.
+    for draft in &ws.drafts {
+        match running.get(&draft.key) {
+            None if draft.is_running() && !blocked.contains(&draft.key) => {
+                a.push(Instruction::Start(draft.key.clone(), Mode::Draft));
+            }
+            // Finished or ended by a limit: the container should end.
+            Some(_) if !draft.is_running() => a.push(Instruction::Stop(draft.key.clone())),
+            _ => {}
+        }
+    }
+    // Container without a run or draft (deleted, reset, discarded): end it.
     for key in running.keys() {
-        if !ws.runs.iter().any(|r| &r.key() == key) {
+        if ws.draft_by_key(key).is_none() && !ws.runs.iter().any(|r| &r.key() == key) {
             a.push(Instruction::Stop(key.clone()));
         }
     }

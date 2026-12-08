@@ -11,8 +11,10 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use cockpit_core::api::{AgentStatus, ContainerStatus, ImageState, Provider};
+use cockpit_core::draft::{MAX_DESCRIPTION, MAX_TITLE};
 use cockpit_core::{
-    AgentRepo, AgentReport, AgentRepos, AgentRun, DiffSide, RunKind, RunState, Workspace,
+    AgentRepo, AgentReport, AgentRepos, AgentRun, DiffSide, DraftTarget, RunKind, RunState,
+    TicketDraft, Workspace,
 };
 use cockpit_integrations::github::followup;
 use serde::Deserialize;
