@@ -215,7 +215,7 @@ fn reply_goes_to_the_right_service_per_source() {
         &w,
         Action::Reply {
             item: "abc-1".into(),
-            text: "a\nb".into(),
+            text: "a\n\nb".into(),
         },
         &all(),
     )
