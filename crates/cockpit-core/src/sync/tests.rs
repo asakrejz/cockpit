@@ -11,6 +11,7 @@ mod changes;
 mod items;
 mod merge;
 mod sprints;
+mod switch;
 mod two_repos;
 
 const T: u64 = 1_800_000_000_000;

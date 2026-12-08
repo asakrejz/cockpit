@@ -143,6 +143,16 @@ impl SyncState {
         self.items.iter().any(|i| i == item_id)
     }
 
+    /// Is there anything a service of this source delivered or reported? `items` are the entries
+    /// of the workspace.
+    pub fn holds(&self, source: Source, items: &[Item]) -> bool {
+        self.state_of(source).is_some()
+            || (source == Source::GitHubProject && !self.projects.is_empty())
+            || items
+                .iter()
+                .any(|i| i.source == source && self.is_synced(&i.id))
+    }
+
     /// The link of a pull request; a plain number finds the first with that number.
     pub fn pr(&self, key: impl Into<PrKey>) -> Option<&PrLink> {
         let key = key.into();
