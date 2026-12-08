@@ -83,10 +83,14 @@ checkbox. With tickets chosen, a bar above the list moves all of them at once ("
 the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project.
 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
-issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
-because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
-then shows up in the inbox with Jira's key, in the backlog. If Jira refuses (for example because the project requires
-a field the dialog does not have), the message names Jira's reason and nothing is booked.
+issue type, title and description, plus three optional fields: sprint (the active and planned sprints, or "Backlog"),
+assignee (the same search as in the ticket detail) and priority. Projects, issue types and sprints come from Jira (read
+only); sub-tasks are not offered, because they need a parent. Changing the project resets the three optional fields.
+Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it then shows up in the inbox
+with Jira's key, in the backlog. If Jira refuses (for example because the project requires a field the dialog does not
+have), the message names Jira's reason and nothing is booked. After that, the chosen sprint, assignee and priority are
+set one by one, as in the ticket detail; a field left at "Jira's default" (or "Backlog") is not sent. If one of them
+fails, the ticket stays created, the others are still set, and the message names what is missing.
 
 ## People per source and "My team"
 
