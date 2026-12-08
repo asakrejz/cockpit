@@ -38,6 +38,9 @@ interval_s = 120                  # sync interval in seconds, default 120, at le
 # repos = ["acme/app"]            # optional "watched" repos: all their open pull requests are loaded
 # auth = "token"                  # "token" or "oauth": the sign-in the server uses (see below)
 
+[tickets]
+provider = "github_projects"      # "jira" (default) or "github_projects", see "Source of tickets"
+
 [jira]
 site = "https://acme.atlassian.net"   # name ("acme") or address
 email = "me@acme.example"
@@ -55,8 +58,7 @@ client_id = "Iv23liDummyClientId"
 client_id = "dummyAtlassianClientId"
 # site = "acme"                   # name, address or id; only needed when several sites are approved
 
-[github_projects]                 # GitHub Projects as a source of tickets, see below
-tickets_from = "github_projects"  # "jira", "github_projects" or "both" (default "both" when the section exists)
+[github_projects]                 # used with provider = "github_projects"
 projects = ["acme/3", "acme/1"]   # owner/number, as in the project's address
 status_field = "Status"           # optional: the single-select field that is the ticket status
 team_field = "Team"               # optional: the field that holds the team
@@ -253,11 +255,20 @@ a file, the runner also tells the agent to follow the commit conventions in it.
 
 The pattern is enforced by the backend, see [security.md](security.md#the-agent).
 
-## GitHub Projects as the source of tickets
+## Source of tickets
 
-`[github_projects]` (see the example above): `tickets_from` is `"jira"`, `"github_projects"` or `"both"` (default `"both"`
-when the section exists). Without the section Jira is the only source of tickets. With `tickets_from = "github_projects"`
-Jira is not asked at all (its settings stay in the file). The credential is the GitHub one (token or sign-in), see the
+`[tickets] provider` is `"jira"` or `"github_projects"`. Exactly one provider delivers tickets; without the section (or the
+key) it is Jira. Pull requests come from GitHub with either choice.
+
+- Only the chosen provider is asked. The settings and credentials of the other one stay in the files.
+- After a switch the next sync removes the tickets of the other provider from Cockpit, with their local state (read,
+  snoozed). Nothing changes at Jira or GitHub.
+- `[github_projects]` holds `projects`, `status_field` and `team_field` and counts only with `provider =
+  "github_projects"`; the section alone does not choose the provider.
+- `[github_projects] tickets_from` is not a key: a file that has it stops the start, and the message names `[tickets]
+  provider`.
+
+The credential for GitHub Projects is the GitHub one (token or sign-in), see the
 [rights table](setup-guide.md#github-projects-tickets-without-jira). A project that GitHub does not show to the credential
 is a hint in the "Sync" card of the last setup step ("Done"), and its tickets stay until it can be read again.
 

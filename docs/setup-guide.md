@@ -71,20 +71,19 @@ over loopback to the server, which stores it in `config/.env` (guarantees: [secu
 ## Where your tickets come from
 
 Early in the assistant (step "Tickets", right after "Container") you choose the ticket source: **Jira** or **GitHub
-Projects**; "Use both Jira and GitHub Projects" is a quieter third option. The choice is saved at once as
-`[github_projects] tickets_from` (`"jira"`, `"github_projects"` or `"both"`; without the section Jira is the source). The
-assistant then walks only through the steps of that choice:
+Projects**. Exactly one is active. The choice is saved at once as `[tickets] provider` (`"jira"` or `"github_projects"`;
+without it Jira is the source). The assistant then walks only through the steps of that choice:
 
 | Choice | Steps after "Tickets" |
 |--------|-----------------------|
 | Jira | Jira (site, sign-in method, projects) › GitHub › Model › Live |
 | GitHub Projects | GitHub › GitHub Projects (pick or create a project, field mapping, rights check) › Model › Live |
-| Both | Jira › GitHub › GitHub Projects › Model › Live |
 
 GitHub itself (the connection for pull requests) is its own step either way. The summary at the end and the progress bar
 show only the steps of the chosen source. You can change the choice at any time: open the last step and press "View" on the
-line "Tickets from", or click "Tickets" in the progress bar. Nothing is deleted when you switch; the credentials and
-projects of the other source stay stored and are simply not asked for.
+line "Tickets from", or click "Tickets" in the progress bar. The credentials and projects of the other source stay stored,
+but its tickets leave Cockpit with the next sync, together with what you marked on them as read or snoozed. Nothing changes
+at Jira or GitHub.
 
 ## Jira
 
@@ -145,7 +144,7 @@ credential can see, and the "Filter" button of the page narrows the list (see
 
 ## GitHub Projects (tickets without Jira)
 
-Cockpit can read your tickets from the **Projects** tab of GitHub (Projects v2) instead of Jira or next to it. In the setup
+Cockpit can read your tickets from the **Projects** tab of GitHub (Projects v2) instead of Jira. In the setup
 assistant you choose "GitHub Projects" in the step "Tickets" (see above); the step "Jira" then disappears and the step
 "GitHub Projects" (after "GitHub") appears. There pick one or more projects from the list (your own, those of your
 organizations, those linked to the repos in use) or type `owner/number` (`acme/3` for `github.com/orgs/acme/projects/3`).
