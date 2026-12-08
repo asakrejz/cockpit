@@ -42,6 +42,7 @@ pub mod people_link;
 pub mod people_search;
 pub mod permissions;
 pub mod persist;
+pub mod pr_ticket;
 pub mod project;
 pub mod repos;
 pub mod review;
