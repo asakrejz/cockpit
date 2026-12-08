@@ -8,7 +8,9 @@ mod jql;
 mod map;
 
 pub use adf::{adf_to_text, adf_to_text_for, text_to_adf};
-pub use client::{Download, JiraClient, MAX_ISSUES, SearchPage, find_team_field};
+pub use client::{
+    Download, JiraClient, MAX_ISSUES, SearchPage, create_ticket_body, find_team_field,
+};
 pub use details::{FieldPrefs, arrange, attachments_of, details_of};
 pub use jql::{
     ASSIGNED_OR_WATCHED_JQL, JiraQuery, SPRINT_CLAUSE, is_sprint_query, jql_for, jql_for_project,

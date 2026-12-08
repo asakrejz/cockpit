@@ -69,6 +69,7 @@ pub fn router(state: AppState, dist: PathBuf) -> Router {
         .route("/api/jira/projects", get(jira_projects))
         .route("/api/jira/assignable", get(jira_assignable))
         .route("/api/jira/sprints", get(jira_sprints))
+        .route("/api/jira/issue-types", get(jira_issue_types))
         .route("/api/github/assignable", get(github_assignable))
         .route(
             "/api/jira/attachment/{id}",

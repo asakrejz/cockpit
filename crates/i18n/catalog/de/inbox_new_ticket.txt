@@ -1,0 +1,10 @@
+inbox_new_ticket.button = Neues Jira-Ticket
+inbox_new_ticket.title = Neues Ticket in Jira
+inbox_new_ticket.hint = Legt das Ticket in Jira an. Vor deinem Klick auf „Ticket anlegen“ wird nichts gesendet. Ein neues Ticket steht zuerst im Backlog.
+inbox_new_ticket.project = Projekt
+inbox_new_ticket.type = Vorgangstyp
+inbox_new_ticket.summary = Titel
+inbox_new_ticket.description = Beschreibung
+inbox_new_ticket.create = Ticket anlegen
+inbox_new_ticket.cancel = Abbrechen
+inbox_new_ticket.types_failed = Vorgangstypen konnten nicht geladen werden: {message}

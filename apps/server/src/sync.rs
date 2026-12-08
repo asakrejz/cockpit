@@ -91,6 +91,10 @@ impl AppState {
         if matches!(action, Action::CreatePullRequest { .. }) {
             return self.pull_request_create(action).await;
         }
+        // A new Jira ticket: Jira creates it, then its answer is booked.
+        if matches!(action, Action::CreateJiraTicket { .. }) {
+            return self.jira_ticket_flow(action).await;
+        }
         // So do a new issue in a project and the conversion of a draft (several calls at GitHub).
         if matches!(
             action,

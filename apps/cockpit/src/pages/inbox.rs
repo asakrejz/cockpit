@@ -167,6 +167,7 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
                     />
                     <div class="ck-filters">
                         {filter_button(store, filter_open)} <project::NewIssue store=store />
+                        <new_ticket::NewJiraTicket store=store />
                     </div>
                     {filter_chips(store)}
                     <div class="ck-search">
@@ -433,6 +434,7 @@ mod details;
 mod filters;
 mod keyboard;
 pub mod labels;
+mod new_ticket;
 pub mod picker;
 mod planning;
 mod project;

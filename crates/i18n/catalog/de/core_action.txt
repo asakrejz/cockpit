@@ -190,6 +190,7 @@ core_action.log_issue_reopened = {key} wieder geöffnet
 core_action.log_field_set = {field} von {key} auf „{value}“ gesetzt
 core_action.log_field_cleared = {field} von {key} geleert
 core_action.log_issue_created = Issue {key} im Projekt „{project}“ angelegt
+core_action.log_jira_ticket_created = Ticket {key} im Jira-Projekt {project} angelegt
 core_action.log_draft_converted = Entwurf in das Issue {key} umgewandelt
 
 # Remove runs from the list

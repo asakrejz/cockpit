@@ -1,6 +1,9 @@
-//! Jira: projects, assignable people, sprints and the connection test (`/api/jira/…`).
+//! Jira: projects, assignable people, sprints, issue types and the connection test (`/api/jira/…`).
 
-use cockpit_core::api::{AssignableResponse, JiraCheck, JiraProjectsResponse, JiraSprintsResponse};
+use cockpit_core::api::{
+    AssignableResponse, JiraCheck, JiraIssueTypesResponse, JiraProjectsResponse,
+    JiraSprintsResponse,
+};
 use feature_ui::t;
 use gloo_net::http::Request;
 
@@ -50,6 +53,21 @@ pub async fn fetch_jira_sprints(project: &str) -> Result<JiraSprintsResponse, Ca
         return Err(rejection(resp).await);
     }
     resp.json::<JiraSprintsResponse>()
+        .await
+        .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
+}
+
+/// The issue types a new ticket of `project` can have (`GET /api/jira/issue-types`, read only).
+pub async fn fetch_jira_issue_types(project: &str) -> Result<JiraIssueTypesResponse, CallError> {
+    let resp = Request::get("/api/jira/issue-types")
+        .query([("project", project)])
+        .send()
+        .await
+        .map_err(|_| CallError::Unreachable)?;
+    if !resp.ok() {
+        return Err(rejection(resp).await);
+    }
+    resp.json::<JiraIssueTypesResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }

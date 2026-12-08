@@ -142,6 +142,20 @@ impl Workspace {
                 status,
                 created,
             } => self.perform_create_issue(project, repo, title, body, status, created, at_ms),
+            Action::CreateJiraTicket {
+                project,
+                issue_type,
+                summary,
+                description,
+                created,
+            } => self.perform_create_jira_ticket(
+                project,
+                issue_type,
+                summary,
+                description,
+                created,
+                at_ms,
+            ),
             Action::ConvertDraft {
                 item,
                 repo,

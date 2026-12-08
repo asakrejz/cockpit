@@ -82,6 +82,12 @@ the only project the tickets belong to; without one the list asks for it. Every 
 checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
 the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project.
 
+**New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
+issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
+because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
+then shows up in the inbox with Jira's key, in the backlog. If Jira refuses (for example because the project requires
+a field the dialog does not have), the message names Jira's reason and nothing is booked.
+
 ## People per source and "My team"
 
 Jira people and GitHub users are different identities, and the same person often has both a Jira display name and a GitHub
