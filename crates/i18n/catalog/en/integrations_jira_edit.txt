@@ -1,0 +1,5 @@
+# Refusals when an edit of a Jira ticket (assignee, priority) cannot be sent to Jira.
+integrations_jira_edit.no_account = Jira has no one called "{name}" who can take {key}
+integrations_jira_edit.several_accounts = In Jira several people are called "{name}". Assign {key} in Jira itself.
+integrations_jira_edit.priority_locked = Jira does not let you change the priority of {key}
+integrations_jira_edit.no_priority = Jira offers no priority "{name}" for {key}

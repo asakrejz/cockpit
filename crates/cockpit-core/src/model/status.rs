@@ -83,6 +83,17 @@ impl Priority {
     pub fn from_id(id: &str) -> Option<Priority> {
         Priority::ALL.into_iter().find(|p| p.id() == id)
     }
+
+    /// The priority as a message, for log lines and errors.
+    pub fn name_msg(self) -> cockpit_i18n::Msg {
+        match self {
+            Priority::Highest => cockpit_i18n::msg!(CoreActionPriorityHighest),
+            Priority::High => cockpit_i18n::msg!(CoreActionPriorityHigh),
+            Priority::Medium => cockpit_i18n::msg!(CoreActionPriorityMedium),
+            Priority::Low => cockpit_i18n::msg!(CoreActionPriorityLow),
+            Priority::Lowest => cockpit_i18n::msg!(CoreActionPriorityLowest),
+        }
+    }
 }
 
 /// Hue for status dots and icons.

@@ -89,6 +89,7 @@ fn kind(call: &Outbound) -> &'static str {
         Outbound::JiraComment { .. } => "JiraComment",
         Outbound::JiraStatus { .. } => "JiraStatus",
         Outbound::JiraSprint { .. } => "JiraSprint",
+        Outbound::JiraEdit { .. } => "JiraEdit",
         Outbound::GitHubComment { .. } => "GitHubComment",
         Outbound::GitHubBranch { .. } => "GitHubBranch",
         Outbound::GitHubReview { .. } => "GitHubReview",
@@ -100,10 +101,11 @@ fn kind(call: &Outbound) -> &'static str {
     }
 }
 
-const KINDS: [&str; 11] = [
+const KINDS: [&str; 12] = [
     "JiraComment",
     "JiraStatus",
     "JiraSprint",
+    "JiraEdit",
     "GitHubComment",
     "GitHubBranch",
     "GitHubReview",

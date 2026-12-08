@@ -17,6 +17,7 @@ use cockpit_core::TicketStatus;
 mod agile;
 mod create;
 mod read;
+mod write;
 
 pub use create::create_ticket_body;
 pub use read::{MAX_ISSUES, SearchPage, find_team_field};
@@ -233,6 +234,7 @@ impl JiraClient {
                 .map(|_| ()),
             Outbound::JiraStatus { key, status } => self.status_set(key, *status).await,
             Outbound::JiraSprint { key, sprint } => self.sprint_set(key, *sprint).await,
+            Outbound::JiraEdit { key, edit } => self.edit(key, edit).await,
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }
