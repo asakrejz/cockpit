@@ -7,6 +7,9 @@ use leptos::task::spawn_local;
 
 use super::*;
 
+mod required;
+use required::{Required, RequiredFields};
+
 fn project_label(p: &JiraProject) -> String {
     if p.name.is_empty() {
         p.key.clone()
@@ -25,6 +28,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
     let issue_type = RwSignal::new(String::new());
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
+    let required = Required::new(open, project, issue_type);
 
     // The projects load the first time the dialog opens; the projects of the tickets already
     // there fill in if Jira's list fails.
@@ -80,6 +84,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
         spawn_local(async move {
             match server::fetch_jira_issue_types(&p).await {
                 Ok(r) if project.get_untracked() == p => {
+                    required.offer(&p, &r.types);
                     let list: Vec<(String, String)> = r
                         .types
                         .into_iter()
@@ -100,6 +105,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
         !project.with(String::is_empty)
             && !issue_type.with(String::is_empty)
             && !summary.with(|s| s.trim().is_empty())
+            && required.ready()
     };
     let create = move |_| {
         if !ready() {
@@ -111,7 +117,9 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
             summary: summary.get_untracked(),
             description: description.get_untracked(),
             created: None,
+            fields: required.fields(),
         });
+        required.clear();
         summary.set(String::new());
         description.set(String::new());
         open.set(false);
@@ -155,6 +163,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
                 />
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
                 <Textarea value=description label=t!(InboxNewTicketDescription) />
+                <RequiredFields required=required />
             </div>
         </Dialog>
     }

@@ -1,0 +1,6 @@
+# The fields a Jira project requires in the dialog "New Jira ticket".
+inbox_new_ticket_fields.loading = Loading the required fields…
+inbox_new_ticket_fields.failed = Could not load the required fields: {message}. If one is missing, Jira names it when you create the ticket.
+inbox_new_ticket_fields.unsupported = Jira requires fields here that Cockpit cannot fill in: {fields}. Create this kind of ticket in Jira.
+inbox_new_ticket_fields.choose = Please choose
+inbox_new_ticket_fields.number_hint = A number. Use a point for decimals, for example 2.5.
