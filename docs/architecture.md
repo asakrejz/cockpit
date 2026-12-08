@@ -323,6 +323,8 @@ media placeholders; marks strong/em/code/strike/underline/link; mention, emoji, 
 in `description`/`text`; that text is always filled for search and the agent). Unknown nodes become the text of their content, never an
 error. Links are kept only for `http`/`https`. The UI (`feature_ui::RichText`) builds real elements, never `inner_html`; links get
 `target="_blank"` and `rel="noopener noreferrer"`; media show their file name only. No `expand=renderedFields` and no HTML from Jira.
+Texts that go out (descriptions and comments) take the opposite way through `jira::text_to_adf`, which turns a Markdown
+subset into ADF and keeps everything else as written (`jira/adf/markdown.rs`).
 
 ## Empty, loading and error states
 

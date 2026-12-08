@@ -64,8 +64,10 @@ only). For a Jira ticket, choosing one assigns the ticket in Jira first and only
 changes nothing. Cockpit keeps no Jira account IDs: it looks the person up by display name among the people Jira lets
 tickets of the project be assigned to, and refuses when no one or several people carry exactly that name (then assign
 the ticket in Jira itself). Priority, title and description of a Jira ticket go to Jira the same way; only the fields
-you changed are sent, so an untouched description keeps its formatting in Jira. An edited description goes out as
-plain paragraphs.
+you changed are sent, so an untouched description keeps its formatting in Jira. An edited description, the description
+of a new ticket and a comment are read as Markdown: headings, bullet and numbered lists, code blocks, inline code, bold,
+italic and links (`http`, `https`, `mailto`) arrive formatted, a line break stays a line break, and everything else
+arrives as written.
 
 **Sprint of a ticket.** The ticket detail of a Jira ticket has a "Sprint" row: the active and planned sprints of the
 project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
