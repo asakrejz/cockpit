@@ -86,6 +86,5 @@ core_setup.projects_chosen = Tickets come from: {projects}
 core_setup.name_source = Tickets from
 core_setup.source_jira = Jira. Change it in the step "Tickets".
 core_setup.source_projects = GitHub Projects. Change it in the step "Tickets".
-core_setup.source_both = Jira and GitHub Projects. Change it in the step "Tickets".
 core_setup.finished = Setup finished.
 core_setup.key_header_invalid = The header name may only contain letters, digits and the characters ! # $ % & ' * + - . ^ _ ` | ~ (at most 100).

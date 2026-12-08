@@ -28,7 +28,8 @@ server_config.env_tracked = Die Datei {file} wird von Git verfolgt. Ein Commit w
 server_config.env_not_ignored = Die Datei {file} ist nicht durch .gitignore geschützt. Trage „{name}“ in die .gitignore ein, damit sie nie versehentlich committet wird.
 server_config.repos_pr_language = Repo {repo}: Die Sprache "{value}" für Pull Requests gibt es nicht. Nimm "en" oder "de".
 
-server_config.tickets_from_unknown = [github_projects] tickets_from „{value}“ ist unbekannt (erlaubt: jira, github_projects oder both)
+server_config.ticket_provider_unknown = [tickets] provider „{value}“ ist unbekannt (erlaubt: jira oder github_projects)
+server_config.tickets_from_replaced = Den Schlüssel „tickets_from“ in [github_projects] gibt es nicht mehr ({file}). Entferne ihn und wähle die Quelle der Tickets mit [tickets] provider = "jira" oder "github_projects".
 server_config.project_form = GitHub-Projekt „{project}“ ist nicht von der Form owner/nummer (z. B. acme/3)
 server_config.bind_invalid = COCKPIT_BIND={value} ist keine IP-Adresse, z. B. 0.0.0.0
 server_config.public_port_invalid = COCKPIT_PUBLIC_PORT={value} ist keine Portnummer

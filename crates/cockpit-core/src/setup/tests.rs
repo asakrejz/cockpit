@@ -19,19 +19,13 @@ fn steps_walk_forward_and_back() {
 
 #[test]
 fn steps_are_numbered_among_the_shown_ones() {
-    use crate::TicketsFrom;
-    let numbers = |from| Step::ALL.iter().map(|s| s.number(from)).collect::<Vec<_>>();
-    assert_eq!(Step::count(TicketsFrom::Both), Step::ALL.len());
-    assert_eq!(
-        numbers(TicketsFrom::Both),
-        (1..=8).map(Some).collect::<Vec<_>>()
-    );
-    assert_eq!(Step::count(TicketsFrom::Jira), Step::ALL.len() - 1);
-    assert_eq!(Step::Projects.number(TicketsFrom::Jira), None);
-    assert_eq!(Step::Model.number(TicketsFrom::Jira), Some(5));
-    assert_eq!(Step::Jira.number(TicketsFrom::GitHubProjects), None);
-    assert_eq!(Step::GitHub.number(TicketsFrom::GitHubProjects), Some(3));
-    for from in TicketsFrom::ALL {
+    use crate::TicketProvider;
+    assert_eq!(Step::count(TicketProvider::Jira), Step::ALL.len() - 1);
+    assert_eq!(Step::Projects.number(TicketProvider::Jira), None);
+    assert_eq!(Step::Model.number(TicketProvider::Jira), Some(5));
+    assert_eq!(Step::Jira.number(TicketProvider::GitHubProjects), None);
+    assert_eq!(Step::GitHub.number(TicketProvider::GitHubProjects), Some(3));
+    for from in TicketProvider::ALL {
         let last = Step::shown_steps(from).last();
         assert_eq!(last, Some(Step::Done));
         assert_eq!(Step::Done.number(from), Some(Step::count(from)));
@@ -851,11 +845,11 @@ fn github_summary_says_when_repos_are_hidden_or_the_sign_in_ran_out() {
 fn the_summary_reflects_only_the_chosen_ticket_source() {
     let steps = |from| {
         let mut s = Snapshot::default();
-        s.setup.github_projects.tickets_from = from;
+        s.setup.ticket_provider = from;
         summary(&s).into_iter().map(|z| z.step).collect::<Vec<_>>()
     };
     assert_eq!(
-        steps(crate::TicketsFrom::Jira),
+        steps(crate::TicketProvider::Jira),
         [
             Step::Container,
             Step::Source,
@@ -865,21 +859,10 @@ fn the_summary_reflects_only_the_chosen_ticket_source() {
         ]
     );
     assert_eq!(
-        steps(crate::TicketsFrom::GitHubProjects),
+        steps(crate::TicketProvider::GitHubProjects),
         [
             Step::Container,
             Step::Source,
-            Step::GitHub,
-            Step::Projects,
-            Step::Model
-        ]
-    );
-    assert_eq!(
-        steps(crate::TicketsFrom::Both),
-        [
-            Step::Container,
-            Step::Source,
-            Step::Jira,
             Step::GitHub,
             Step::Projects,
             Step::Model
@@ -887,7 +870,7 @@ fn the_summary_reflects_only_the_chosen_ticket_source() {
     );
     // The source line names the choice.
     let mut s = Snapshot::default();
-    s.setup.github_projects.tickets_from = crate::TicketsFrom::GitHubProjects;
+    s.setup.ticket_provider = crate::TicketProvider::GitHubProjects;
     assert!(
         summary(&s)[1]
             .text

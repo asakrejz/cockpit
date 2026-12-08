@@ -11,6 +11,7 @@ pub(super) struct File {
     pub(super) interval_s: Option<u64>,
     pub(super) github: Option<FileGitHub>,
     pub(super) jira: Option<FileJira>,
+    pub(super) tickets: Option<FileTickets>,
     pub(super) github_projects: Option<FileGitHubProjects>,
     pub(super) github_oauth: Option<FileOAuth>,
     pub(super) atlassian: Option<FileAtlassian>,
@@ -20,12 +21,18 @@ pub(super) struct File {
     pub(super) sync: Option<FileSync>,
 }
 
+/// `[tickets]`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct FileTickets {
+    /// `jira` or `github_projects`; missing = `jira`.
+    #[serde(default)]
+    pub(super) provider: Option<String>,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct FileGitHubProjects {
-    /// `jira`, `github_projects` or `both`; missing = `both` (the section exists).
-    #[serde(default)]
-    pub(super) tickets_from: Option<String>,
     /// `owner/number`
     #[serde(default)]
     pub(super) projects: Vec<String>,

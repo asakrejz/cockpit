@@ -10,6 +10,8 @@
 //!   appear as [`Change`].
 //! * If a source fails (token expired, network gone, quota), its data stays
 //!   unchanged; the state per source ([`SourceState`]) records what the cause is.
+//! * A source that is switched off ([`Outcome::Off`]) loses its entries, with their local state,
+//!   and its [`SourceState`].
 
 use serde::{Deserialize, Serialize};
 
@@ -63,12 +65,24 @@ pub fn merge(local: &Workspace, remote: &Remote, now_ms: u64) -> (Workspace, Vec
                     changes.push(Change::SourceRecovered { source });
                 }
             }
+            Outcome::Off => drop_source(&mut ws, source, &mut changes),
         }
     }
     // Snoozes of entries that no longer exist are cleaned up.
     let items = &ws.items;
     ws.snoozed.retain(|s| items.iter().any(|i| i.id == s.item));
     (ws, changes)
+}
+
+/// Removes what a switched-off source delivered. Entries that no service delivered stay.
+fn drop_source(ws: &mut Workspace, source: Source, changes: &mut Vec<Change>) {
+    // A state without a stored decision about the setup counts as finished because of the data
+    // that goes away here, so the decision is written down first.
+    if ws.setup_finished.is_none() && ws.setup_finished() {
+        ws.setup_finished = Some(true);
+    }
+    merge_source(ws, source, &Loaded::default(), changes);
+    ws.sync.sources.retain(|s| s.source != source);
 }
 
 fn merge_source(ws: &mut Workspace, source: Source, loaded: &Loaded, changes: &mut Vec<Change>) {

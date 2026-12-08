@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The state of both services after a fetch. A source that is missing was not queried
+/// The state of the services after a fetch. A source that is missing was not queried
 /// (not configured, no key, pause because of quota) – its data stays.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Remote {
@@ -22,6 +22,8 @@ pub enum Outcome {
     Loaded(Loaded),
     /// The fetch failed.
     Failed(Problem),
+    /// The source is not in use: what it delivered goes away, and so does its state.
+    Off,
 }
 
 /// The complete state of a source.

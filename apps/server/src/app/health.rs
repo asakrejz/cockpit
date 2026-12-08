@@ -146,13 +146,16 @@ impl AppState {
             sync: SyncState {
                 github: state(github.connected, cockpit_core::Source::GitHub),
                 jira: state(
-                    q.jira.is_some() && jira.connected,
+                    q.ticket_provider == cockpit_core::TicketProvider::Jira
+                        && q.jira.is_some()
+                        && jira.connected,
                     cockpit_core::Source::Jira,
                 ),
                 github_projects: state(
-                    q.github_projects
-                        .as_ref()
-                        .is_some_and(|p| p.tickets_from.uses_projects() && !p.projects.is_empty())
+                    q.ticket_provider == cockpit_core::TicketProvider::GitHubProjects
+                        && q.github_projects
+                            .as_ref()
+                            .is_some_and(|p| !p.projects.is_empty())
                         && github.connected,
                     cockpit_core::Source::GitHubProject,
                 ),

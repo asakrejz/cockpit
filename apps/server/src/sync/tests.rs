@@ -550,6 +550,7 @@ mod jira_create_fields;
 mod jira_edits;
 mod projects;
 mod sprints;
+mod switch;
 
 /// GitHub without any configured repo: the pull request is only reachable through the search.
 async fn github_search_only() -> MockServer {

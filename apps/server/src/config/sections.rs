@@ -45,10 +45,9 @@ impl Default for GitHubConfig {
     }
 }
 
-/// `[github_projects]`: GitHub Projects as the source of tickets.
+/// `[github_projects]`: which GitHub Projects hold the tickets.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct GitHubProjectsConfig {
-    pub tickets_from: cockpit_core::TicketsFrom,
     pub projects: Vec<cockpit_core::ProjectRef>,
     /// The field that counts as the ticket status; `None` = `Status`.
     pub status_field: Option<String>,
@@ -122,6 +121,15 @@ impl ConfigError {
                 key = key,
                 file = file.display().to_string()
             ),
+            // The key that chose the ticket source has a successor, which the message names.
+            ConfigError::UnknownKey { section, key, file }
+                if section == "github_projects" && key == "tickets_from" =>
+            {
+                msg!(
+                    ServerConfigTicketsFromReplaced,
+                    file = file.display().to_string()
+                )
+            }
             ConfigError::UnknownKey { section, key, file } => msg!(
                 ServerConfigKeyUnknown,
                 key = key,

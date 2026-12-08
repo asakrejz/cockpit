@@ -7,7 +7,7 @@ use crate::model::{Filter, PrKey, Scope, Source, SourceFilter, TeamRef};
 use crate::project::ProjectItem;
 use crate::setup::Step;
 use crate::test_support::{first_text, loaded, saved};
-use crate::{Action, Actor, TicketStatus, TicketsFrom, Workspace};
+use crate::{Action, Actor, TicketProvider, TicketStatus, Workspace};
 
 const T: u64 = 1_700_000_000_000;
 
@@ -191,8 +191,8 @@ fn a_pr_naming_an_issue_follows_the_team_of_that_issue() {
     assert!(w.team_visible(&pr));
 }
 
-/// The steps the assistant walks through for a choice of ticket source.
-fn walk(from: TicketsFrom) -> Vec<Step> {
+/// The steps the assistant walks through for a ticket provider.
+fn walk(from: TicketProvider) -> Vec<Step> {
     let mut steps = vec![Step::Container];
     while let Some(n) = steps.last().unwrap().next_for(from) {
         steps.push(n);
@@ -203,7 +203,7 @@ fn walk(from: TicketsFrom) -> Vec<Step> {
 #[test]
 fn the_assistant_walks_only_the_steps_of_the_chosen_source() {
     use Step as S;
-    use TicketsFrom::*;
+    use TicketProvider::*;
     // The choice comes early, right after the container; GitHub is a step of its own either way.
     assert_eq!(
         walk(Jira),
@@ -229,33 +229,19 @@ fn the_assistant_walks_only_the_steps_of_the_chosen_source() {
             S::Done
         ]
     );
-    assert_eq!(
-        walk(Both),
-        [
-            S::Container,
-            S::Source,
-            S::Jira,
-            S::GitHub,
-            S::Projects,
-            S::Model,
-            S::Live,
-            S::Done
-        ]
-    );
 }
 
 #[test]
 fn going_back_skips_the_same_steps() {
-    use TicketsFrom::*;
-    for from in TicketsFrom::ALL {
-        let mut forward = walk(from);
+    use TicketProvider::*;
+    for from in TicketProvider::ALL {
+        let forward = walk(from);
         let mut back = vec![Step::Done];
         while let Some(p) = back.last().unwrap().previous_for(from) {
             back.push(p);
         }
         back.reverse();
         assert_eq!(forward, back, "{from:?}");
-        forward.clear();
     }
     assert_eq!(Step::Source.previous_for(Jira), Some(Step::Container));
     assert_eq!(Step::Container.previous_for(Jira), None);
@@ -263,14 +249,10 @@ fn going_back_skips_the_same_steps() {
 
 #[test]
 fn only_the_steps_of_the_other_source_are_hidden() {
-    use TicketsFrom::*;
-    assert!(Step::Jira.shown(Jira) && Step::Jira.shown(Both) && !Step::Jira.shown(GitHubProjects));
-    assert!(
-        Step::Projects.shown(GitHubProjects)
-            && Step::Projects.shown(Both)
-            && !Step::Projects.shown(Jira)
-    );
-    for from in TicketsFrom::ALL {
+    use TicketProvider::*;
+    assert!(Step::Jira.shown(Jira) && !Step::Jira.shown(GitHubProjects));
+    assert!(Step::Projects.shown(GitHubProjects) && !Step::Projects.shown(Jira));
+    for from in TicketProvider::ALL {
         for always in [
             Step::Container,
             Step::Source,
@@ -286,13 +268,17 @@ fn only_the_steps_of_the_other_source_are_hidden() {
 }
 
 #[test]
-fn tickets_from_reads_ids_and_says_what_it_uses() {
-    use TicketsFrom::*;
-    assert_eq!(TicketsFrom::from_id("both"), Some(Both));
-    assert_eq!(TicketsFrom::from_id("nope"), None);
-    assert!(Jira.uses_jira() && !Jira.uses_projects());
-    assert!(!GitHubProjects.uses_jira() && GitHubProjects.uses_projects());
-    assert!(Both.uses_jira() && Both.uses_projects());
+fn a_ticket_provider_has_one_name_in_the_config_and_the_json() {
+    use TicketProvider::*;
+    assert_eq!(TicketProvider::default(), Jira);
+    for provider in TicketProvider::ALL {
+        assert_eq!(TicketProvider::from_id(provider.id()), Some(provider));
+        let json = serde_json::to_string(&provider).unwrap();
+        assert_eq!(json, format!("\"{}\"", provider.id()));
+    }
+    assert_eq!(TicketProvider::from_id("both"), None);
+    assert_eq!(Jira.source(), Source::Jira);
+    assert_eq!(GitHubProjects.source(), Source::GitHubProject);
 }
 
 #[test]

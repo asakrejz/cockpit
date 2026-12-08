@@ -22,7 +22,7 @@ impl AppState {
                 }
             }
             if let (Some(p), Some((t, app))) = (&sources.github_projects, self.github_credentials())
-                && p.tickets_from.uses_projects()
+                && sources.ticket_provider == TicketProvider::GitHubProjects
                 && !p.projects.is_empty()
             {
                 match GitHubClient::new(&g.api_url, t) {
@@ -41,7 +41,7 @@ impl AppState {
         if let Some(j) = sources
             .jira
             .as_ref()
-            .filter(|_| sources.tickets_from().uses_jira())
+            .filter(|_| sources.ticket_provider == TicketProvider::Jira)
             && let Some(client) = self.jira_client()
         {
             // A project chosen in the app takes precedence over `projects` and `jql` of the file.

@@ -42,7 +42,7 @@ use source::SourceStep;
 #[component]
 fn StepHeader(
     #[prop(into)] current: Signal<Step>,
-    #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
+    #[prop(into)] from: Signal<cockpit_core::TicketProvider>,
 ) -> impl IntoView {
     let number = move || current.get().number(from.get()).unwrap_or(1);
     let total = move || Step::count(from.get());
@@ -68,7 +68,7 @@ fn StepHeader(
 #[component]
 fn StepList(
     #[prop(into)] current: Signal<Step>,
-    #[prop(into)] from: Signal<cockpit_core::TicketsFrom>,
+    #[prop(into)] from: Signal<cockpit_core::TicketProvider>,
     jump: Callback<Step>,
 ) -> impl IntoView {
     view! {
@@ -166,7 +166,7 @@ pub fn SetupPage() -> impl IntoView {
         store.replace_route(&Route::SetupStep(first_open_step(&lines)));
     });
 
-    let from = Signal::derive(move || ctx.setup.with(|s| s.github_projects.tickets_from));
+    let from = Signal::derive(move || ctx.setup.with(|s| s.ticket_provider));
     let next_step = move |_| {
         if let Some(n) = step.get_untracked().next_for(from.get_untracked()) {
             step.set(n);

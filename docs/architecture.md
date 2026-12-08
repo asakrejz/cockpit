@@ -156,7 +156,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `POST /api/github/branch-suggestion` | proposal of a branch pattern from the `CONTRIBUTING.md` of a repo; reads only, saves nothing |
 | `POST /api/github/repos/check` | read-only look at repos (`{repos:[…]}` → per repo `Ok`/`ReadOnly`/`NotFound`/`NoAccess`/`Failed` plus the default branch); only `GET /repos/{owner}/{name}`, never changes anything |
 | `GET /api/agent/repo-suggestions?ticket=KEY` | repos to offer first for the ticket, best first, each with a reason (`issue`, `previous_run`, `linked_pr`, `mentioned`, `default`); only reads |
-| `PUT /api/config` | writes client IDs, Jira, repos, `[github_projects]` (`github_projects`: `tickets_from`, `projects`, `status_field`, `team_field`), the agent's repos (`agent_repos`: list with base branch, branch pattern and language, plus default), agent provider and endpoint into `config.toml`; an empty `client_id` (`{"atlassian":{"client_id":""}}` or `{"github_oauth":{"client_id":""}}`) removes the whole OAuth section (including `site`); `{"atlassian_site": "…"}` sets `[atlassian] site` (empty removes it); answer `{stored, takes_effect_immediately, hint}`; invalid input is `422` with a message (`ErrorBody`) |
+| `PUT /api/config` | writes client IDs, Jira, repos, `[tickets] provider` (`ticket_provider`: `jira` or `github_projects`), `[github_projects]` (`github_projects`: `projects`, `status_field`, `team_field`), the agent's repos (`agent_repos`: list with base branch, branch pattern and language, plus default), agent provider and endpoint into `config.toml`; an empty `client_id` (`{"atlassian":{"client_id":""}}` or `{"github_oauth":{"client_id":""}}`) removes the whole OAuth section (including `site`); `{"atlassian_site": "…"}` sets `[atlassian] site` (empty removes it); answer `{stored, takes_effect_immediately, hint}`; invalid input is `422` with a message (`ErrorBody`) |
 | `PUT /api/secrets/{name}` | stores a key in `config/.env`; body `{"value": "…"}`; names in [configuration.md](configuration.md#credentials-the-env-file) (plus `github-webhook`, `jira-webhook`); answer `{name, set}`, never the value |
 | `DELETE /api/secrets/{name}` | "Disconnect" and "Remove client ID": deletes `jira`, `github`, `github-oauth` or `atlassian-oauth` from `config/.env` (other names: `404`); answer `{name, set: false}` |
 | `POST /api/webhooks/github`, `POST /api/webhooks/jira` | optional (`[server] webhooks`), the only routes reachable with a foreign `Host`: HMAC-signed triggers for the sync; `202`/`200`/`204`/`401`/`404`/`413`/`415`/`429`, no body, payload never used as data |
@@ -198,6 +198,10 @@ banner of a source with a problem and in the Sync card of the last setup step) a
 - New entries are added, removed ones disappear. Local state stays: read/done, snoozes, agent runs and hints,
   suggestions and decisions in a review, your own unsent line comments (they move with their line when the diff
   shifts), verdict and "sent".
+- Tickets come from exactly one provider (`cockpit_core::TicketProvider`, `[tickets] provider`), and only its service is
+  built. While the workspace still holds data of the other one, every sync adds that source as `Outcome::Off`: its synced
+  tickets, their local state and its source state are removed. This needs no service, so it also happens while the chosen
+  provider is not connected yet.
 - **GitHub Projects** (`Source::GitHubProject`, `cockpit_integrations::github::projects`): a source of its own, because
   the sync state, the removal of entries that vanished and the sync problems are per `Source`; the pull request sync
   must never remove an issue and the project sync never a pull request. GraphQL only (`POST /graphql`, for GitHub

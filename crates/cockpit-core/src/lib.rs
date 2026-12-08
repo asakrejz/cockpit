@@ -87,7 +87,7 @@ pub use people_link::{PeopleSource, PersonLink};
 pub use permissions::{Access, Right, TokenKind};
 pub use project::{
     CreatedIssue, FieldDef, FieldInput, FieldKind, FieldValue, IssueLink, IssueRef, ProjectItem,
-    ProjectMeta, ProjectOrigin, ProjectRef, ProjectSummary, SelectOption, TicketsFrom,
+    ProjectMeta, ProjectOrigin, ProjectRef, ProjectSummary, SelectOption, TicketProvider,
 };
 pub use repos::{AgentRepo, AgentRepos};
 pub use review::{

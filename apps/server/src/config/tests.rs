@@ -765,39 +765,84 @@ fn bind_and_public_port_only_out_the_env() {
 
 #[test]
 fn github_projects_are_read_with_defaults_and_validated() {
-    use cockpit_core::{ProjectRef, TicketsFrom};
-    // No section: Jira only.
+    use cockpit_core::ProjectRef;
+    // No section: nothing about projects.
     assert!(
         Config::parse(None, no_env)
             .unwrap()
             .github_projects
             .is_none()
     );
-    // A section without `tickets_from` means both.
     let c = Config::parse(
         Some("[github_projects]\nprojects = [\"acme/3\", \"acme/3\", \"mkeller/1\"]\nstatus_field = \" Stage \"\n"),
         no_env,
     )
     .unwrap();
+    // The section alone does not choose the provider.
+    assert_eq!(c.ticket_provider, cockpit_core::TicketProvider::Jira);
     let p = c.github_projects.unwrap();
-    assert_eq!(p.tickets_from, TicketsFrom::Both);
     assert_eq!(
         p.projects,
         [ProjectRef::new("acme", 3), ProjectRef::new("mkeller", 1)]
     );
     assert_eq!(p.status_field.as_deref(), Some("Stage"));
     assert_eq!(p.team_field, None);
-    let c = Config::parse(
-        Some("[github_projects]\ntickets_from = \"github_projects\"\n"),
-        no_env,
-    )
-    .unwrap();
-    assert_eq!(
-        c.github_projects.unwrap().tickets_from,
-        TicketsFrom::GitHubProjects
-    );
     // Mistakes are named.
-    assert!(Config::parse(Some("[github_projects]\ntickets_from = \"jra\"\n"), no_env).is_err());
     assert!(Config::parse(Some("[github_projects]\nprojects = [\"acme\"]\n"), no_env).is_err());
     assert!(Config::parse(Some("[github_projects]\nunknown_key = 1\n"), no_env).is_err());
+}
+
+#[test]
+fn the_ticket_provider_is_jira_unless_the_file_chooses_one() {
+    use cockpit_core::TicketProvider;
+    let read = |text: Option<&str>| Config::parse(text, no_env).map(|c| c.ticket_provider);
+    assert_eq!(read(None).unwrap(), TicketProvider::Jira);
+    for (text, provider) in [
+        ("[tickets]\n", TicketProvider::Jira),
+        ("[tickets]\nprovider = \"jira\"\n", TicketProvider::Jira),
+        (
+            "[tickets]\nprovider = \"github_projects\"\n",
+            TicketProvider::GitHubProjects,
+        ),
+    ] {
+        assert_eq!(read(Some(text)).unwrap(), provider, "{text}");
+    }
+    for bad in ["both", "jra"] {
+        let text = format!("[tickets]\nprovider = \"{bad}\"\n");
+        match read(Some(&text)) {
+            Err(ConfigError::InvalidValue(m)) => {
+                let shown = m.render(cockpit_i18n::Lang::En);
+                assert!(
+                    shown.contains(bad) && shown.contains("github_projects"),
+                    "{shown}"
+                );
+            }
+            other => panic!("{text}: {other:?}"),
+        }
+    }
+    assert!(read(Some("[tickets]\nsource = \"jira\"\n")).is_err());
+}
+
+#[test]
+fn the_old_source_key_stops_the_start_and_names_its_successor() {
+    use cockpit_i18n::Lang;
+    let text = "[github_projects]\ntickets_from = \"both\"\n";
+    assert_eq!(
+        unknown_key(text),
+        ("github_projects".into(), "tickets_from".into())
+    );
+    let e = Config::parse(Some(text), no_env)
+        .unwrap_err()
+        .in_file(Path::new("/srv/cockpit/config.toml"));
+    for lang in [Lang::De, Lang::En] {
+        let shown = e.msg().render(lang);
+        for part in [
+            "tickets_from",
+            "[tickets] provider",
+            "/srv/cockpit/config.toml",
+        ] {
+            assert!(shown.contains(part), "{lang:?}: {part} missing in {shown}");
+        }
+    }
+    assert_eq!(e.to_string(), e.msg().render(Lang::En));
 }

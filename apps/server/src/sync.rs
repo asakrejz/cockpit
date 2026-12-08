@@ -11,7 +11,9 @@ use cockpit_core::api::{
     ActionResponse, AssignableResponse, JiraProject, JiraProjectsResponse, JiraSprintsResponse,
     SyncResponse,
 };
-use cockpit_core::{Action, ActionError, Actor, Source};
+use cockpit_core::{
+    Action, ActionError, Actor, Outcome, Source, SourceData, TicketProvider, Workspace,
+};
 use cockpit_i18n::{Msg, msg};
 use cockpit_integrations::github::{GitHubClient, PrLimits};
 use cockpit_integrations::jira::{JiraClient, jql_for_selection};
@@ -189,8 +191,11 @@ impl AppState {
             });
         }
         let _only_one = inner.sync.lock().await;
+        let provider = self.sources().ticket_provider;
         let services = self.services().await;
-        if services.is_empty() {
+        // Without a service there is still something to do while the tickets of a provider that
+        // is no longer chosen are in the workspace.
+        if services.is_empty() && switched_off(&inner.live.copy(), provider).is_empty() {
             return Ok(SyncResponse {
                 active: false,
                 revision: inner.live.revision(),
@@ -208,10 +213,12 @@ impl AppState {
             for s in only {
                 inner.webhooks.fetched(*s, tokio::time::Instant::now());
             }
-            let remote = services.fetch(&known, now, &paused).await;
+            let mut remote = services.fetch(&known, now, &paused).await;
+            remote.sources.extend(switched_off(&known, provider));
+            let active = !services.is_empty();
             if remote.sources.is_empty() {
                 return Ok(SyncResponse {
-                    active: true,
+                    active,
                     revision: inner.live.revision(),
                     logged: 0,
                 });
@@ -227,7 +234,7 @@ impl AppState {
                 .await
             {
                 Ok(a) => Ok(SyncResponse {
-                    active: true,
+                    active,
                     revision: a.revision,
                     logged: a.logged,
                 }),
@@ -237,6 +244,19 @@ impl AppState {
         }
         Err(ActionFailure::Internal)
     }
+}
+
+/// The ticket providers other than `chosen` whose data the workspace still holds, as sources
+/// that are off. Whatever the sync was asked for, these entries go away.
+fn switched_off(ws: &Workspace, chosen: TicketProvider) -> Vec<SourceData> {
+    TicketProvider::ALL
+        .into_iter()
+        .filter(|p| *p != chosen && ws.sync.holds(p.source(), &ws.items))
+        .map(|p| SourceData {
+            source: p.source(),
+            outcome: Outcome::Off,
+        })
+        .collect()
 }
 
 /// Starts the sync at the tick of the configuration (the first immediately).

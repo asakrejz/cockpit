@@ -19,6 +19,11 @@ api_url = "https://api.github.com"
 # auth = "token"            # which sign-in the server uses: "token" or "oauth". Without it a working
                             # OAuth sign-in goes first, then the token. The setup assistant sets it.
 
+# Where the tickets come from. Exactly one provider is active: "jira" (default, also without this
+# section) or "github_projects" (then set up [github_projects]). Pull requests are not affected.
+[tickets]
+provider = "jira"
+
 [jira]
 site = "acme"               # name or address of your Jira site
 email = "you@example.com"   # account the API token belongs to

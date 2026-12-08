@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::PrKey;
+use crate::model::{PrKey, Source};
 
 mod keys;
 pub use keys::*;
@@ -56,43 +56,37 @@ impl std::fmt::Display for ProjectRef {
     }
 }
 
-/// Where the tickets come from: Jira, GitHub Projects or both.
+/// Where the tickets come from: exactly one provider at a time (`[tickets] provider`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum TicketsFrom {
+pub enum TicketProvider {
     #[default]
     Jira,
+    #[serde(rename = "github_projects")]
     GitHubProjects,
-    Both,
 }
 
-impl TicketsFrom {
-    pub const ALL: [TicketsFrom; 3] = [
-        TicketsFrom::Jira,
-        TicketsFrom::GitHubProjects,
-        TicketsFrom::Both,
-    ];
+impl TicketProvider {
+    pub const ALL: [TicketProvider; 2] = [TicketProvider::Jira, TicketProvider::GitHubProjects];
 
+    /// The name in `config.toml` and in the JSON.
     pub fn id(self) -> &'static str {
         match self {
-            TicketsFrom::Jira => "jira",
-            TicketsFrom::GitHubProjects => "github_projects",
-            TicketsFrom::Both => "both",
+            TicketProvider::Jira => "jira",
+            TicketProvider::GitHubProjects => "github_projects",
         }
     }
 
-    pub fn from_id(id: &str) -> Option<TicketsFrom> {
+    pub fn from_id(id: &str) -> Option<TicketProvider> {
         Self::ALL.into_iter().find(|t| t.id() == id.trim())
     }
 
-    /// Does Jira deliver tickets?
-    pub fn uses_jira(self) -> bool {
-        self != TicketsFrom::GitHubProjects
-    }
-
-    /// Do GitHub Projects deliver tickets?
-    pub fn uses_projects(self) -> bool {
-        self != TicketsFrom::Jira
+    /// The sync source that delivers the tickets of this provider.
+    pub fn source(self) -> Source {
+        match self {
+            TicketProvider::Jira => Source::Jira,
+            TicketProvider::GitHubProjects => Source::GitHubProject,
+        }
     }
 }
 
