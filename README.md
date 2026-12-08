@@ -26,6 +26,22 @@ Then the browser opens Cockpit at `http://127.0.0.1:8787`, and the setup assista
 guides you through Jira, GitHub and the model. Every step can be skipped. What only you can do (creating tokens and apps)
 is in the [setup guide](docs/setup-guide.md).
 
+## Playground
+
+The Playground shows every UI building block of Cockpit on its own, one story per block; where a block shows Cockpit
+content, its story uses the sample data of the app. It needs only Rust and Trunk (the WASM target comes from
+`rust-toolchain.toml`), no server and no keys.
+
+```bash
+cd apps/playground
+trunk serve --open
+```
+
+`trunk serve --open` builds the Playground, opens it at `http://127.0.0.1:8080` and rebuilds it on every change.
+`trunk build` only builds it, into `apps/playground/dist`. New stories are added as described in
+[docs/components.md](docs/components.md). The real app with the sample data starts with `COCKPIT_SEED=demo` and its own,
+empty `COCKPIT_DB`.
+
 ## Start as a container
 
 Instead of building, you can run the ready-made image (pulling it needs no sign-in). In the cloned folder:
