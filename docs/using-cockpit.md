@@ -85,8 +85,15 @@ the ticket detail, tickets already there are skipped. The sync then fetches all 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
 issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
 because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
-then shows up in the inbox with Jira's key, in the backlog. If Jira refuses (for example because the project requires
-a field the dialog does not have), the message names Jira's reason and nothing is booked.
+then shows up in the inbox with Jira's key, in the backlog. If Jira refuses, the message names Jira's reason and nothing
+is booked.
+
+If the project requires more for the chosen issue type (for example "Epic Name"), the dialog shows those fields below the
+description, and "Create ticket" is enabled once they are filled in. It can fill in text, numbers (with a point for
+decimals) and single choices. If a required field is of another kind (for example a person or a list of components), the
+dialog names it, "Create ticket" stays disabled and this kind of ticket has to be created in Jira. Fields with a default
+value in Jira are not asked. If the required fields cannot be read, the dialog says so; Jira then names a missing one
+when you create the ticket.
 
 ## People per source and "My team"
 
