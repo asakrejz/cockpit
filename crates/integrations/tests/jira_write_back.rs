@@ -213,8 +213,11 @@ async fn title_and_description_go_out_as_summary_and_adf() {
         .and(body_json(json!({"fields": {
             "summary": "New title",
             "description": {"type": "doc", "version": 1, "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": "First"}]},
-                {"type": "paragraph", "content": [{"type": "text", "text": "Second"}]}
+                {"type": "paragraph", "content": [
+                    {"type": "text", "text": "First"},
+                    {"type": "hardBreak"},
+                    {"type": "text", "text": "Second"}
+                ]}
             ]}
         }})))
         .respond_with(ResponseTemplate::new(204))
