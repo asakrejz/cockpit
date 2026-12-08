@@ -147,7 +147,6 @@ impl SyncState {
     /// of the workspace.
     pub fn holds(&self, source: Source, items: &[Item]) -> bool {
         self.state_of(source).is_some()
-            || (source == Source::GitHubProject && !self.projects.is_empty())
             || items
                 .iter()
                 .any(|i| i.source == source && self.is_synced(&i.id))

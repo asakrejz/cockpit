@@ -54,20 +54,36 @@ fn a_switched_off_source_loses_its_entries_their_state_and_nothing_else() {
 
 #[test]
 fn switching_off_github_projects_forgets_the_project_fields() {
-    let mut ws = Workspace::default();
-    ws.sync.projects = vec![crate::ProjectMeta {
-        id: "PVT_1".into(),
-        owner: "acme".into(),
-        number: 3,
-        title: String::new(),
-        url: String::new(),
-        fields: Vec::new(),
-        status_field: None,
-    }];
+    let loaded = Remote {
+        sources: vec![SourceData {
+            source: Source::GitHubProject,
+            outcome: Outcome::Loaded(Loaded {
+                projects: vec![crate::ProjectMeta {
+                    id: "PVT_1".into(),
+                    owner: "acme".into(),
+                    number: 3,
+                    title: String::new(),
+                    url: String::new(),
+                    fields: Vec::new(),
+                    status_field: None,
+                }],
+                ..Loaded::default()
+            }),
+        }],
+    };
+    let ws = synced(&loaded);
     assert!(ws.sync.holds(Source::GitHubProject, &ws.items));
-    let (after, _) = merge(&ws, &off(Source::GitHubProject), T);
+    let (after, _) = merge(&ws, &off(Source::GitHubProject), T + 1);
     assert!(after.sync.projects.is_empty());
     assert!(!after.sync.holds(Source::GitHubProject, &after.items));
+}
+
+#[test]
+fn sample_data_is_not_held_by_a_source() {
+    let ws = demo::seed();
+    for source in [Source::Jira, Source::GitHubProject] {
+        assert!(!ws.sync.holds(source, &ws.items), "{source:?}");
+    }
 }
 
 #[test]
