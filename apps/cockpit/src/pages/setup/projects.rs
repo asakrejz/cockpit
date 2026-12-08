@@ -186,7 +186,6 @@ pub fn ProjectsStep(ctx: Context) -> impl IntoView {
                     projects: Some(chosen.get_untracked()),
                     status_field: Some(status_field.get_untracked()),
                     team_field: Some(team_field.get_untracked()),
-                    ..Default::default()
                 }),
                 ..Default::default()
             },
