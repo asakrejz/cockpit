@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 use super::*;
-use cockpit_core::{is_project_key, people_search};
+use cockpit_core::{AssigneesOf, is_project_key, people_search};
 use leptos::task::spawn_local;
 
 /// Pause in typing before Jira is asked.
@@ -44,7 +44,7 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
     // project the people the issue's repo lets you assign.
     let github_repo = store.ws.with_untracked(|w| {
         w.item(&item)
-            .filter(|i| i.source == cockpit_core::Source::GitHubProject)
+            .filter(|i| i.capabilities().assign == Some(AssigneesOf::Repository))
             .and_then(|i| i.repo.clone())
     });
     let ask = match github_repo {

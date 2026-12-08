@@ -71,6 +71,14 @@ finished run, `followups`, `review`, `tickets`, `limits`). `filters.rs` defines 
 holds `InboxFilter` with its matching; `search.rs` is only the text search. `team.rs` builds the members and
 `team/stuck.rs` classifies what is stuck.
 
+**Capabilities** (`capabilities.rs`). `Capabilities` is plain data about what the provider of a ticket can do: comment,
+status, assignee (and whose people), priority, iterations (movable sprints or a project field), labels, close and
+reopen, title and description, creation, draft items, project fields, attachments, Markdown. `Capabilities::of(Source)`
+(on an entry: `Item::capabilities()`) is the only place that maps a source to features; actions, filters and the UI ask
+it instead of comparing sources. GitHub pull requests are not a ticket provider and have none. Questions of identity
+(sync state per source, people per source, webhooks, labels of a source) stay questions about `Source`, and whether a
+service is connected is a question for `ServiceStatus`.
+
 **Adding an action** (`crates/cockpit-core/src/action.rs`): add the variant to `Action`, name its actor in
 `Action::required_actor`, add one arm in `Workspace::perform` (`action/dispatch.rs`) and write one handler
 `perform_<variant>` in the file of its topic (`action/inbox.rs`, `projects.rs`, `review.rs`, `agent.rs`,

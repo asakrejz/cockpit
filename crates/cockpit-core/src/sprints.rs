@@ -2,7 +2,7 @@
 //! them, plus the open sprints the synced tickets of the project already stand in. Names and
 //! order come from Jira; nothing here knows a sprint by its name.
 
-use crate::model::{Item, Source, Sprint, SprintState};
+use crate::model::{Item, Sprint, SprintState};
 use crate::workspace::Workspace;
 
 mod plan;
@@ -46,7 +46,7 @@ impl Workspace {
     pub fn known_sprints(&self, project: &str) -> Vec<Sprint> {
         let mut out: Vec<Sprint> = Vec::new();
         let in_project = |i: &&Item| {
-            i.source == Source::Jira
+            i.capabilities().moves_between_sprints()
                 && self.sync.is_synced(&i.id)
                 && i.project().is_some_and(|p| p.eq_ignore_ascii_case(project))
         };

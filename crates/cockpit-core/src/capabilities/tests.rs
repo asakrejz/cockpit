@@ -1,0 +1,63 @@
+use super::*;
+use crate::demo;
+
+#[test]
+fn every_source_offers_exactly_its_features() {
+    const Y: bool = true;
+    const N: bool = false;
+    // The columns: Jira, GitHub Projects, GitHub pull requests.
+    let all = [Source::Jira, Source::GitHubProject, Source::GitHub].map(Capabilities::of);
+    let [jira, project, pulls] = all;
+    let has = |feature: fn(Capabilities) -> bool| all.map(feature);
+    assert_eq!(has(|c| c.comment), [Y, Y, N]);
+    assert_eq!(has(|c| c.change_status), [Y, Y, N]);
+    assert_eq!(has(|c| c.set_priority), [Y, Y, N]);
+    assert_eq!(has(|c| c.edit_labels), [N, Y, N]);
+    assert_eq!(has(|c| c.close_reopen), [N, Y, N]);
+    assert_eq!(has(|c| c.edit_text), [Y, Y, N]);
+    assert_eq!(has(|c| c.draft_items), [N, Y, N]);
+    assert_eq!(has(|c| c.project_fields), [N, Y, N]);
+    assert_eq!(has(|c| c.attachments), [Y, N, N]);
+    assert_eq!(has(|c| c.markdown), [N, Y, N]);
+    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N]);
+
+    assert_eq!(
+        [jira.assign, project.assign, pulls.assign],
+        [
+            Some(AssigneesOf::Project),
+            Some(AssigneesOf::Repository),
+            None
+        ]
+    );
+    assert_eq!(
+        [jira.iteration, project.iteration, pulls.iteration],
+        [
+            Some(IterationKind::Sprint),
+            Some(IterationKind::ProjectField),
+            None
+        ]
+    );
+    let creation = |issue_types, required_fields| {
+        Some(Creation {
+            issue_types,
+            required_fields,
+        })
+    };
+    assert_eq!(
+        [jira.create, project.create, pulls.create],
+        [creation(Y, Y), creation(N, N), None]
+    );
+}
+
+#[test]
+fn pull_requests_are_no_ticket_provider() {
+    assert_eq!(Capabilities::of(Source::GitHub), Capabilities::NONE);
+}
+
+#[test]
+fn an_entry_has_the_features_of_its_source() {
+    let w = demo::workspace();
+    for item in &w.items {
+        assert_eq!(item.capabilities(), Capabilities::of(item.source));
+    }
+}

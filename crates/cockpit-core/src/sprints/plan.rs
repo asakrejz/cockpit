@@ -3,7 +3,7 @@
 
 use super::{same_place, sprint_choices};
 use crate::action::Action;
-use crate::model::{Item, Source, Sprint, is_project_key};
+use crate::model::{Item, Sprint, is_project_key};
 use crate::workspace::Workspace;
 
 /// One group of the planning view.
@@ -74,7 +74,7 @@ pub fn plan_targets(sections: &[PlanSection]) -> Vec<Sprint> {
 /// Is the entry a Jira ticket of `project` (without regard to case)?
 fn in_project(item: &Item, project: &str) -> bool {
     item.is_ticket()
-        && item.source == Source::Jira
+        && item.capabilities().moves_between_sprints()
         && item
             .project()
             .is_some_and(|p| p.eq_ignore_ascii_case(project))
@@ -116,12 +116,12 @@ impl Workspace {
     }
 
     /// The actions that move the chosen tickets into `target` (`None` = backlog): one
-    /// [`Action::MoveToSprint`] per Jira ticket that is not there yet, in the given order.
-    /// Unknown entries, pull requests and tickets of other sources are left out.
+    /// [`Action::MoveToSprint`] per ticket with sprints that is not there yet, in the given order.
+    /// Unknown entries, pull requests and tickets without sprints are left out.
     pub fn sprint_moves(&self, ids: &[String], target: Option<&Sprint>) -> Vec<Action> {
         ids.iter()
             .filter_map(|id| self.item(id))
-            .filter(|i| i.is_ticket() && i.source == Source::Jira)
+            .filter(|i| i.is_ticket() && i.capabilities().moves_between_sprints())
             .filter(|i| !same_place(i.open_sprint(), target))
             .map(|i| Action::MoveToSprint {
                 item: i.id.clone(),

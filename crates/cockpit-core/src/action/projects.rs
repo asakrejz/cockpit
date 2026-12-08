@@ -4,24 +4,34 @@
 use cockpit_i18n::msg;
 
 use super::*;
+use crate::capabilities::Capabilities;
 use crate::model::{Item, Kind, ME_MARK, Person, Priority, ReasonKind, Scope, Source};
 use crate::project::{FieldInput, FieldKind, FieldValue, issue_id, issue_key};
 
 impl Workspace {
-    /// The ticket of a GitHub project, or why it is none.
-    fn project_ticket(&self, id: &str) -> Result<&Item, ActionError> {
+    /// A ticket whose provider has the feature `offers` asks for, with its place in a project,
+    /// or why it is none.
+    fn project_ticket(
+        &self,
+        id: &str,
+        offers: fn(Capabilities) -> bool,
+    ) -> Result<&Item, ActionError> {
         let item = self
             .item(id)
             .ok_or_else(|| ActionError::UnknownItem(id.to_string()))?;
-        if item.source != Source::GitHubProject || item.project.is_none() {
+        if !offers(item.capabilities()) || item.project.is_none() {
             return Err(ActionError::NotATicket);
         }
         Ok(item)
     }
 
-    /// An issue (not a draft) of a GitHub project.
-    fn project_issue(&self, id: &str) -> Result<&Item, ActionError> {
-        let item = self.project_ticket(id)?;
+    /// Like [`Workspace::project_ticket`], for an issue (not a draft item).
+    fn project_issue(
+        &self,
+        id: &str,
+        offers: fn(Capabilities) -> bool,
+    ) -> Result<&Item, ActionError> {
+        let item = self.project_ticket(id, offers)?;
         if !item.project.as_ref().is_some_and(|p| p.is_issue()) {
             return Err(ActionError::NotAnIssue);
         }
@@ -38,7 +48,7 @@ impl Workspace {
         if label.is_empty() || label.contains(',') || label.chars().any(char::is_control) {
             return Err(ActionError::InvalidInput);
         }
-        let current = self.project_issue(&item)?;
+        let current = self.project_issue(&item, |c| c.edit_labels)?;
         let has = current
             .labels
             .iter()
@@ -67,7 +77,7 @@ impl Workspace {
         item: String,
         closed: bool,
     ) -> Result<Vec<Note>, ActionError> {
-        let current = self.project_issue(&item)?;
+        let current = self.project_issue(&item, |c| c.close_reopen)?;
         let key = current.key.clone();
         if current.project.as_ref().is_some_and(|p| p.closed == closed) {
             return Err(ActionError::Unchanged);
@@ -89,7 +99,7 @@ impl Workspace {
         field_id: String,
         value: Option<crate::FieldInput>,
     ) -> Result<Vec<Note>, ActionError> {
-        let current = self.project_ticket(&item)?;
+        let current = self.project_ticket(&item, |c| c.project_fields)?;
         let key = current.key.clone();
         let project = current.project.clone().unwrap_or_default();
         let meta = self.sync.project(&project.project_id);
@@ -253,7 +263,7 @@ impl Workspace {
         repo: String,
         created: Option<crate::CreatedIssue>,
     ) -> Result<Vec<Note>, ActionError> {
-        let current = self.project_ticket(&item)?;
+        let current = self.project_ticket(&item, |c| c.draft_items)?;
         if !current.project.as_ref().is_some_and(|p| p.draft) {
             return Err(ActionError::NotADraft);
         }

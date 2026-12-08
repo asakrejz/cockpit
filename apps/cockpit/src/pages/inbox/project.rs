@@ -4,7 +4,7 @@
 //! decides (the same rule as for Jira: nothing goes out without a click).
 
 use cockpit_core::{
-    FieldDef, FieldInput, FieldKind, FieldValue, Source, TicketStatus,
+    FieldDef, FieldInput, FieldKind, FieldValue, TicketStatus,
     project::{DEFAULT_COLUMNS, option_for},
 };
 
@@ -12,10 +12,8 @@ use super::*;
 
 /// The project part of the detail of `item`; nothing for any other ticket.
 pub(super) fn project_section(store: Store, item: &Item) -> Option<AnyView> {
-    let p = item
-        .project
-        .as_ref()
-        .filter(|_| item.source == Source::GitHubProject)?;
+    let can = item.capabilities();
+    let p = item.project.as_ref().filter(|_| can.project_fields)?;
     let id = item.id.clone();
     let title = if p.project_title.is_empty() {
         p.project.clone()
@@ -42,7 +40,9 @@ pub(super) fn project_section(store: Store, item: &Item) -> Option<AnyView> {
             .unwrap_or_default()
     });
     let issue = p.is_issue();
-    let draft = p.draft;
+    let labels_row = can.edit_labels && issue;
+    let state_row = can.close_reopen && issue;
+    let draft = can.draft_items && p.draft;
     let closed = p.closed;
     let rows = fields
         .into_iter()
@@ -55,8 +55,8 @@ pub(super) fn project_section(store: Store, item: &Item) -> Option<AnyView> {
         view! {
             <List>
                 <ListSection header=t!(InboxProjectHeader, title = title) nested=true>
-                    {issue.then(|| view! { <li><LabelsRow store=store item=id.clone() /></li> })}
-                    {issue
+                    {labels_row.then(|| view! { <li><LabelsRow store=store item=id.clone() /></li> })}
+                    {state_row
                         .then(|| {
                             let item = id.clone();
                             view! {
