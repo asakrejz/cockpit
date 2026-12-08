@@ -2,7 +2,8 @@
 //! the ticket, which goes to Jira first and is booked locally with Jira's key afterwards.
 
 use super::*;
-use cockpit_core::api::JiraIssueTypesResponse;
+use cockpit_core::api::{ActionResponse, JiraIssueTypesResponse};
+use cockpit_core::{Person, Priority};
 
 async fn issue_types(state: &AppState, project: &str) -> (StatusCode, String) {
     let req = request("GET", &format!("/api/jira/issue-types?project={project}"))
@@ -115,4 +116,227 @@ async fn a_refused_ticket_books_nothing_and_says_why() {
     assert_eq!(status, StatusCode::BAD_GATEWAY);
     assert!(body.contains("Priority is required"), "{body}");
     assert_eq!(snapshot(&state).await.0.items.len(), before);
+}
+
+/// A Jira site that creates WEB-42 and knows what the three choices need: the sprint field, the
+/// people of the project and the priorities of the ticket.
+async fn site_for_choices() -> MockServer {
+    let j = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/rest/api/3/issue"))
+        .respond_with(
+            ResponseTemplate::new(201).set_body_json(json!({"id": "10500", "key": "WEB-42"})),
+        )
+        .expect(1)
+        .mount(&j)
+        .await;
+    get(
+        &j,
+        "/rest/api/3/field",
+        ok(json!([
+            {"id": "customfield_10020", "name": "Sprint",
+             "schema": {"type": "array", "custom": "com.pyxis.greenhopper.jira:gh-sprint"}}
+        ])),
+    )
+    .await;
+    get(
+        &j,
+        "/rest/api/3/user/assignable/search",
+        ok(json!([{"accountId": "dummy-acc-1", "displayName": "Ada Lovelace"}])),
+    )
+    .await;
+    get(
+        &j,
+        "/rest/api/3/issue/WEB-42/editmeta",
+        ok(json!({"fields": {"priority": {"allowedValues": [
+            {"id": "2", "name": "High"}, {"id": "3", "name": "Medium"}
+        ]}}})),
+    )
+    .await;
+    j
+}
+
+/// Expects exactly one `PUT` with this body and answers it with `status`.
+async fn put(j: &MockServer, at: &str, body: serde_json::Value, status: u16) {
+    Mock::given(method("PUT"))
+        .and(path(at))
+        .and(wiremock::matchers::body_json(body))
+        .respond_with(
+            ResponseTemplate::new(status).set_body_json(
+                json!({"errorMessages": ["Sprint is not on this board"], "errors": {}}),
+            ),
+        )
+        .expect(1)
+        .mount(j)
+        .await;
+}
+
+fn create_with(
+    sprint: serde_json::Value,
+    assignee: serde_json::Value,
+    priority: serde_json::Value,
+) -> serde_json::Value {
+    let mut action = create("Login fails");
+    let fields = &mut action["CreateJiraTicket"];
+    fields["sprint"] = sprint;
+    fields["assignee"] = assignee;
+    fields["priority"] = priority;
+    action
+}
+
+fn planned_sprint() -> serde_json::Value {
+    json!({"id": "31", "name": "Refinement", "state": "future"})
+}
+
+fn ada() -> serde_json::Value {
+    json!(Person::new("Ada Lovelace", "AL"))
+}
+
+/// What reached Jira with `PUT` or `POST`, in order.
+async fn writes(j: &MockServer) -> Vec<String> {
+    j.received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.method.as_str() != "GET")
+        .map(|r| format!("{} {}", r.method, r.url.path()))
+        .collect()
+}
+
+#[tokio::test]
+async fn the_choices_follow_the_new_ticket_one_after_another() {
+    let j = site_for_choices().await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42",
+        json!({"fields": {"customfield_10020": 31}}),
+        204,
+    )
+    .await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42/assignee",
+        json!({"accountId": "dummy-acc-1"}),
+        204,
+    )
+    .await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42",
+        json!({"fields": {"priority": {"id": "2"}}}),
+        204,
+    )
+    .await;
+    let state = jira_state(&j.uri());
+    let (status, body) = action(&state, create_with(planned_sprint(), ada(), json!("High"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        writes(&j).await,
+        [
+            "POST /rest/api/3/issue",
+            "PUT /rest/api/3/issue/WEB-42",
+            "PUT /rest/api/3/issue/WEB-42/assignee",
+            "PUT /rest/api/3/issue/WEB-42",
+        ]
+    );
+    let (ws, revision) = snapshot(&state).await;
+    let ticket = ws.item_by_key("WEB-42").unwrap();
+    assert_eq!(ticket.open_sprint().unwrap().id, "31");
+    assert_eq!(ticket.owner.name, "Ada Lovelace");
+    assert_eq!(ticket.priority, Priority::High);
+    let answer: ActionResponse = serde_json::from_str(&body).unwrap();
+    assert_eq!(answer.revision, revision);
+}
+
+#[tokio::test]
+async fn a_refused_step_keeps_the_ticket_runs_the_others_and_is_named() {
+    let j = site_for_choices().await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42",
+        json!({"fields": {"customfield_10020": 31}}),
+        400,
+    )
+    .await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42/assignee",
+        json!({"accountId": "dummy-acc-1"}),
+        204,
+    )
+    .await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42",
+        json!({"fields": {"priority": {"id": "2"}}}),
+        204,
+    )
+    .await;
+    let state = jira_state(&j.uri());
+    let (status, body) = action(&state, create_with(planned_sprint(), ada(), json!("High"))).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    for part in [
+        "inbox_new_ticket.incomplete",
+        "WEB-42",
+        "inbox_new_ticket.sprint_failed",
+        "Sprint is not on this board",
+    ] {
+        assert!(body.contains(part), "{part}: {body}");
+    }
+    assert!(!body.contains("assignee_failed"), "{body}");
+    assert!(!body.contains("priority_failed"), "{body}");
+    let (ws, _) = snapshot(&state).await;
+    let ticket = ws.item_by_key("WEB-42").expect("the ticket stays");
+    assert!(ticket.open_sprint().is_none());
+    assert_eq!(ticket.owner.name, "Ada Lovelace");
+    assert_eq!(ticket.priority, Priority::High);
+}
+
+#[tokio::test]
+async fn a_choice_that_equals_the_placeholder_still_reaches_jira() {
+    let j = site_for_choices().await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42/assignee",
+        json!({"accountId": null}),
+        204,
+    )
+    .await;
+    put(
+        &j,
+        "/rest/api/3/issue/WEB-42",
+        json!({"fields": {"priority": {"id": "3"}}}),
+        204,
+    )
+    .await;
+    let state = jira_state(&j.uri());
+    let (status, body) = action(
+        &state,
+        create_with(json!(null), json!(Person::nobody()), json!("Medium")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn without_choices_nothing_follows_the_new_ticket() {
+    let j = site_for_choices().await;
+    let state = jira_state(&j.uri());
+    let (status, body) = action(&state, create("Login fails")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(j.received_requests().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_closed_sprint_or_one_without_id_never_reaches_jira() {
+    let j = MockServer::start().await;
+    let state = jira_state(&j.uri());
+    for sprint in [
+        json!({"id": "26", "name": "Last", "state": "closed"}),
+        json!({"name": "No ID", "state": "future"}),
+    ] {
+        let (status, _) = action(&state, create_with(sprint, json!(null), json!(null))).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    assert!(j.received_requests().await.unwrap().is_empty());
 }

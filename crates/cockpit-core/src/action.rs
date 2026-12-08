@@ -157,7 +157,10 @@ pub enum Action {
     },
     /// Creates a ticket in the Jira project `project` (its key) with the issue type `issue_type`
     /// (its name, as Jira lists it). `created` is filled in by the backend after Jira has answered;
-    /// a value sent by the browser is dropped.
+    /// a value sent by the browser is dropped. `sprint`, `assignee` and `priority` are optional
+    /// choices for the new ticket (`None` leaves the field to Jira): applying this action checks
+    /// them but does not book them; the backend applies [`Action::MoveToSprint`],
+    /// [`Action::AssignTicket`] and [`Action::SetPriority`] once the ticket exists.
     CreateJiraTicket {
         project: String,
         issue_type: String,
@@ -166,6 +169,12 @@ pub enum Action {
         description: String,
         #[serde(default)]
         created: Option<crate::CreatedJiraTicket>,
+        #[serde(default)]
+        sprint: Option<Sprint>,
+        #[serde(default)]
+        assignee: Option<Person>,
+        #[serde(default)]
+        priority: Option<Priority>,
     },
     /// Turns a draft issue of the project into an issue of `repo`. `created` is filled in by the
     /// backend, as for [`Action::CreateIssue`].
