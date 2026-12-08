@@ -1,6 +1,6 @@
 use super::*;
 use crate::CreatedJiraTicket;
-use crate::model::{Kind, Source};
+use crate::model::{Kind, Person, Priority, Source, Sprint, SprintState};
 
 fn answer(id: &str, key: &str) -> Option<CreatedJiraTicket> {
     Some(CreatedJiraTicket {
@@ -17,6 +17,9 @@ fn create(project: &str, summary: &str, created: Option<CreatedJiraTicket>) -> A
         summary: summary.into(),
         description: "  Steps to reproduce  ".into(),
         created,
+        sprint: None,
+        assignee: None,
+        priority: None,
     }
 }
 
@@ -72,6 +75,9 @@ fn empty_texts_bad_keys_and_foreign_answers_are_refused() {
             summary: "Login fails".into(),
             description: String::new(),
             created: answer("bau-999", "BAU-999"),
+            sprint: None,
+            assignee: None,
+            priority: None,
         },
     ] {
         assert_eq!(
@@ -89,4 +95,88 @@ fn the_same_answer_twice_books_one_ticket() {
     w.apply(action.clone(), Actor::User, 1).unwrap();
     assert_eq!(w.apply(action, Actor::User, 2), Err(ActionError::Unchanged));
     assert_eq!(w.items.iter().filter(|i| i.id == "bau-999").count(), 1);
+}
+
+/// `create` with the optional choices of the dialog.
+fn with_choices(sprint: Option<Sprint>, assignee: Option<Person>) -> Action {
+    let mut action = create("BAU", "Login fails", answer("bau-999", "BAU-999"));
+    if let Action::CreateJiraTicket {
+        sprint: s,
+        assignee: a,
+        priority: p,
+        ..
+    } = &mut action
+    {
+        (*s, *a, *p) = (sprint, assignee, Some(Priority::Highest));
+    }
+    action
+}
+
+fn sprint(id: &str, name: &str, state: SprintState) -> Sprint {
+    Sprint {
+        id: id.into(),
+        name: name.into(),
+        state,
+        start: String::new(),
+        end: String::new(),
+    }
+}
+
+#[test]
+fn the_choices_are_checked_but_left_to_their_own_actions() {
+    let mut w = ws();
+    w.apply(
+        with_choices(
+            Some(sprint("31", "Refinement", SprintState::Future)),
+            Some(Person::me()),
+        ),
+        Actor::User,
+        1,
+    )
+    .unwrap();
+    let item = w.item("bau-999").unwrap();
+    assert!(item.sprint.is_none());
+    assert_eq!(item.owner, Person::nobody());
+    assert_eq!(item.priority, Priority::default());
+}
+
+#[test]
+fn a_choice_the_new_ticket_would_refuse_stops_the_creation() {
+    let mut w = ws();
+    let before = w.clone();
+    for bad in [
+        sprint("26", "Last", SprintState::Closed),
+        sprint("", "No ID", SprintState::Future),
+        sprint("31", "  ", SprintState::Future),
+    ] {
+        assert_eq!(
+            w.apply(with_choices(Some(bad.clone()), None), Actor::User, 1),
+            Err(ActionError::InvalidInput),
+            "{bad:?}"
+        );
+    }
+    assert_eq!(
+        w.apply(
+            with_choices(None, Some(Person::new(" ", ""))),
+            Actor::User,
+            1
+        ),
+        Err(ActionError::UnknownPerson(" ".into()))
+    );
+    assert_eq!(w, before);
+}
+
+#[test]
+fn an_action_without_the_choices_still_reads() {
+    let old = r#"{"CreateJiraTicket":{"project":"BAU","issue_type":"Task","summary":"Title"}}"#;
+    let action: Action = serde_json::from_str(old).unwrap();
+    assert!(matches!(
+        action,
+        Action::CreateJiraTicket {
+            sprint: None,
+            assignee: None,
+            priority: None,
+            ..
+        }
+    ));
 }

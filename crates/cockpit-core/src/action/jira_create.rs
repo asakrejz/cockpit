@@ -1,14 +1,18 @@
 //! Handler of a new Jira ticket: the local entry once Jira has created the ticket, and the rules
-//! that apply before Jira is asked at all.
+//! that apply before Jira is asked at all, those of the optional choices included.
 
 use cockpit_i18n::msg;
 
+use super::inbox::check_assignee;
+use super::sprint::sprint_target;
 use super::*;
 use crate::jira_ticket::key_in_project;
 use crate::model::{Item, Kind, ME_MARK, Person, Priority, ReasonKind, Scope, Source};
 
 impl Workspace {
-    // One parameter per field of `Action::CreateJiraTicket`, plus the time.
+    // One parameter per field of `Action::CreateJiraTicket` that has a rule or is booked, plus the
+    // time.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn perform_create_jira_ticket(
         &mut self,
         project: String,
@@ -16,11 +20,20 @@ impl Workspace {
         summary: String,
         description: String,
         created: Option<crate::CreatedJiraTicket>,
+        sprint: Option<Sprint>,
+        assignee: Option<Person>,
         at_ms: u64,
     ) -> Result<Vec<Note>, ActionError> {
         let (project, issue_type, summary) = (project.trim(), issue_type.trim(), summary.trim());
         if !crate::is_project_key(project) || issue_type.is_empty() || summary.is_empty() {
             return Err(ActionError::InvalidInput);
+        }
+        // A choice that would be refused on the new ticket stops the creation as a whole.
+        if let Some(sprint) = sprint {
+            sprint_target(sprint)?;
+        }
+        if let Some(person) = &assignee {
+            check_assignee(person)?;
         }
         // Jira has to say yes first: without its answer there is nothing to show.
         let created = created.ok_or(ActionError::NeedsBackend)?;
