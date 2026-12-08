@@ -80,9 +80,9 @@ the active sprint, the planned sprints in Jira's order (empty ones included), th
 tickets. Pull requests are not shown. The project is the chosen Jira project, else the ticket project of the filter, else
 the only project the tickets belong to; without one the list asks for it. Every ticket and every section head has a
 checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
-the ticket detail, tickets already there are skipped. With Jira connected every section head also has "New ticket", which
-opens the dialog of "New Jira ticket" (below) with the planning project chosen; the ticket starts in the
-backlog, whichever section you used. The sync then fetches all open tickets of the project.
+the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project. With Jira
+connected every section head also has "New ticket", which opens the dialog of "New Jira ticket" (below) with the planning
+project chosen; the ticket starts in the backlog, whichever section you used.
 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
 issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
