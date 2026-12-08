@@ -4,7 +4,6 @@
 use cockpit_i18n::msg;
 
 use super::*;
-use crate::model::Source;
 
 /// The sprint a ticket can move into, with ID and name trimmed: it needs Jira's ID and a name and
 /// must not be closed.
@@ -28,7 +27,7 @@ impl Workspace {
         if !current.is_ticket() {
             return Err(ActionError::NotATicket);
         }
-        if current.source != Source::Jira {
+        if !current.capabilities().moves_between_sprints() {
             return Err(ActionError::NotAJiraTicket);
         }
         let target = sprint.map(sprint_target).transpose()?;

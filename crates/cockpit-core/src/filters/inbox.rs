@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{ASSIGNED_TO_ME, FILTERS, NO_TICKET, RECENT_DAYS, SprintView, UNASSIGNED, filter_def};
+use crate::capabilities::IterationKind;
 use crate::model::{
     Item, Kind, ME_MARK, Person, Priority, SourceFilter, SprintState, TicketStatus,
 };
@@ -212,7 +213,7 @@ impl InboxFilter {
         }
     }
 
-    /// Sprint and „done“ only concern tickets; the planning view keeps Jira tickets only.
+    /// Sprint and „done“ only concern tickets; the planning view keeps tickets with sprints only.
     fn matches_ticket_state(&self, item: &Item, now_ms: u64) -> bool {
         if !item.is_ticket() {
             return self.sprint != SprintView::Plan;
@@ -222,15 +223,14 @@ impl InboxFilter {
         }
         match self.sprint {
             SprintView::AllOpen => true,
-            SprintView::Plan => item.source == crate::model::Source::Jira,
-            // A project ticket without an iteration may come from a project that has none: it
-            // stays visible, only a ticket in a past or future iteration drops out.
-            SprintView::Current => item
-                .sprint
-                .as_ref()
-                .map_or(item.source == crate::model::Source::GitHubProject, |s| {
-                    s.state == SprintState::Active
-                }),
+            SprintView::Plan => item.capabilities().moves_between_sprints(),
+            // Where the iteration is a project field, a ticket without one may come from a
+            // project that has none: it stays visible, only a ticket in a past or future
+            // iteration drops out.
+            SprintView::Current => item.sprint.as_ref().map_or(
+                item.capabilities().iteration == Some(IterationKind::ProjectField),
+                |s| s.state == SprintState::Active,
+            ),
             SprintView::Backlog => item.sprint.is_none(),
             SprintView::Recent => item
                 .updated_ms

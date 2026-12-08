@@ -5,70 +5,21 @@ use crate::demo;
 fn every_source_offers_exactly_its_features() {
     const Y: bool = true;
     const N: bool = false;
-    let jira = Capabilities::of(Source::Jira);
-    let project = Capabilities::of(Source::GitHubProject);
-    let pulls = Capabilities::of(Source::GitHub);
-    // Feature, Jira, GitHub Projects, GitHub pull requests.
-    let flags = [
-        (
-            "comment",
-            [Y, Y, N],
-            [jira, project, pulls].map(|c| c.comment),
-        ),
-        (
-            "change status",
-            [Y, Y, N],
-            [jira, project, pulls].map(|c| c.change_status),
-        ),
-        (
-            "set priority",
-            [Y, Y, N],
-            [jira, project, pulls].map(|c| c.set_priority),
-        ),
-        (
-            "edit labels",
-            [N, Y, N],
-            [jira, project, pulls].map(|c| c.edit_labels),
-        ),
-        (
-            "close and reopen",
-            [N, Y, N],
-            [jira, project, pulls].map(|c| c.close_reopen),
-        ),
-        (
-            "edit text",
-            [Y, Y, N],
-            [jira, project, pulls].map(|c| c.edit_text),
-        ),
-        (
-            "draft items",
-            [N, Y, N],
-            [jira, project, pulls].map(|c| c.draft_items),
-        ),
-        (
-            "project fields",
-            [N, Y, N],
-            [jira, project, pulls].map(|c| c.project_fields),
-        ),
-        (
-            "attachments",
-            [Y, N, N],
-            [jira, project, pulls].map(|c| c.attachments),
-        ),
-        (
-            "markdown",
-            [N, Y, N],
-            [jira, project, pulls].map(|c| c.markdown),
-        ),
-        (
-            "moves between sprints",
-            [Y, N, N],
-            [jira, project, pulls].map(|c| c.moves_between_sprints()),
-        ),
-    ];
-    for (feature, wanted, got) in flags {
-        assert_eq!(got, wanted, "{feature}");
-    }
+    // The columns: Jira, GitHub Projects, GitHub pull requests.
+    let all = [Source::Jira, Source::GitHubProject, Source::GitHub].map(Capabilities::of);
+    let [jira, project, pulls] = all;
+    let has = |feature: fn(Capabilities) -> bool| all.map(feature);
+    assert_eq!(has(|c| c.comment), [Y, Y, N]);
+    assert_eq!(has(|c| c.change_status), [Y, Y, N]);
+    assert_eq!(has(|c| c.set_priority), [Y, Y, N]);
+    assert_eq!(has(|c| c.edit_labels), [N, Y, N]);
+    assert_eq!(has(|c| c.close_reopen), [N, Y, N]);
+    assert_eq!(has(|c| c.edit_text), [Y, Y, N]);
+    assert_eq!(has(|c| c.draft_items), [N, Y, N]);
+    assert_eq!(has(|c| c.project_fields), [N, Y, N]);
+    assert_eq!(has(|c| c.attachments), [Y, N, N]);
+    assert_eq!(has(|c| c.markdown), [N, Y, N]);
+    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N]);
 
     assert_eq!(
         [jira.assign, project.assign, pulls.assign],
