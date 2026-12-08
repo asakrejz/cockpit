@@ -9,6 +9,7 @@ use crate::model::{Item, Kind, ME_MARK, Person, Priority, ReasonKind, Scope, Sou
 
 impl Workspace {
     // One parameter per field of `Action::CreateJiraTicket`, plus the time.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn perform_create_jira_ticket(
         &mut self,
         project: String,
@@ -16,10 +17,14 @@ impl Workspace {
         summary: String,
         description: String,
         created: Option<crate::CreatedJiraTicket>,
+        fields: Vec<crate::JiraFieldValue>,
         at_ms: u64,
     ) -> Result<Vec<Note>, ActionError> {
         let (project, issue_type, summary) = (project.trim(), issue_type.trim(), summary.trim());
         if !crate::is_project_key(project) || issue_type.is_empty() || summary.is_empty() {
+            return Err(ActionError::InvalidInput);
+        }
+        if !crate::jira_ticket::fields_valid(&fields) {
             return Err(ActionError::InvalidInput);
         }
         // Jira has to say yes first: without its answer there is nothing to show.

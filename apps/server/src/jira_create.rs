@@ -61,6 +61,7 @@ impl AppState {
             issue_type,
             summary,
             description,
+            fields,
             ..
         } = action
         else {
@@ -80,6 +81,7 @@ impl AppState {
                 key: format!("{project}-0"),
                 url: String::new(),
             }),
+            fields: fields.clone(),
         };
         before
             .clone()
@@ -91,7 +93,7 @@ impl AppState {
             return Err(ActionFailure::Plan(msg!(IntegrationsJiraNotSetUp)));
         };
         let made = client
-            .create_ticket(&project, &issue_type, &summary, &description)
+            .create_ticket(&project, &issue_type, &summary, &description, &fields)
             .await
             .map_err(|e| {
                 tracing::warn!("Jira: creating a ticket failed: {e}");
@@ -110,6 +112,7 @@ impl AppState {
             summary,
             description,
             created: Some(made),
+            fields,
         };
         match self.local_apply(done, Actor::User).await {
             Ok(answer) => Ok(answer),

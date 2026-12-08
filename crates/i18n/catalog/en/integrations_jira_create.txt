@@ -1,0 +1,3 @@
+# Refusals before a new Jira ticket or its required fields are asked of Jira.
+integrations_jira_create.bad_issue_type = Invalid issue type: {id}
+integrations_jira_create.bad_fields = A required field is empty or has an invalid ID

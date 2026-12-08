@@ -46,6 +46,7 @@ fn outward() -> Vec<Action> {
                 key: "BAU-999".into(),
                 url: String::new(),
             }),
+            fields: Vec::new(),
         },
         Action::SendReview {
             review: 87.into(),

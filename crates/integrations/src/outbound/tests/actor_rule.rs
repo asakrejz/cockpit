@@ -332,6 +332,7 @@ fn every_action() -> Vec<Action> {
             summary: "Title".into(),
             description: String::new(),
             created: None,
+            fields: Vec::new(),
         },
         // Review
         Action::Decide {

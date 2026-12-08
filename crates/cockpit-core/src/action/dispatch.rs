@@ -148,12 +148,14 @@ impl Workspace {
                 summary,
                 description,
                 created,
+                fields,
             } => self.perform_create_jira_ticket(
                 project,
                 issue_type,
                 summary,
                 description,
                 created,
+                fields,
                 at_ms,
             ),
             Action::ConvertDraft {

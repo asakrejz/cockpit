@@ -1,6 +1,6 @@
 use super::*;
-use crate::CreatedJiraTicket;
 use crate::model::{Kind, Source};
+use crate::{CreatedJiraTicket, JiraFieldInput, JiraFieldValue};
 
 fn answer(id: &str, key: &str) -> Option<CreatedJiraTicket> {
     Some(CreatedJiraTicket {
@@ -17,6 +17,7 @@ fn create(project: &str, summary: &str, created: Option<CreatedJiraTicket>) -> A
         summary: summary.into(),
         description: "  Steps to reproduce  ".into(),
         created,
+        fields: Vec::new(),
     }
 }
 
@@ -72,6 +73,7 @@ fn empty_texts_bad_keys_and_foreign_answers_are_refused() {
             summary: "Login fails".into(),
             description: String::new(),
             created: answer("bau-999", "BAU-999"),
+            fields: Vec::new(),
         },
     ] {
         assert_eq!(
@@ -89,4 +91,72 @@ fn the_same_answer_twice_books_one_ticket() {
     w.apply(action.clone(), Actor::User, 1).unwrap();
     assert_eq!(w.apply(action, Actor::User, 2), Err(ActionError::Unchanged));
     assert_eq!(w.items.iter().filter(|i| i.id == "bau-999").count(), 1);
+}
+
+fn with_fields(fields: &[(&str, JiraFieldInput)]) -> Action {
+    Action::CreateJiraTicket {
+        project: "BAU".into(),
+        issue_type: "Epic".into(),
+        summary: "Login".into(),
+        description: String::new(),
+        created: answer("bau-999", "BAU-999"),
+        fields: fields
+            .iter()
+            .map(|(id, value)| JiraFieldValue {
+                id: (*id).into(),
+                value: value.clone(),
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn filled_in_fields_of_every_kind_are_accepted() {
+    let action = with_fields(&[
+        ("customfield_10011", JiraFieldInput::Text("Login".into())),
+        ("environment", JiraFieldInput::Paragraph("a\nb".into())),
+        ("customfield_10012", JiraFieldInput::Number(" -2.5 ".into())),
+        ("customfield_10013", JiraFieldInput::Option("10200".into())),
+    ]);
+    ws().apply(action, Actor::User, 1).unwrap();
+}
+
+#[test]
+fn empty_values_and_bad_field_ids_are_refused() {
+    let text = || JiraFieldInput::Text("x".into());
+    let mut w = ws();
+    let before = w.clone();
+    for fields in [
+        vec![("customfield_1", JiraFieldInput::Text("  ".into()))],
+        vec![("customfield_1", JiraFieldInput::Paragraph("\n".into()))],
+        vec![("customfield_1", JiraFieldInput::Option(String::new()))],
+        vec![("customfield_1", JiraFieldInput::Number("many".into()))],
+        vec![("customfield_1", JiraFieldInput::Number("inf".into()))],
+        vec![("customfield_1", JiraFieldInput::Number("2,5".into()))],
+        vec![("", text())],
+        vec![("custom field", text())],
+        vec![("1field", text())],
+        vec![("project", text())],
+        vec![("summary", text())],
+        vec![("customfield_1", text()), ("customfield_1", text())],
+    ] {
+        assert_eq!(
+            w.apply(with_fields(&fields), Actor::User, 1),
+            Err(ActionError::InvalidInput),
+            "{fields:?}"
+        );
+    }
+    assert_eq!(w, before);
+}
+
+#[test]
+fn an_action_without_fields_still_reads() {
+    let action: Action = serde_json::from_str(
+        r#"{"CreateJiraTicket":{"project":"BAU","issue_type":"Task","summary":"x"}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        action,
+        Action::CreateJiraTicket { fields, .. } if fields.is_empty()
+    ));
 }
