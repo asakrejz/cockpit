@@ -3,6 +3,7 @@
 //! come from `GET /api/jira/sprints` (read only); a move dispatches one `Action::MoveToSprint`
 //! per ticket.
 
+use super::new_ticket::preset::{NewTicketPreset, NewTicketRequest};
 use super::*;
 use cockpit_core::sprints::{PlanSection, plan_sections, plan_targets};
 use cockpit_core::{Sprint, SprintState, SprintView};
@@ -130,6 +131,7 @@ pub(super) fn list(
     filter: Filter,
 ) -> impl IntoView {
     let sections = plan.sections(&list);
+    let new_ticket = NewTicketRequest::of_app();
     let note = (!plan.complete.get()).then(|| {
         view! { <li class="ck-planning__note t-footnote t-secondary">{t!(InboxDetailSprintIncomplete)}</li> }
     });
@@ -145,7 +147,7 @@ pub(super) fn list(
                     plan_row(store, plan, item, selected, filter)
                 })
                 .collect_view();
-            let head = head(plan, section);
+            let head = head(store, plan, new_ticket, section);
             view! {
                 {head}
                 {rows}
@@ -158,8 +160,20 @@ pub(super) fn list(
     }
 }
 
-/// The head of a section: its checkbox, the sprint and the number of tickets.
-fn head(plan: Plan, section: PlanSection) -> impl IntoView {
+/// The head of a section: its checkbox, the sprint, the number of tickets and, with Jira
+/// connected, "New ticket" in the planning project.
+fn head(
+    store: Store,
+    plan: Plan,
+    new_ticket: NewTicketRequest,
+    section: PlanSection,
+) -> impl IntoView {
+    let create = move |_| {
+        new_ticket.open(NewTicketPreset {
+            project: plan.project.get_untracked(),
+            text: None,
+        });
+    };
     let name = sprint_label(section.sprint.as_ref());
     let ids = StoredValue::new(section.items.clone());
     let all = move || {
@@ -178,6 +192,11 @@ fn head(plan: Plan, section: PlanSection) -> impl IntoView {
             />
             <span class="t-headline ck-ellipsis ui-grow">{name}</span>
             <span class="t-footnote t-secondary ui-text-nowrap">{t!(InboxPlanCount, n = n)}</span>
+            <Show when=move || store.jira_connected()>
+                <Button variant=ButtonStyle::Borderless size=ControlSize::Small on_click=create>
+                    {t!(TicketPresetSection)}
+                </Button>
+            </Show>
         </li>
     }
 }

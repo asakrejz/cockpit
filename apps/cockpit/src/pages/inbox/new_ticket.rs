@@ -7,6 +7,8 @@ use leptos::task::spawn_local;
 
 use super::*;
 
+pub mod preset;
+
 fn project_label(p: &JiraProject) -> String {
     if p.name.is_empty() {
         p.key.clone()
@@ -15,9 +17,10 @@ fn project_label(p: &JiraProject) -> String {
     }
 }
 
-/// The button "New Jira ticket" with its dialog; nothing without a Jira connection.
+/// The button "New Jira ticket" with its dialog; no button without a Jira connection, or with
+/// `button` off, where only [`preset::NewTicketRequest`] opens the dialog.
 #[component]
-pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
+pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl IntoView {
     let open = RwSignal::new(false);
     let projects = RwSignal::new(Vec::<(String, String)>::new());
     let types = RwSignal::new(Vec::<(String, String)>::new());
@@ -25,6 +28,19 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
     let issue_type = RwSignal::new(String::new());
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
+
+    let request = preset::NewTicketRequest::of_app();
+    Effect::new(move |_| {
+        let Some(preset) = request.take() else { return };
+        if let Some(key) = preset.project {
+            project.set(key);
+        }
+        if let Some(text) = preset.text {
+            summary.set(text.summary);
+            description.set(text.description);
+        }
+        open.set(true);
+    });
 
     // The projects load the first time the dialog opens; the projects of the tickets already
     // there fill in if Jira's list fails.
@@ -117,7 +133,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
         open.set(false);
     };
     view! {
-        <Show when=move || store.jira_connected()>
+        <Show when=move || button && store.jira_connected()>
             <Button size=ControlSize::Small on_click=move |_| open.set(true)>
                 {t!(InboxNewTicketButton)}
             </Button>

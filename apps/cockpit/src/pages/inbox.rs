@@ -434,7 +434,7 @@ mod details;
 mod filters;
 mod keyboard;
 pub mod labels;
-mod new_ticket;
+pub mod new_ticket;
 pub mod picker;
 mod planning;
 mod project;

@@ -1,0 +1,2 @@
+ticket_preset.section = New ticket
+ticket_preset.from_pr = Create ticket
