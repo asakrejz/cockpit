@@ -1,5 +1,6 @@
-//! Sample data: the server's seed `COCKPIT_SEED=demo`, test data and the data of the Playground
-//! stories.
+//! Sample data: the server's seed `COCKPIT_SEED=demo` (`seed()`, built on `workspace()`), test data,
+//! and the entries that the Playground stories App-Bausteine (`app-blocks`), Jira-Text
+//! (`rich-text`) and GitHub-Text (`markdown`) show (`apps/playground/src/stories/sample.rs`).
 
 use crate::agent::{AgentRun, RunState, STEPS};
 use crate::model::*;
