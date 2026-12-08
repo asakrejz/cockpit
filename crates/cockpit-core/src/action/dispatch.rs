@@ -148,6 +148,9 @@ impl Workspace {
                 summary,
                 description,
                 created,
+                sprint,
+                assignee,
+                priority: _,
                 fields,
             } => self.perform_create_jira_ticket(
                 project,
@@ -155,6 +158,8 @@ impl Workspace {
                 summary,
                 description,
                 created,
+                sprint,
+                assignee,
                 fields,
                 at_ms,
             ),

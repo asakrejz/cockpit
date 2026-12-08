@@ -5,6 +5,15 @@ use cockpit_i18n::msg;
 
 use super::*;
 
+/// Who a ticket can be assigned to. Anyone with a name can be picked – people found by the search
+/// in Jira are not in the synced tickets yet. The agent gets tickets through its run.
+pub(super) fn check_assignee(person: &Person) -> Result<(), ActionError> {
+    if person.is_agent() || !(person.me || person.nobody || !person.name.trim().is_empty()) {
+        return Err(ActionError::UnknownPerson(person.name.clone()));
+    }
+    Ok(())
+}
+
 impl Workspace {
     pub(super) fn perform_mark_done(&mut self, item: String) -> Result<Vec<Note>, ActionError> {
         let key = self.key_of(&item)?;
@@ -163,11 +172,7 @@ impl Workspace {
         if !current.is_ticket() {
             return Err(ActionError::NotATicket);
         }
-        // Anyone with a name can be picked – people found by the search in Jira are not in
-        // the synced tickets yet. The agent gets tickets through its run.
-        if person.is_agent() || !(person.me || person.nobody || !person.name.trim().is_empty()) {
-            return Err(ActionError::UnknownPerson(person.name));
-        }
+        check_assignee(&person)?;
         if current.owner == person {
             return Err(ActionError::Unchanged);
         }

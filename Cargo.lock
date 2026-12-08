@@ -321,6 +321,7 @@ dependencies = [
  "cockpit-core",
  "cockpit-i18n",
  "getrandom 0.4.3",
+ "pulldown-cmark",
  "reqwest",
  "serde",
  "serde_json",

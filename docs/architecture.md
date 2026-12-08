@@ -299,7 +299,7 @@ a call needs `Actor::User`, merging included: `Action::required_actor` names the
 | `AssignTicket` | Jira: the account (you: `GET /rest/api/3/myself`; someone else: the one exact display name in `GET /rest/api/3/user/assignable/search?project=`), then `PUT /rest/api/3/issue/{key}/assignee` with `{"accountId": …}`; `null` unassigns |
 | `SetPriority` | Jira: the priorities the ticket allows (`GET /rest/api/3/issue/{key}/editmeta`), the first whose name means the priority, then `PUT /rest/api/3/issue/{key}` with `{"fields": {"priority": {"id": …}}}` |
 | `EditTicket` | Jira: `PUT /rest/api/3/issue/{key}` with only the changed fields: `summary`, `description` (ADF, `null` when empty) |
-| `CreateJiraTicket` | Jira: `POST /rest/api/3/issue` with project key, issue type name, summary, the description as ADF and the required `fields` (one-line text as a string, multi-line text as ADF, a number as a number, a choice as `{"id": …}`). It has its own course in `AppState::jira_ticket_flow`: the rules run on a copy first, then Jira creates the ticket, and Jira's key (never the browser's `created`) is booked |
+| `CreateJiraTicket` | Jira: `POST /rest/api/3/issue` with project key, issue type name, summary, the description as ADF and the required `fields` (one-line text as a string, multi-line text as ADF, a number as a number, a choice as `{"id": …}`). It has its own course in `AppState::jira_ticket_flow`: the rules run on a copy first (those of the optional `sprint` and `assignee` included), then Jira creates the ticket, and Jira's key (never the browser's `created`) is booked. Each chosen `sprint`, `assignee` and `priority` then follows as `MoveToSprint`, `AssignTicket` and `SetPriority` with the calls above; a failed step does not stop the others, and the answer names it. A choice equal to the booked placeholder (unassigned, medium) is sent too |
 | `CreateBranch` | GitHub: ref from the default branch of the default repo (`[agent] repo`, or the only configured repo; without one a message asks for it) (`POST /repos/{repo}/git/refs`) |
 | `SendReview` | `POST /repos/{repo}/pulls/{n}/reviews` with verdict, text, approved suggestions and your own line comments as position comments (including `suggestion` blocks), bound to the commit seen |
 | `MergePr` | `PUT /repos/{repo}/pulls/{n}/merge` with method and the commit seen (a new push makes GitHub refuse) |
@@ -324,6 +324,8 @@ media placeholders; marks strong/em/code/strike/underline/link; mention, emoji, 
 in `description`/`text`; that text is always filled for search and the agent). Unknown nodes become the text of their content, never an
 error. Links are kept only for `http`/`https`. The UI (`feature_ui::RichText`) builds real elements, never `inner_html`; links get
 `target="_blank"` and `rel="noopener noreferrer"`; media show their file name only. No `expand=renderedFields` and no HTML from Jira.
+Texts that go out (descriptions and comments) take the opposite way through `jira::text_to_adf`, which turns a Markdown
+subset into ADF and keeps everything else as written (`jira/adf/markdown.rs`).
 
 ## Empty, loading and error states
 

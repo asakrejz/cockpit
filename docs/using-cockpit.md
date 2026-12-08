@@ -64,8 +64,10 @@ only). For a Jira ticket, choosing one assigns the ticket in Jira first and only
 changes nothing. Cockpit keeps no Jira account IDs: it looks the person up by display name among the people Jira lets
 tickets of the project be assigned to, and refuses when no one or several people carry exactly that name (then assign
 the ticket in Jira itself). Priority, title and description of a Jira ticket go to Jira the same way; only the fields
-you changed are sent, so an untouched description keeps its formatting in Jira. An edited description goes out as
-plain paragraphs.
+you changed are sent, so an untouched description keeps its formatting in Jira. An edited description, the description
+of a new ticket and a comment are read as Markdown: headings, bullet and numbered lists, code blocks, inline code, bold,
+italic and links (`http`, `https`, `mailto`) arrive formatted, a line break stays a line break, and everything else
+arrives as written.
 
 **Sprint of a ticket.** The ticket detail of a Jira ticket has a "Sprint" row: the active and planned sprints of the
 project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
@@ -83,10 +85,13 @@ checkbox. With tickets chosen, a bar above the list moves all of them at once ("
 the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project.
 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
-issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
-because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
-then shows up in the inbox with Jira's key, in the backlog. If Jira refuses, the message names Jira's reason and nothing
-is booked.
+issue type, title and description, plus three optional fields: sprint (the active and planned sprints, or "Backlog"),
+assignee (the same search as in the ticket detail) and priority. Projects, issue types and sprints come from Jira (read
+only); sub-tasks are not offered, because they need a parent. Changing the project resets the three optional fields.
+Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it then shows up in the inbox
+with Jira's key, in the backlog. If Jira refuses, the message names Jira's reason and nothing is booked. After that, the chosen sprint, assignee and priority are
+set one by one, as in the ticket detail; a field left at "Jira's default" (or "Backlog") is not sent. If one of them
+fails, the ticket stays created, the others are still set, and the message names what is missing.
 
 If the project requires more for the chosen issue type (for example "Epic Name"), the dialog shows those fields below the
 description, and "Create ticket" is enabled once they are filled in. It can fill in text, numbers (with a point for

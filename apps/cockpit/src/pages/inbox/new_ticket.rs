@@ -1,11 +1,15 @@
-//! The dialog for a new Jira ticket: project, issue type, summary and description. Projects and
-//! issue types come from Jira (read only) when the dialog opens; only the click on "Create"
-//! sends `Action::CreateJiraTicket`, which Jira answers before anything is booked.
+//! The dialog for a new Jira ticket: project, issue type, summary, description and the optional
+//! fields of [`fields`]. Projects, issue types and sprints come from Jira (read only) when the
+//! dialog opens; only the click on "Create" sends `Action::CreateJiraTicket`, which Jira answers
+//! before anything is booked.
 
 use cockpit_core::api::JiraProject;
 use leptos::task::spawn_local;
 
 use super::*;
+use fields::{ChoiceFields, Choices};
+
+mod fields;
 
 mod required;
 use required::{Required, RequiredFields};
@@ -28,6 +32,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
     let issue_type = RwSignal::new(String::new());
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
+    let choices = Choices::new();
     let required = Required::new(open, project, issue_type);
 
     // The projects load the first time the dialog opens; the projects of the tickets already
@@ -117,11 +122,15 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
             summary: summary.get_untracked(),
             description: description.get_untracked(),
             created: None,
+            sprint: choices.sprint.get_untracked(),
+            assignee: choices.assignee.get_untracked(),
+            priority: choices.priority.get_untracked(),
             fields: required.fields(),
         });
         required.clear();
         summary.set(String::new());
         description.set(String::new());
+        choices.reset();
         open.set(false);
     };
     view! {
@@ -163,6 +172,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
                 />
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
                 <Textarea value=description label=t!(InboxNewTicketDescription) />
+                <ChoiceFields store=store project=project choices=choices />
                 <RequiredFields required=required />
             </div>
         </Dialog>
