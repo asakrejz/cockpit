@@ -48,3 +48,4 @@ server_agent.branch_no_own = This run has no branch that Cockpit created.
 server_agent.branch_gone = The branch "{branch}" no longer exists on GitHub.
 server_agent.joined = {parts}
 server_agent.repo_not_in_run = The repo "{repo}" is not part of this run.
+server_agent.draft_no_default_repo = No default repo is set. The agent needs one to read the code. Set a default repo in the setup.

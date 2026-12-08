@@ -237,6 +237,20 @@ pub enum Action {
         review: PrKey,
         method: MergeMethod,
     },
+    /// The agent writes a ticket draft from the problem `text`: it reads the checkout and
+    /// proposes title, description, issue type and priority. The proposal stays local; creating
+    /// the ticket or issue is a separate action. `checkout` is set by the backend; whatever a
+    /// request carries is replaced.
+    StartTicketDraft {
+        target: crate::draft::DraftTarget,
+        text: String,
+        #[serde(default)]
+        checkout: crate::draft::DraftCheckout,
+    },
+    /// Cancels or removes a ticket draft (`draft` is its key). The consumption stays booked.
+    DiscardTicketDraft {
+        draft: String,
+    },
     // Agent (`ticket` is the key, e.g. `BAU-142`)
     StartAgent {
         ticket: String,
@@ -377,8 +391,8 @@ impl Action {
     ///
     /// * `Some(Actor::User)`: everything that reaches Jira or GitHub (every action that
     ///   `cockpit_integrations::outbound::plan_call` can turn into a call, and the pull request and
-    ///   project flows of the server), merging, the follow-up jobs of the real agent, removing
-    ///   runs and finishing the setup (only the person decides that). Neither the agent nor the
+    ///   project flows of the server), merging, the follow-up jobs of the real agent, ticket
+    ///   drafts, removing runs and finishing the setup (only the person decides that). Neither the agent nor the
     ///   system may do those.
     /// * `Some(Actor::System)`: only the backend itself (the sync, closing a finished run).
     /// * `Some(Actor::Agent)`: only the agent in the container, through the backend.
@@ -408,6 +422,8 @@ impl Action {
             | Action::AddressReviewThreads { .. }
             | Action::FixFailedChecks { .. }
             | Action::StartPrReview { .. }
+            | Action::StartTicketDraft { .. }
+            | Action::DiscardTicketDraft { .. }
             | Action::CreatePullRequest { .. }
             | Action::FinishSetup => Some(Actor::User),
             Action::SyncRemote { .. } | Action::CloseAgentRun { .. } => Some(Actor::System),
@@ -454,6 +470,7 @@ impl Action {
 
 mod agent;
 mod dispatch;
+mod draft;
 mod error;
 mod inbox;
 mod jira_create;

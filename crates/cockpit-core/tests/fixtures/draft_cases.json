@@ -1,0 +1,38 @@
+[
+  {
+    "name": "a plain proposal",
+    "input": { "title": "Crash on save", "description": "## Problem\n\nSaving fails.", "issue_type": "Bug", "priority": "high" },
+    "issue_types": ["Task", "Bug"],
+    "expected": { "title": "Crash on save", "description": "## Problem\n\nSaving fails.", "issue_type": "Bug", "priority": "high" }
+  },
+  {
+    "name": "title becomes one line, case of type and priority does not matter",
+    "input": { "title": "  Crash\n\ton   save ", "description": "\r\n a\r\nb \u0007c \r\n", "issue_type": " bug ", "priority": " Highest " },
+    "issue_types": ["Bug"],
+    "expected": { "title": "Crash on save", "description": "a\nb c", "issue_type": "Bug", "priority": "highest" }
+  },
+  {
+    "name": "unknown issue type and priority are dropped",
+    "input": { "title": "Slow list", "description": "", "issue_type": "Epic", "priority": "urgent" },
+    "issue_types": ["Task"],
+    "expected": { "title": "Slow list", "description": "", "issue_type": "", "priority": "" }
+  },
+  {
+    "name": "without issue types there is no issue type",
+    "input": { "title": "Slow list", "description": "x", "issue_type": "Bug", "priority": "lowest" },
+    "issue_types": [],
+    "expected": { "title": "Slow list", "description": "x", "issue_type": "", "priority": "lowest" }
+  },
+  {
+    "name": "code fences and tabs stay in the description",
+    "input": { "title": "T", "description": "```\n\tlet a = 1;\n```", "issue_type": "", "priority": "medium" },
+    "issue_types": [],
+    "expected": { "title": "T", "description": "```\n\tlet a = 1;\n```", "issue_type": "", "priority": "medium" }
+  },
+  {
+    "name": "a title of blanks is no proposal",
+    "input": { "title": " \n\t ", "description": "text", "issue_type": "", "priority": "low" },
+    "issue_types": [],
+    "expected": null
+  }
+]

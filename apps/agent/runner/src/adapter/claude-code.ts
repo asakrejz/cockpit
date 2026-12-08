@@ -15,7 +15,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Job, systemText, tasksText } from "../job.ts";
+import { type Job, readsOnly, systemText, tasksText } from "../job.ts";
 import { type Policy, policyOf } from "../policy.ts";
 import { type Outcome, type Spec, type Translator, baseEnv, runCli } from "./cli.ts";
 import { ClaudeTranslator } from "./claude-messages.ts";
@@ -106,8 +106,8 @@ export function claudeCode(): Adapter {
       return runCli(job, d, (sink): Spec | string => {
         const model = d.env.ANTHROPIC_MODEL ?? "";
         if (!model) return "No model is set (ANTHROPIC_MODEL is missing).";
-        // Plan and review only read.
-        const plan = job.mode === "plan" || job.mode === "review";
+        // Plan, review and draft only read.
+        const plan = readsOnly(job.mode);
         const dir = mkdtempSync(join(tmpdir(), "cockpit-claude-"));
         const policy: Policy = policyOf(d.root, job);
         const policyFile = join(dir, "policy.json");

@@ -11,6 +11,8 @@ pub enum Mode {
     Implement,
     /// Read a pull request and report review comments. Read-only like the plan, never pushes.
     Review,
+    /// Read a repo and propose a ticket from a problem description. Read-only, never pushes.
+    Draft,
 }
 
 impl Mode {
@@ -19,6 +21,7 @@ impl Mode {
             Mode::Plan => "plan",
             Mode::Implement => "implement",
             Mode::Review => "review",
+            Mode::Draft => "draft",
         }
     }
 }
@@ -67,6 +70,16 @@ pub enum Event {
     },
     ReviewSummary {
         text: String,
+    },
+    /// The proposed ticket of a draft run; it only fills a dialog.
+    Draft {
+        title: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        issue_type: String,
+        #[serde(default)]
+        priority: String,
     },
     Result {
         text: String,
@@ -170,6 +183,17 @@ pub fn line_read(line: &str) -> Result<Event, Discarded> {
         Event::ReviewSummary { text } => Event::ReviewSummary {
             text: truncate(&text, 4_000),
         },
+        Event::Draft {
+            title,
+            description,
+            issue_type,
+            priority,
+        } => Event::Draft {
+            title: truncate(&title, MAX_TITLE),
+            description: truncate(&description, MAX_DESCRIPTION),
+            issue_type: truncate(&issue_type, 100),
+            priority: truncate(&priority, 20),
+        },
         Event::Question { text, suggestions } => Event::Question {
             text: truncate(&text, MAX_TEXT),
             suggestions: list(suggestions).into_iter().take(6).collect(),
@@ -233,7 +257,7 @@ pub fn as_message(e: &Event, mode: Mode) -> Option<AgentReport> {
                 tokens_out,
                 ms,
             },
-            Mode::Plan | Mode::Implement | Mode::Review,
+            Mode::Plan | Mode::Implement | Mode::Review | Mode::Draft,
         ) => Some(AgentReport::Step {
             title: title.clone(),
             text: text.clone(),
@@ -270,6 +294,20 @@ pub fn as_message(e: &Event, mode: Mode) -> Option<AgentReport> {
         (Event::ReviewSummary { text }, Mode::Review) => {
             Some(AgentReport::ReviewSummary { text: text.clone() })
         }
+        (
+            Event::Draft {
+                title,
+                description,
+                issue_type,
+                priority,
+            },
+            Mode::Draft,
+        ) => Some(AgentReport::TicketDraft {
+            title: title.clone(),
+            description: description.clone(),
+            issue_type: issue_type.clone(),
+            priority: priority.clone(),
+        }),
         _ => None,
     }
 }

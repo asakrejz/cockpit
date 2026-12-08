@@ -27,11 +27,13 @@ impl AppState {
         v
     }
 
-    /// Folder names and container-name prefixes of everything that is still in use.
+    /// Folder names and container-name prefixes of every run and draft that is still in use.
     fn in_use(&self) -> (HashSet<String>, Vec<String>) {
         let ws = self.inner.live.copy();
         let mut keys: HashSet<String> = lock(&self.inner.agent.running).keys().cloned().collect();
         keys.extend(ws.runs.iter().filter(|r| r.is_active()).map(|r| r.key()));
+        let drafts = ws.drafts.iter().filter(|d| d.is_running());
+        keys.extend(drafts.map(|d| d.key.clone()));
         let folders = keys.iter().map(|k| agent_run::run_dir(k)).collect();
         let prefixes = keys
             .iter()

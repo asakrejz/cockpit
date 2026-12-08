@@ -79,6 +79,17 @@ pub enum AgentReport {
     },
     /// The agent's summary of the pull request (only in a review run); stays local.
     ReviewSummary { text: String },
+    /// The proposal of a ticket draft (only for a [`TicketDraft`](crate::draft::TicketDraft)).
+    /// `priority` is `highest` … `lowest` or empty.
+    TicketDraft {
+        title: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        issue_type: String,
+        #[serde(default)]
+        priority: String,
+    },
     /// What became of each repo of the run (unchanged, pushed, refused). Sent right before
     /// `Done` (or `Failed`); one refused repo does not stop the others.
     Repos { repos: Vec<RepoResult> },

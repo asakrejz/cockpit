@@ -55,7 +55,7 @@ for a in "$@"; do name="$a"; done
 clone="$d/ctr-$name/work"; job="$d/ctr-$name/job"
 [ -d "$d/ctr-$name" ] || exit 125
 mode="run"
-grep -q '"mode":"\(plan\|review\|check\)"' "$job/job.json" && mode="plan"
+grep -q '"mode":"\(plan\|review\|check\|draft\)"' "$job/job.json" && mode="plan"
 . "$d/scenario-$mode.sh"
 ;;
   pause|unpause) echo "$1" >> "$d/pause.log"; exit 0 ;;
@@ -341,6 +341,7 @@ mod branch_pattern;
 mod cleanup;
 mod container_check;
 mod copy_io;
+mod draft;
 mod followup;
 mod maintenance;
 mod pure;

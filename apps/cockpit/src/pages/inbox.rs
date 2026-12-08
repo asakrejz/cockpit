@@ -431,6 +431,7 @@ mod assignee;
 mod controls;
 mod detail;
 mod details;
+mod draft;
 mod filters;
 mod keyboard;
 pub mod labels;

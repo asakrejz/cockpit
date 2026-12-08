@@ -201,6 +201,13 @@ impl Workspace {
             }
             Action::RestartCheck { review, check } => self.perform_restart_check(review, check),
             Action::MergePr { review, method } => self.perform_merge_pr(review, method),
+            // draft.rs: ticket drafts of the agent
+            Action::StartTicketDraft {
+                target,
+                text,
+                checkout,
+            } => self.perform_start_ticket_draft(target, text, checkout, at_ms),
+            Action::DiscardTicketDraft { draft } => self.perform_discard_ticket_draft(draft),
             // agent.rs: agent runs and the jobs around them
             Action::StartAgent { ticket, options } => self.perform_start_agent(ticket, options),
             Action::CancelAgent { ticket } => self.perform_cancel_agent(ticket),

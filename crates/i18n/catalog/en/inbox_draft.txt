@@ -1,0 +1,14 @@
+inbox_draft.title = Write with the agent
+inbox_draft.hint = Describe the problem. The agent reads the code of the repo and proposes a title and a description. Nothing is created by this.
+inbox_draft.problem = Problem
+inbox_draft.placeholder = What happens? What should happen?
+inbox_draft.start = Write a draft
+inbox_draft.running = The agent reads the code and writes the draft.
+inbox_draft.step = Step {number}: {text}
+inbox_draft.cancel = Cancel draft
+inbox_draft.ready = The draft is ready. It replaces your title and description.
+inbox_draft.use = Use draft
+inbox_draft.discard = Discard draft
+inbox_draft.filled = The draft is filled in. Check the text before you create it.
+inbox_draft.priority = Suggested priority: {priority}
+inbox_draft.failed = There is no draft

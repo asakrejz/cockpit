@@ -1,7 +1,9 @@
 // Adapter "claude-agent-sdk": the course of a run with the Claude Agent SDK. The SDK, the lines from stdin, Git and the clock come from outside
 // (`Dependencies`), so that the course can be tested without network and without the SDK.
 
-import { type Job, tasksText, systemText, commitMessage } from "../job.ts";
+import { type Job, tasksText, systemText, commitMessage, readsOnly } from "../job.ts";
+import { finishDraft } from "../draft.ts";
+import { scrubbingSink, secretsOf } from "./cli.ts";
 import { type Sink, truncate } from "../event.ts";
 import { tx } from "../texts.ts";
 import { type Run, recordJob } from "../git.ts";
@@ -86,8 +88,8 @@ export async function run(a: Job, d: Dependencies): Promise<number> {
     return 1;
   }
   const review = a.mode === "review";
-  // Plan and review only read.
-  const plan = a.mode === "plan" || review;
+  // Plan, review and draft only read.
+  const plan = readsOnly(a.mode);
   const input = new Queue<unknown>();
   const cancel = new AbortController();
   const deadline = setTimeout(() => cancel.abort(), a.max_seconds * 1000);
@@ -172,6 +174,8 @@ export async function run(a: Job, d: Dependencies): Promise<number> {
     finishReview(d.sink, a, endText);
     return 0;
   }
+  // The draft may end up in a ticket: no secret of the container goes with it.
+  if (a.mode === "draft") return finishDraft(scrubbingSink(d.sink, secretsOf(d.env)), a, endText);
   if (plan) {
     const p = planFromAnswer(endText);
     d.sink({ t: "plan", summary: p.summary, files: p.files, steps: p.steps });

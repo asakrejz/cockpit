@@ -16,7 +16,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Job, systemText, tasksText } from "../job.ts";
+import { type Job, readsOnly, systemText, tasksText } from "../job.ts";
 import { tx } from "../texts.ts";
 import { type Outcome, type Spec, type Translator, baseEnv, runCli } from "./cli.ts";
 import type { Adapter } from "./interface.ts";
@@ -177,7 +177,7 @@ export function codex(): Adapter {
         return {
           label: "Codex",
           command: CODEX.command,
-          args: codexArgs({ model, plan: job.mode === "plan" || job.mode === "review", root: d.root, base: codexBase(d.env), keyHeader: keyHeader(d.env) }),
+          args: codexArgs({ model, plan: readsOnly(job.mode), root: d.root, base: codexBase(d.env), keyHeader: keyHeader(d.env) }),
           env: codexEnv(d.env, home),
           // Codex has no system prompt flag: the fixed rules go in front of the task.
           stdin: `${systemText(job)}\n\n${tasksText(job, { canAsk: false })}`,

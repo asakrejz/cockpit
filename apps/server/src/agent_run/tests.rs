@@ -1,6 +1,7 @@
 use super::*;
 use cockpit_core::{Action, Actor, AgentOptions, demo};
 
+mod drafts;
 mod jobs;
 mod prerequisites;
 mod protocol;

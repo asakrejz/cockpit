@@ -1,0 +1,7 @@
+# Texts of the ticket drafts that the core produces
+core_draft.no_proposal = Der Agent hat keinen Entwurf geliefert. Versuche es noch einmal oder beschreibe das Problem genauer.
+core_draft.limit = Wegen einer Grenze beendet: {reason}. Du kannst sie unter „Grenzen & Regeln“ erhöhen.
+core_draft.log_started = Ticket-Entwurf beim Agenten bestellt (er liest {repo})
+core_draft.log_ready = Der Agent hat einen Ticket-Entwurf geschrieben
+core_draft.log_failed = Der Ticket-Entwurf ist fehlgeschlagen: {reason}
+core_draft.log_removed = Ticket-Entwurf entfernt

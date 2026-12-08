@@ -9,7 +9,8 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { type Event, type Sink, truncate } from "../event.ts";
-import { type Job, commitMessage } from "../job.ts";
+import { type Job, commitMessage, readsOnly } from "../job.ts";
+import { finishDraft } from "../draft.ts";
 import { tx } from "../texts.ts";
 import { headsOf, recordJob, touchedFiles } from "../git.ts";
 import { type Policy, policyOf, violations } from "../policy.ts";
@@ -97,7 +98,7 @@ export async function runCli(job: Job, d: AdapterEnv, make: (sink: Sink) => Spec
   }
   const policy: Policy = policyOf(d.root, job);
   const review = job.mode === "review";
-  const plan = job.mode === "plan" || review;
+  const plan = readsOnly(job.mode);
   try {
     // The commit each repo starts from (no readable HEAD: the check below then only looks at the working tree).
     const heads = await headsOf(d.git, job, d.root);
@@ -172,7 +173,7 @@ export async function runCli(job: Job, d: AdapterEnv, make: (sink: Sink) => Spec
       return 1;
     }
     if (plan && files.length > 0) {
-      sink({ t: "error", text: tx(review ? "error_review_changed" : "error_plan_changed", { tool: spec.label, files: files.slice(0, 5).join(", ") }) });
+      sink({ t: "error", text: tx(review ? "error_review_changed" : job.mode === "draft" ? "error_draft_changed" : "error_plan_changed", { tool: spec.label, files: files.slice(0, 5).join(", ") }) });
       return 1;
     }
     const bad = violations(policy, files);
@@ -185,6 +186,7 @@ export async function runCli(job: Job, d: AdapterEnv, make: (sink: Sink) => Spec
       finishReview(sink, job, out.text);
       return 0;
     }
+    if (job.mode === "draft") return finishDraft(sink, job, out.text);
     if (plan) {
       const p = planFromAnswer(out.text);
       sink({ t: "plan", summary: p.summary, files: p.files, steps: p.steps });

@@ -122,7 +122,8 @@ from the person's shell ends up in the container.
 | `hints_arrived` | none | a hint from the user reached the agent |
 | `review_comment` | `path`, `line`, `start_line?`, `side` (`RIGHT`\|`LEFT`), `text`, `suggestion?` | a draft review comment (mode `review`); the backend checks it against the diff |
 | `review_summary` | `text` | the agent's summary of the pull request (mode `review`); stays local |
-| `result` | `text`, `branch`, `commit`, `repos?` | done; the commit is on the branch in the clone (mode `review`: no commit, `commit` is empty). In a job in several repos `repos` lists `{repo, branch, commit}` of every repo that has a commit; repos without changes are missing and get nothing |
+| `draft` | `title`, `description` (Markdown), `issue_type`, `priority` | the proposed ticket (mode `draft`); `issue_type` and `priority` may be empty. It only fills a dialog |
+| `result` | `text`, `branch`, `commit`, `repos?` | done; the commit is on the branch in the clone (modes `review` and `draft`: no commit, `commit` is empty). In a job in several repos `repos` lists `{repo, branch, commit}` of every repo that has a commit; repos without changes are missing and get nothing |
 | `check` | `reachable`, `key_ok`, `hint` | result of the check mode |
 | `error` | `text` | abort with a reason |
 
@@ -177,6 +178,22 @@ as `[R12]` (line 12 of the new file) or `[L10]` (line 10 of the old file), and a
   the file must be in the diff, the line must exist on that side, texts and counts are limited, duplicates dropped.
   What passes becomes a **draft** of the review; the runner and the container never talk to GitHub.
 
+## Draft runs (mode `draft`)
+
+For "Write with the agent" in the dialogs for a new Jira ticket or GitHub issue, `job.json` has `mode: "draft"` and
+`draft`: `{kind: "jira" | "project", project, repo, issue_types, problem}`. `/work` is the clone of the repo's base
+branch (the default agent repo for Jira, the repo of the issue for GitHub Projects), mounted `:ro`. The runner puts the
+problem description into the prompt as data, lets the model read the code and asks for one JSON object
+`{"title", "issue_type", "priority", "description"}` (`src/draft.ts`).
+Title and description are written in the language of the problem description; `language` only sets the runner's own
+texts (step titles, errors).
+
+* **Read only**, the same way as a review run: reading tools only, no `ask_user`, no commit, no push. A CLI that changes
+  a file anyway discards the draft.
+* **Events.** The runner emits one `draft`, then `result`; an answer without a usable title is an `error`. The backend
+  applies the same limits again. Nothing is created in Jira or GitHub: the proposal fills the dialog, and a person
+  creates the ticket.
+
 ## Rules in the container
 
 The container has **no GitHub token**: it cannot push. It commits to a branch in the mounted
@@ -195,6 +212,11 @@ A repo name (`owner/name`: an owner of 1 to 39 letters, digits, `-` and `_`, a n
 `.`, `_` and `-`, never `.` or `..`; neither part starts with `-`) is checked by `repo_name_valid` in `crates/cockpit-core/src/model/pull_request.rs`
 wherever the backend reads one. The runner checks it again (`repoNameValid` in `runner/src/job.ts`); both are tested
 against `crates/cockpit-core/tests/fixtures/repo_name_cases.json`, so change the rule and the file together.
+
+What a draft may look like (title on one line, limits in characters, an issue type from the given list, one of five
+priorities) is the same in the runner (`cleanDraft` in `runner/src/draft.ts`) and in the backend (`clean_draft` in
+`crates/cockpit-core/src/draft.rs`). Both are tested against `crates/cockpit-core/tests/fixtures/draft_cases.json`;
+change the rule and the file together.
 
 ## Jobs in several repos
 
@@ -220,6 +242,6 @@ The job is checked again in the runner (folder must be `<owner>__<name>`, branch
 (cd apps/agent/runner && node --test test/*.test.ts)   # Node >= 26.13.1 (current LTS), no network; the SDK, `claude` and `codex` are stand-ins
 ```
 
-The same command runs in CI. The tests of the path rules and of the repo-name rule also read `glob_cases.json` and
-`repo_name_cases.json` in `crates/cockpit-core/tests/fixtures/`, so they need the whole checkout; the image build only copies
+The same command runs in CI. The tests of the path rules, the repo-name rule and the draft rule also read
+`glob_cases.json`, `repo_name_cases.json` and `draft_cases.json` in `crates/cockpit-core/tests/fixtures/`, so they need the whole checkout; the image build only copies
 `runner/src` and the package files and never sees them.
