@@ -190,13 +190,18 @@ fn head(
                 prop:checked=all
                 on:change=move |ev| plan.toggle(&ids.get_value(), event_target_checked(&ev))
             />
-            <span class="t-headline ck-ellipsis ui-grow">{name}</span>
-            <span class="t-footnote t-secondary ui-text-nowrap">{t!(InboxPlanCount, n = n)}</span>
-            <Show when=move || store.jira_connected()>
-                <Button variant=ButtonStyle::Borderless size=ControlSize::Small on_click=create>
-                    {t!(TicketPresetSection)}
-                </Button>
-            </Show>
+            // Name above count, so that the name keeps its width next to the button.
+            <span class="ui-vstack ui-gap-0 ui-grow">
+                <span class="t-headline ck-ellipsis">{name}</span>
+                <span class="t-footnote t-secondary ui-text-nowrap">{t!(InboxPlanCount, n = n)}</span>
+            </span>
+            <span class="ui-flex-none">
+                <Show when=move || store.jira_connected()>
+                    <Button variant=ButtonStyle::Borderless size=ControlSize::Small on_click=create>
+                        {t!(TicketPresetSection)}
+                    </Button>
+                </Show>
+            </span>
         </li>
     }
 }
