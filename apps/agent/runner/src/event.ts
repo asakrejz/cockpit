@@ -1,6 +1,8 @@
 // Events of the runner: JSON lines on stdout. The backend reads them line by line and checks them
 // (it discards unknown or too large lines). Secrets never belong in them.
 
+import { DRAFT_LIMITS, cutText } from "./draft.ts";
+
 export type Event =
   | { t: "plan"; summary: string; files: string[]; steps: string[] }
   | { t: "step"; title: string; text: string; tokens_in: number; tokens_out: number; ms: number }
@@ -11,6 +13,8 @@ export type Event =
   // against the diff and keeps them as drafts; nothing goes to GitHub from here.
   | { t: "review_comment"; path: string; line: number; start_line?: number; side: "RIGHT" | "LEFT"; text: string; suggestion?: string }
   | { t: "review_summary"; text: string }
+  // Draft mode: the proposed ticket. It only fills a dialog; a person creates the ticket.
+  | { t: "draft"; title: string; description: string; issue_type: string; priority: string }
   // `repos` only for a job in several repos: the branch and commit of each repo that has changes.
   | { t: "result"; text: string; branch: string; commit: string; repos?: Array<{ repo: string; branch: string; commit: string }> }
   | { t: "check"; reachable: boolean; key_ok: boolean; hint: string }
@@ -40,6 +44,8 @@ export function line(e: Event): string {
         Object.fromEntries(Object.entries(o as Record<string, unknown>).map(([a, b]) => [a, typeof b === "string" ? truncate(b, 200) : b])),
       );
     } else if (Array.isArray(v)) clean[k] = list(v);
+    // The description of a ticket draft is longer than other texts.
+    else if (e.t === "draft" && k === "description") clean[k] = cutText(String(v), DRAFT_LIMITS.description);
     else if (typeof v === "string") clean[k] = truncate(v);
     else clean[k] = v;
   }

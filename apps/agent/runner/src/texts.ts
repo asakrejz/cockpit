@@ -80,6 +80,15 @@ const TEXTS = {
     de: "Write the summary and all review comments in German, the language of the pull request.",
     en: "Write the summary and all review comments in English, the language of the pull request.",
   },
+  error_draft_changed: {
+    de: "{tool} hat beim Ticket-Entwurf Dateien verändert ({files}). Der Entwurf wird verworfen.",
+    en: "{tool} changed files while drafting the ticket ({files}). The draft is discarded.",
+  },
+  error_no_draft: {
+    de: "Das Modell hat keinen brauchbaren Entwurf geliefert.",
+    en: "The model returned no usable draft.",
+  },
+  draft_written: { de: "Ticket-Entwurf geschrieben.", en: "Ticket draft written." },
   deny_outside: { de: "„{path}“ liegt außerhalb von {root}.", en: "“{path}” is outside {root}." },
   deny_no_repo: {
     de: "„{path}“ liegt in keinem der Repos dieses Auftrags.",

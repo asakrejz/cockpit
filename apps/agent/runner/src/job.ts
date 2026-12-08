@@ -4,8 +4,12 @@
 import { readFileSync } from "node:fs";
 
 import { type Lang, langOf, tx } from "./texts.ts";
+import { type DraftInput, draftInputFrom, draftSystemText, draftTaskText } from "./draft.ts";
 
-export type Mode = "plan" | "implement" | "check" | "review";
+export type Mode = "plan" | "implement" | "check" | "review" | "draft";
+
+/** These modes only read the repo: no file changes, no commit. */
+export const readsOnly = (mode: Mode): boolean => mode === "plan" || mode === "review" || mode === "draft";
 
 export interface Rules {
   allowed_paths: string[];
@@ -69,6 +73,8 @@ export interface Job {
   followup: Followup | null;
   /** Only for mode "review": the pull request to look through. */
   review: ReviewInput | null;
+  /** Only for mode "draft": the problem to write a ticket for. */
+  draft: DraftInput | null;
   rules: Rules;
   run_tests: boolean;
   branch: string;
@@ -236,7 +242,7 @@ function reviewFrom(raw: unknown): ReviewInput | null {
 export function checkJob(raw: unknown): Job {
   if (typeof raw !== "object" || raw === null) throw new Error("The job is not an object.");
   const o = raw as Record<string, any>;
-  if (!["plan", "implement", "check", "review"].includes(o.mode)) {
+  if (!["plan", "implement", "check", "review", "draft"].includes(o.mode)) {
     throw new Error(`Unknown mode “${String(o.mode)}”.`);
   }
   const t = o.ticket ?? {};
@@ -262,6 +268,7 @@ export function checkJob(raw: unknown): Job {
     earlier: texts(o.earlier),
     followup: followupFrom(o.followup),
     review: o.mode === "review" ? reviewFrom(o.review) : null,
+    draft: o.mode === "draft" ? draftInputFrom(o.draft) : null,
     rules: {
       allowed_paths: texts(r.allowed_paths),
       forbidden_paths: texts(r.forbidden_paths),
@@ -304,6 +311,7 @@ const RULES_TEXT = (r: Rules): string[] => {
 
 /** Fixed rules of Cockpit, independent of the repo. */
 export function systemText(a: Job): string {
+  if (a.mode === "draft") return draftSystemText(a);
   if (a.mode === "review") {
     return [
       "You are the Cockpit agent and are reviewing a pull request. The repository is in /work, read-only.",
@@ -437,6 +445,7 @@ export function commitMessage(a: Job, language?: Lang): string {
 /** The first message to the model. */
 export function tasksText(a: Job, o: { canAsk?: boolean } = {}): string {
   if (a.mode === "review") return reviewText(a);
+  if (a.mode === "draft") return draftTaskText(a);
   if (a.mode === "plan") {
     const z = [
       ticketText(a),
