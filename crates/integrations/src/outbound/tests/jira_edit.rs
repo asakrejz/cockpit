@@ -28,10 +28,10 @@ fn prio(item: &str, priority: Priority) -> Action {
 }
 
 fn call(edit: JiraEdit) -> Result<Option<Outbound>, PlanError> {
-    Ok(Some(Outbound::JiraEdit {
+    Ok(Some(Outbound::Ticket(TicketCall::Jira(JiraCall::Edit {
         key: "ABC-1".into(),
         edit,
-    }))
+    }))))
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn only_the_changed_fields_go_to_jira() {
 fn without_jira_or_sync_the_edits_stay_local() {
     let w = ws();
     let no_jira = Targets {
-        jira: false,
+        tickets: None,
         ..all()
     };
     for a in [

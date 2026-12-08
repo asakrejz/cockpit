@@ -20,12 +20,12 @@ pub(super) fn client(s: &MockServer, token: &str) -> GitHubClient {
 
 pub(super) fn svc(s: &MockServer) -> Services {
     Services {
-        projects: Some(ProjectsService {
+        tickets: Some(TicketService::GitHubProjects(ProjectsService {
             client: client(s, "ghp_x"),
             projects: vec![proj("acme", 3)],
             status_field: None,
             team_field: None,
-        }),
+        })),
         ..Default::default()
     }
 }
@@ -469,12 +469,12 @@ async fn a_fine_grained_token_is_told_the_permission_by_the_refusal() {
     get(&s, "/user", ok(fixture!("github_user.json"))).await;
     gql(&s, "repositoryOwner", fixture!("gh_err_forbidden.json")).await;
     let d = Services {
-        projects: Some(ProjectsService {
+        tickets: Some(TicketService::GitHubProjects(ProjectsService {
             client: client(&s, "github_pat_11AAA"),
             projects: vec![proj("acme", 3)],
             status_field: None,
             team_field: None,
-        }),
+        })),
         ..Default::default()
     };
     let (_, remote) = sync(&d, &Workspace::default(), NOW_MS).await;
@@ -499,12 +499,12 @@ async fn a_refusal_below_content_is_about_issues_not_projects() {
     gql(&s, "repositoryOwner", fixture!("gh_project_meta.json")).await;
     gql(&s, "ProjectV2 {", fixture!("gh_err_forbidden_content.json")).await;
     let d = Services {
-        projects: Some(ProjectsService {
+        tickets: Some(TicketService::GitHubProjects(ProjectsService {
             client: client(&s, "ghu_app").with_app(true),
             projects: vec![proj("acme", 3)],
             status_field: None,
             team_field: None,
-        }),
+        })),
         ..Default::default()
     };
     let (_, remote) = sync(&d, &Workspace::default(), NOW_MS).await;
@@ -567,12 +567,12 @@ async fn the_probe_reads_the_scopes_of_a_classic_token() {
 async fn a_project_without_a_status_field_says_so_and_counts_everything_as_open() {
     let s = project_server().await;
     let d = Services {
-        projects: Some(ProjectsService {
+        tickets: Some(TicketService::GitHubProjects(ProjectsService {
             client: client(&s, "ghp_x"),
             projects: vec![proj("acme", 3)],
             status_field: Some("Stage".into()),
             team_field: Some("Squad".into()),
-        }),
+        })),
         ..Default::default()
     };
     let (ws, remote) = sync(&d, &Workspace::default(), NOW_MS).await;

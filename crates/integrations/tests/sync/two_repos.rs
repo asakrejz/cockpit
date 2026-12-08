@@ -49,7 +49,6 @@ fn two_repo_services(g: &MockServer) -> Services {
             client: GitHubClient::new(&g.uri(), Secret::new("ghp_x")).unwrap(),
             repos: vec![REPO.into(), REPO_B.into()],
         }),
-        jira: None,
         ..Default::default()
     }
 }

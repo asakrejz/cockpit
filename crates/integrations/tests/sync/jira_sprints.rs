@@ -57,12 +57,12 @@ async fn answer_jql(s: &MockServer, jql: &str, response: ResponseTemplate) {
 fn service(s: &MockServer, jql: &str) -> Services {
     Services {
         github: None,
-        jira: Some(JiraService {
+        tickets: Some(TicketService::Jira(JiraService {
             client: JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap(),
             jql: jql.into(),
             in_project: false,
             fields: Default::default(),
-        }),
+        })),
         ..Default::default()
     }
 }

@@ -18,39 +18,41 @@ fn the_first_transition_to_a_status_wins() {
 
 #[test]
 fn every_call_goes_through_exactly_one_route() {
-    let issue = |write| Outbound::Issue {
-        repo: "a/x".into(),
-        number: 1,
-        write,
+    let issue = |write| {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue {
+            repo: "a/x".into(),
+            number: 1,
+            write,
+        }))
     };
     let calls = [
         (
-            Outbound::JiraComment {
+            Outbound::Ticket(TicketCall::Jira(JiraCall::Comment {
                 key: "ABC-1".into(),
                 text: "t".into(),
-            },
-            Route::Jira,
+            })),
+            Route::Tickets(TicketProvider::Jira),
         ),
         (
-            Outbound::JiraStatus {
+            Outbound::Ticket(TicketCall::Jira(JiraCall::Status {
                 key: "ABC-1".into(),
                 status: TicketStatus::Done,
-            },
-            Route::Jira,
+            })),
+            Route::Tickets(TicketProvider::Jira),
         ),
         (
-            Outbound::JiraSprint {
+            Outbound::Ticket(TicketCall::Jira(JiraCall::Sprint {
                 key: "ABC-1".into(),
                 sprint: Some(27),
-            },
-            Route::Jira,
+            })),
+            Route::Tickets(TicketProvider::Jira),
         ),
         (
-            Outbound::JiraEdit {
+            Outbound::Ticket(TicketCall::Jira(JiraCall::Edit {
                 key: "ABC-1".into(),
                 edit: JiraEdit::Assign(JiraAssignee::Nobody),
-            },
-            Route::Jira,
+            })),
+            Route::Tickets(TicketProvider::Jira),
         ),
         (
             Outbound::GitHubComment {
@@ -93,25 +95,25 @@ fn every_call_goes_through_exactly_one_route() {
             Route::GitHub,
         ),
         (
-            Outbound::ProjectField {
+            Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field {
                 project_id: "P".into(),
                 item_id: "I".into(),
                 field_id: "F".into(),
                 value: None,
-            },
-            Route::Projects,
+            })),
+            Route::Tickets(TicketProvider::GitHubProjects),
         ),
         (
-            Outbound::DraftEdit {
+            Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::DraftEdit {
                 draft_id: "D".into(),
                 title: "t".into(),
                 body: "b".into(),
-            },
-            Route::Projects,
+            })),
+            Route::Tickets(TicketProvider::GitHubProjects),
         ),
         (
             issue(crate::github::projects::IssueWrite::Comment("t".into())),
-            Route::Projects,
+            Route::Tickets(TicketProvider::GitHubProjects),
         ),
     ];
     for (call, route) in &calls {

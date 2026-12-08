@@ -33,12 +33,12 @@ async fn common(s: &MockServer) {
 fn service(s: &MockServer, jql: &str) -> Services {
     Services {
         github: None,
-        jira: Some(JiraService {
+        tickets: Some(TicketService::Jira(JiraService {
             client: JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap(),
             jql: jql.to_string(),
             in_project: true,
             fields: Default::default(),
-        }),
+        })),
         ..Default::default()
     }
 }

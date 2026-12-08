@@ -71,7 +71,6 @@ pub(super) fn service(s: &MockServer, repos: &[&str], limits: PrLimits) -> Servi
                 .with_limits(limits),
             repos: repos.iter().map(|r| r.to_string()).collect(),
         }),
-        jira: None,
         ..Default::default()
     }
 }

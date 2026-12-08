@@ -1,11 +1,11 @@
 //! Write calls against a mock server: right method, path, body and auth header;
 //! error cases; the key never shows up in messages.
 
-use cockpit_core::{MergeMethod, TicketStatus};
+use cockpit_core::{MergeMethod, TicketProvider, TicketStatus};
 use cockpit_integrations::github::GitHubClient;
 use cockpit_integrations::jira::JiraClient;
-use cockpit_integrations::outbound::{LineComment, Outbound, ReviewData};
-use cockpit_integrations::{Error, GitHubService, JiraService, Secret, Services};
+use cockpit_integrations::outbound::{JiraCall, LineComment, Outbound, ReviewData, TicketCall};
+use cockpit_integrations::{Error, GitHubService, JiraService, Secret, Services, TicketService};
 use serde_json::json;
 use wiremock::matchers::{body_json, header, header_exists, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -234,7 +234,7 @@ async fn jira_comment_as_adf() {
         .await;
     jira(&s)
         .await
-        .execute(&Outbound::JiraComment {
+        .execute(&JiraCall::Comment {
             key: "ABC-1".into(),
             text: "Eins\nZwei".into(),
         })
@@ -276,7 +276,7 @@ async fn jira_status_finds_the_matching_transition() {
         .await;
     jira(&s)
         .await
-        .execute(&Outbound::JiraStatus {
+        .execute(&JiraCall::Status {
             key: "ABC-1".into(),
             status: TicketStatus::Done,
         })
@@ -459,15 +459,16 @@ async fn services_route_to_the_right_client() {
             client: github(&g).await,
             repos: vec!["a/x".into()],
         }),
-        jira: Some(JiraService {
+        tickets: Some(TicketService::Jira(JiraService {
             client: jira(&j).await,
             jql: "x".into(),
             in_project: false,
             fields: Default::default(),
-        }),
+        })),
         ..Default::default()
     };
-    assert!(services.targets(None).github && services.targets(None).jira);
+    assert!(services.targets(None).github);
+    assert_eq!(services.targets(None).tickets, Some(TicketProvider::Jira));
     services
         .execute(&Outbound::GitHubComment {
             repo: "a/x".into(),
@@ -477,25 +478,24 @@ async fn services_route_to_the_right_client() {
         .await
         .unwrap();
     services
-        .execute(&Outbound::JiraComment {
+        .execute(&Outbound::Ticket(TicketCall::Jira(JiraCall::Comment {
             key: "ABC-1".into(),
             text: "b".into(),
-        })
+        })))
         .await
         .unwrap();
     // Without Jira: an understandable error instead of a crash.
     let github_only = Services {
-        jira: None,
         github: None,
-        projects: None,
+        tickets: None,
     };
     assert!(github_only.is_empty());
     assert!(
         github_only
-            .execute(&Outbound::JiraComment {
+            .execute(&Outbound::Ticket(TicketCall::Jira(JiraCall::Comment {
                 key: "ABC-1".into(),
                 text: "b".into()
-            })
+            })))
             .await
             .is_err()
     );

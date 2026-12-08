@@ -4,7 +4,7 @@
 use cockpit_core::Priority;
 use cockpit_i18n::Lang;
 use cockpit_integrations::jira::JiraClient;
-use cockpit_integrations::outbound::{JiraAssignee, JiraEdit, Outbound};
+use cockpit_integrations::outbound::{JiraAssignee, JiraCall, JiraEdit};
 use cockpit_integrations::{Error, Secret};
 use serde_json::json;
 use wiremock::matchers::{body_json, method, path, query_param};
@@ -20,8 +20,8 @@ fn json_ok(body: serde_json::Value) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(body)
 }
 
-fn edit(key: &str, edit: JiraEdit) -> Outbound {
-    Outbound::JiraEdit {
+fn edit(key: &str, edit: JiraEdit) -> JiraCall {
+    JiraCall::Edit {
         key: key.into(),
         edit,
     }

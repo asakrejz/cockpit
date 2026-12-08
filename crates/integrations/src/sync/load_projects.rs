@@ -3,9 +3,9 @@
 use cockpit_core::{Loaded, Source, Workspace};
 use cockpit_i18n::msg;
 
-use super::ProjectsService;
 use crate::Error;
 use crate::github::projects::{self, Heavy, MapCtx};
+use crate::tickets::ProjectsService;
 
 /// An error that holds for every project: the source fails as a whole (and keeps its data).
 fn all_projects(e: &Error) -> bool {
