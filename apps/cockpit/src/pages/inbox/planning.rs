@@ -161,17 +161,19 @@ pub(super) fn list(
 }
 
 /// The head of a section: its checkbox, the sprint, the number of tickets and, with Jira
-/// connected, "New ticket" in the planning project.
+/// connected, "New ticket" in the planning project and the sprint of the section.
 fn head(
     store: Store,
     plan: Plan,
     new_ticket: NewTicketRequest,
     section: PlanSection,
 ) -> impl IntoView {
+    let sprint = StoredValue::new(section.sprint.clone());
     let create = move |_| {
         new_ticket.open(NewTicketPreset {
             project: plan.project.get_untracked(),
             text: None,
+            sprint: sprint.get_value(),
         });
     };
     let name = sprint_label(section.sprint.as_ref());

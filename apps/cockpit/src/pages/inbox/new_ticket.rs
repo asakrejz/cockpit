@@ -42,6 +42,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
     Effect::new(move |_| {
         let Some(preset) = request.take() else { return };
         if let Some(key) = preset.project {
+            choices.start(&key, preset.sprint);
             project.set(key);
         }
         if let Some(text) = preset.text {

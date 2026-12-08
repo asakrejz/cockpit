@@ -84,7 +84,7 @@ the only project the tickets belong to; without one the list asks for it. Every 
 checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
 the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project. With Jira
 connected every section head also has "New ticket", which opens the dialog of "New Jira ticket" (below) with the planning
-project chosen; the ticket starts in the backlog, whichever section you used.
+project and the sprint of that section chosen ("Backlog" for the backlog); you can change both before you create it.
 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
 issue type, title and description, plus three optional fields: sprint (the active and planned sprints, or "Backlog"),

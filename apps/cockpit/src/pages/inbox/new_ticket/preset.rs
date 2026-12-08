@@ -2,6 +2,7 @@
 //! [`NewTicketRequest::open`]; the [`super::NewJiraTicket`] mounted on that page takes the
 //! request and opens.
 
+use cockpit_core::Sprint;
 use cockpit_core::pr_ticket::TicketText;
 use leptos::prelude::*;
 
@@ -12,6 +13,8 @@ pub struct NewTicketPreset {
     pub project: Option<String>,
     /// Title and description.
     pub text: Option<TicketText>,
+    /// The sprint, taken only together with `project`; `None` is the backlog.
+    pub sprint: Option<Sprint>,
 }
 
 /// The preset waiting for a dialog; the app provides one as context.

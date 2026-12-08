@@ -38,6 +38,13 @@ impl Choices {
         self.priority.set(None);
     }
 
+    /// Starts over for `project` with `sprint` chosen and nothing else.
+    pub(super) fn start(&self, project: &str, sprint: Option<Sprint>) {
+        self.project.set_value(project.to_string());
+        self.reset();
+        self.sprint.set(sprint);
+    }
+
     /// Drops the choices made for another project.
     fn follow(&self, project: &str) {
         if self.project.with_value(|p| p != project) {

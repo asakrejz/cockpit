@@ -13,6 +13,7 @@ pub(super) fn create_button(store: Store, r: &Review) -> Option<impl IntoView + 
         request.open(NewTicketPreset {
             project: store.ws.with_untracked(|w| w.plan_project()),
             text: Some(text.get_value()),
+            sprint: None,
         });
     };
     r.lacks_ticket().then(|| {
