@@ -12,16 +12,16 @@ pub(super) fn detail(
 ) -> impl IntoView {
     let id = StoredValue::new(item.id.clone());
     let is_ticket = item.is_ticket();
-    // Tickets from GitHub Projects carry Markdown (body and comments), not Jira formatting.
-    let is_project = item.source == cockpit_core::Source::GitHubProject;
+    // What the ticket's provider offers; a pull request has none of it.
+    let can = item.capabilities();
     let source = item.source.label();
     let review_href = item
         .pr
         .as_ref()
         .map(|pr| Route::Review(Some(pr.key())).hash());
 
-    // Tickets show their status for switching, pull requests the state of the checks.
-    let state = if is_ticket {
+    // A status that can be changed is a picker; otherwise it is the state of the checks.
+    let state = if can.change_status {
         view! {
             <Picker
                 options=labels::options(TicketStatus::IDS, TicketStatus::from_id, labels::ticket_status)
@@ -106,14 +106,14 @@ pub(super) fn detail(
         }
     };
     let cancel = move |_| edit.on.set(false);
-    let edit_button = is_ticket.then(|| {
+    let edit_button = can.edit_text.then(|| {
         view! {
             <Button size=ControlSize::Small on_click=start>
                 {t!(InboxDetailEdit)}
             </Button>
         }
     });
-    let edit_form = is_ticket.then(|| {
+    let edit_form = can.edit_text.then(|| {
         view! {
             <Show when=move || edit.on.get()>
                 <div class="ck-edit ui-vstack ui-gap-12">
@@ -140,8 +140,13 @@ pub(super) fn detail(
     });
 
     let ticket_key = item.key.clone();
-    // A Jira ticket can move between the sprints of its board and the backlog.
-    let sprint_row = item.project().map(str::to_string).map(|project| {
+    // The Jira project of a ticket that can move between the sprints of its board and the backlog.
+    let sprint_project = item
+        .project()
+        .filter(|_| can.moves_between_sprints())
+        .map(str::to_string);
+    let has_sprint_row = sprint_project.is_some();
+    let sprint_row = sprint_project.map(|project| {
         view! {
             <li>
                 <div class="ui-list__row ui-flex-wrap">
@@ -151,33 +156,43 @@ pub(super) fn detail(
             </li>
         }
     });
+    let priority_row = can.set_priority.then(|| {
+        view! {
+            <li>
+                <div class="ui-list__row ui-flex-wrap">
+                    <span class="ui-list__title">{t!(InboxDetailPriority)}</span>
+                    <Picker
+                        options=labels::options(Priority::IDS, Priority::from_id, labels::priority)
+                        value=item.priority.id()
+                        on_change=move |p: &'static str| {
+                            if let Some(priority) = Priority::from_id(p) {
+                                let _ = store.dispatch(Action::SetPriority {
+                                    item: id.get_value(),
+                                    priority,
+                                });
+                            }
+                        }
+                        aria_label=t!(InboxDetailPriority)
+                    />
+                </div>
+            </li>
+        }
+    });
+    let assignee_row = can.assign.is_some().then(|| {
+        view! {
+            <li>
+                <div class="ui-list__row ui-flex-wrap">
+                    <span class="ui-list__title">{t!(InboxDetailAssignedTo)}</span>
+                    <AssigneeField store=store item=id.get_value() key=ticket_key />
+                </div>
+            </li>
+        }
+    });
     let ticket_props = is_ticket.then(|| {
         view! {
             <ListSection header=t!(InboxDetailTicket) nested=true>
-                <li>
-                    <div class="ui-list__row ui-flex-wrap">
-                        <span class="ui-list__title">{t!(InboxDetailPriority)}</span>
-                        <Picker
-                            options=labels::options(Priority::IDS, Priority::from_id, labels::priority)
-                            value=item.priority.id()
-                            on_change=move |p: &'static str| {
-                                if let Some(priority) = Priority::from_id(p) {
-                                    let _ = store.dispatch(Action::SetPriority {
-                                        item: id.get_value(),
-                                        priority,
-                                    });
-                                }
-                            }
-                            aria_label=t!(InboxDetailPriority)
-                        />
-                    </div>
-                </li>
-                <li>
-                    <div class="ui-list__row ui-flex-wrap">
-                        <span class="ui-list__title">{t!(InboxDetailAssignedTo)}</span>
-                        <AssigneeField store=store item=id.get_value() key=ticket_key />
-                    </div>
-                </li>
+                {priority_row}
+                {assignee_row}
                 {sprint_row}
             </ListSection>
         }
@@ -280,7 +295,7 @@ pub(super) fn detail(
                     text=c.text_in(lang())
                     rich=c.rich.clone().unwrap_or_default()
                     own=c.own
-                    markdown=is_project
+                    markdown=can.markdown
                 />
             }
         })
@@ -336,12 +351,38 @@ pub(super) fn detail(
         }
     };
 
+    // A pull request always takes a reply; a ticket does when its provider takes comments.
+    let reply_box = (!is_ticket || can.comment).then(|| {
+        view! {
+            <div class="ui-vstack ui-gap-8">
+                <div class="ck-reply">
+                    <Textarea
+                        value=draft
+                        label=t!(InboxDetailReplyLabel)
+                        placeholder=if is_ticket { t!(InboxDetailReplyTicket) } else { t!(InboxDetailReplyPr) }
+                    />
+                </div>
+                <div class="ui-hstack ui-justify-between">
+                    <span class="t-footnote t-secondary">
+                        {t!(InboxDetailPostedIn, source = source)}
+                    </span>
+                    <Button
+                        variant=ButtonStyle::BorderedProminent
+                        disabled=Signal::derive(move || draft.get().trim().is_empty())
+                        on_click=send
+                    >
+                        {t!(InboxDetailReply)}
+                    </Button>
+                </div>
+            </div>
+        }
+    });
+
     let project_part = project::project_section(store, &item);
     let key_link = super::details::key_link(&item);
-    // The sprint of a Jira ticket has its own row with the picker, which stays current after a
+    // A sprint that can be moved has its own row with the picker, which stays current after a
     // move; the detail fields would show the old one until the next sync.
-    let detail_sections =
-        super::details::details_sections(item.details.as_ref(), item.project().is_some());
+    let detail_sections = super::details::details_sections(item.details.as_ref(), has_sprint_row);
     let agent_note = item.agent_note_in(lang());
     view! {
         <PaneHeader>
@@ -363,10 +404,10 @@ pub(super) fn detail(
 
         <PaneBody>
             {edit_form}
-            <div hidden=move || edit.on.get() && is_ticket>
+            <div hidden=move || edit.on.get() && can.edit_text>
                 {match item.description_rich.clone() {
                     Some(doc) => view! { <RichText doc=doc /> }.into_any(),
-                    None if is_project => {
+                    None if can.markdown => {
                         view! { <Markdown text=item.description.clone() /> }.into_any()
                     }
                     None => view! { <p class="t-body">{item.description.clone()}</p> }.into_any(),
@@ -438,27 +479,7 @@ pub(super) fn detail(
                 <p class="ui-list__header">{t!(InboxDetailComments)}</p>
                 <div class="ui-vstack ui-gap-12">
                     {comments}
-                    <div class="ui-vstack ui-gap-8">
-                        <div class="ck-reply">
-                            <Textarea
-                                value=draft
-                                label=t!(InboxDetailReplyLabel)
-                                placeholder=if is_ticket { t!(InboxDetailReplyTicket) } else { t!(InboxDetailReplyPr) }
-                            />
-                        </div>
-                        <div class="ui-hstack ui-justify-between">
-                            <span class="t-footnote t-secondary">
-                                {t!(InboxDetailPostedIn, source = source)}
-                            </span>
-                            <Button
-                                variant=ButtonStyle::BorderedProminent
-                                disabled=Signal::derive(move || draft.get().trim().is_empty())
-                                on_click=send
-                            >
-                                {t!(InboxDetailReply)}
-                            </Button>
-                        </div>
-                    </div>
+                    {reply_box}
                 </div>
             </div>
         </PaneBody>
