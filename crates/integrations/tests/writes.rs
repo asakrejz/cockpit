@@ -465,7 +465,6 @@ async fn services_route_to_the_right_client() {
             in_project: false,
             fields: Default::default(),
         })),
-        ..Default::default()
     };
     assert!(services.targets(None).github);
     assert_eq!(services.targets(None).tickets, Some(TicketProvider::Jira));

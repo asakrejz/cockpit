@@ -171,7 +171,6 @@ fn services(g: Option<&MockServer>, j: Option<&MockServer>) -> Services {
                 fields: Default::default(),
             })
         }),
-        ..Default::default()
     }
 }
 
