@@ -1,0 +1,45 @@
+//! Wire shapes of `GET /api/jira/create-fields`: what a project requires for a new ticket beyond
+//! the fields every ticket has.
+
+use super::*;
+
+/// One of the allowed values of a single choice.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct JiraFieldOption {
+    pub id: String,
+    pub name: String,
+}
+
+/// What a required field takes.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum JiraFieldKind {
+    /// One line of text.
+    Text,
+    /// Several lines of text.
+    Paragraph,
+    Number,
+    /// One of these values.
+    Choice(Vec<JiraFieldOption>),
+    /// A type Cockpit cannot fill in, by Jira's name for it (`userpicker`, `array`).
+    Unsupported(String),
+}
+
+/// A field Jira requires for a new ticket of one project and issue type, without a default.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct JiraCreateField {
+    /// Jira's field ID (`customfield_10011`).
+    pub id: String,
+    /// The name people see in Jira (`Epic Name`).
+    pub name: String,
+    pub kind: JiraFieldKind,
+}
+
+/// Response to `GET /api/jira/create-fields?project=…&issue_type=…`.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct JiraCreateFieldsResponse {
+    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    pub active: bool,
+    #[serde(default)]
+    pub fields: Vec<JiraCreateField>,
+}

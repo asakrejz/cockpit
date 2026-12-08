@@ -335,6 +335,7 @@ fn every_action() -> Vec<Action> {
             sprint: None,
             assignee: None,
             priority: None,
+            fields: Vec::new(),
         },
         // Review
         Action::Decide {

@@ -11,6 +11,9 @@ use fields::{ChoiceFields, Choices};
 
 mod fields;
 
+mod required;
+use required::{Required, RequiredFields};
+
 fn project_label(p: &JiraProject) -> String {
     if p.name.is_empty() {
         p.key.clone()
@@ -30,6 +33,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
     let choices = Choices::new();
+    let required = Required::new(open, project, issue_type);
 
     // The projects load the first time the dialog opens; the projects of the tickets already
     // there fill in if Jira's list fails.
@@ -85,6 +89,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
         spawn_local(async move {
             match server::fetch_jira_issue_types(&p).await {
                 Ok(r) if project.get_untracked() == p => {
+                    required.offer(&p, &r.types);
                     let list: Vec<(String, String)> = r
                         .types
                         .into_iter()
@@ -105,6 +110,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
         !project.with(String::is_empty)
             && !issue_type.with(String::is_empty)
             && !summary.with(|s| s.trim().is_empty())
+            && required.ready()
     };
     let create = move |_| {
         if !ready() {
@@ -119,7 +125,9 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
             sprint: choices.sprint.get_untracked(),
             assignee: choices.assignee.get_untracked(),
             priority: choices.priority.get_untracked(),
+            fields: required.fields(),
         });
+        required.clear();
         summary.set(String::new());
         description.set(String::new());
         choices.reset();
@@ -165,6 +173,7 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
                 <Textarea value=description label=t!(InboxNewTicketDescription) />
                 <ChoiceFields store=store project=project choices=choices />
+                <RequiredFields required=required />
             </div>
         </Dialog>
     }

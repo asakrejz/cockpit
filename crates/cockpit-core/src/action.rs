@@ -175,6 +175,9 @@ pub enum Action {
         assignee: Option<Person>,
         #[serde(default)]
         priority: Option<Priority>,
+        /// Further fields the project requires for this issue type.
+        #[serde(default)]
+        fields: Vec<crate::JiraFieldValue>,
     },
     /// Turns a draft issue of the project into an issue of `repo`. `created` is filled in by the
     /// backend, as for [`Action::CreateIssue`].

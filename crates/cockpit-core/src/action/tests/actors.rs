@@ -49,6 +49,7 @@ fn outward() -> Vec<Action> {
             sprint: None,
             assignee: None,
             priority: None,
+            fields: Vec::new(),
         },
         Action::SendReview {
             review: 87.into(),

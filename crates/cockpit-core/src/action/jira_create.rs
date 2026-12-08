@@ -22,6 +22,7 @@ impl Workspace {
         created: Option<crate::CreatedJiraTicket>,
         sprint: Option<Sprint>,
         assignee: Option<Person>,
+        fields: Vec<crate::JiraFieldValue>,
         at_ms: u64,
     ) -> Result<Vec<Note>, ActionError> {
         let (project, issue_type, summary) = (project.trim(), issue_type.trim(), summary.trim());
@@ -34,6 +35,9 @@ impl Workspace {
         }
         if let Some(person) = &assignee {
             check_assignee(person)?;
+        }
+        if !crate::jira_ticket::fields_valid(&fields) {
+            return Err(ActionError::InvalidInput);
         }
         // Jira has to say yes first: without its answer there is nothing to show.
         let created = created.ok_or(ActionError::NeedsBackend)?;

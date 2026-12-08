@@ -1,0 +1,3 @@
+# Ablehnungen, bevor Jira nach einem neuen Ticket oder dessen Pflichtfeldern gefragt wird.
+integrations_jira_create.bad_issue_type = Ungültiger Vorgangstyp: {id}
+integrations_jira_create.bad_fields = Ein Pflichtfeld ist leer oder hat eine ungültige ID

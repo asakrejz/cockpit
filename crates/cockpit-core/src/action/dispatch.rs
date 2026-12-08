@@ -151,6 +151,7 @@ impl Workspace {
                 sprint,
                 assignee,
                 priority: _,
+                fields,
             } => self.perform_create_jira_ticket(
                 project,
                 issue_type,
@@ -159,6 +160,7 @@ impl Workspace {
                 created,
                 sprint,
                 assignee,
+                fields,
                 at_ms,
             ),
             Action::ConvertDraft {

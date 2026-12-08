@@ -1,8 +1,8 @@
 //! Jira: projects, assignable people, sprints, issue types and the connection test (`/api/jira/…`).
 
 use cockpit_core::api::{
-    AssignableResponse, JiraCheck, JiraIssueTypesResponse, JiraProjectsResponse,
-    JiraSprintsResponse,
+    AssignableResponse, JiraCheck, JiraCreateFieldsResponse, JiraIssueTypesResponse,
+    JiraProjectsResponse, JiraSprintsResponse,
 };
 use feature_ui::t;
 use gloo_net::http::Request;
@@ -84,6 +84,25 @@ pub async fn post_jira_check() -> Result<JiraCheck, CallError> {
         return Err(rejection(resp).await);
     }
     resp.json::<JiraCheck>()
+        .await
+        .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
+}
+
+/// The fields a new ticket of `project` with the issue type `issue_type` (its ID) needs beyond
+/// the usual ones (`GET /api/jira/create-fields`, read only).
+pub async fn fetch_jira_create_fields(
+    project: &str,
+    issue_type: &str,
+) -> Result<JiraCreateFieldsResponse, CallError> {
+    let resp = Request::get("/api/jira/create-fields")
+        .query([("project", project), ("issue_type", issue_type)])
+        .send()
+        .await
+        .map_err(|_| CallError::Unreachable)?;
+    if !resp.ok() {
+        return Err(rejection(resp).await);
+    }
+    resp.json::<JiraCreateFieldsResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }

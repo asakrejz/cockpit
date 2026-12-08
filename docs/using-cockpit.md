@@ -89,10 +89,16 @@ issue type, title and description, plus three optional fields: sprint (the activ
 assignee (the same search as in the ticket detail) and priority. Projects, issue types and sprints come from Jira (read
 only); sub-tasks are not offered, because they need a parent. Changing the project resets the three optional fields.
 Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it then shows up in the inbox
-with Jira's key, in the backlog. If Jira refuses (for example because the project requires a field the dialog does not
-have), the message names Jira's reason and nothing is booked. After that, the chosen sprint, assignee and priority are
+with Jira's key, in the backlog. If Jira refuses, the message names Jira's reason and nothing is booked. After that, the chosen sprint, assignee and priority are
 set one by one, as in the ticket detail; a field left at "Jira's default" (or "Backlog") is not sent. If one of them
 fails, the ticket stays created, the others are still set, and the message names what is missing.
+
+If the project requires more for the chosen issue type (for example "Epic Name"), the dialog shows those fields below the
+description, and "Create ticket" is enabled once they are filled in. It can fill in text, numbers (with a point for
+decimals) and single choices. If a required field is of another kind (for example a person or a list of components), the
+dialog names it, "Create ticket" stays disabled and this kind of ticket has to be created in Jira. Fields with a default
+value in Jira are not asked. If the required fields cannot be read, the dialog says so; Jira then names a missing one
+when you create the ticket.
 
 ## People per source and "My team"
 
