@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::config::GitHubProjectsConfig;
-use cockpit_core::{ProjectRef, TicketsFrom};
+use cockpit_core::{ProjectRef, TicketProvider};
 use wiremock::matchers::body_string_contains;
 
 macro_rules! fixture {
@@ -15,10 +15,10 @@ macro_rules! fixture {
     };
 }
 
-fn project_sources(api: &str, from: TicketsFrom) -> Sources {
+pub(super) fn project_sources(api: &str, from: TicketProvider) -> Sources {
     Sources {
+        ticket_provider: from,
         github_projects: Some(GitHubProjectsConfig {
-            tickets_from: from,
             projects: vec![ProjectRef::new("acme", 3)],
             status_field: None,
             team_field: None,
@@ -47,7 +47,7 @@ async fn rest(s: &MockServer, verb: &str, p: &str, code: u16, body: &str) {
 }
 
 /// GitHub with the sample project (two pages, details) and no pull requests.
-async fn projects_server() -> MockServer {
+pub(super) async fn projects_server() -> MockServer {
     let s = MockServer::start().await;
     get(&s, "/user", ok(json!({"login": "mkeller"}))).await;
     Mock::given(method("GET"))
@@ -95,7 +95,10 @@ async fn graphql_calls(s: &MockServer, needle: &str) -> Vec<serde_json::Value> {
 #[tokio::test]
 async fn the_sync_reads_project_tickets_and_health_says_so() {
     let g = projects_server().await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     let (status, _) = sync(&st).await;
     assert_eq!(status, StatusCode::OK);
     let (ws, _) = snapshot(&st).await;
@@ -114,9 +117,9 @@ async fn the_sync_reads_project_tickets_and_health_says_so() {
 }
 
 #[tokio::test]
-async fn without_projects_in_the_choice_nothing_is_asked() {
+async fn with_jira_as_the_provider_no_project_is_asked() {
     let g = projects_server().await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Jira), true);
+    let st = state(project_sources(&g.uri(), TicketProvider::Jira), true);
     sync(&st).await;
     assert!(
         graphql_calls(&g, "").await.is_empty(),
@@ -134,7 +137,10 @@ async fn the_status_goes_to_github_first_and_then_to_the_workspace() {
         r#"{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_12"}}}}"#,
     )
     .await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::GitHubProjects), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     let (status, body) = action(
         &st,
@@ -165,7 +171,10 @@ async fn a_refused_write_changes_nothing_and_names_the_missing_right() {
         fixture!("gh_err_forbidden.json"),
     )
     .await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     let (before, _) = snapshot(&st).await;
     let (status, body) = action(
@@ -195,7 +204,10 @@ async fn a_comment_assign_and_label_go_to_the_issue() {
     rest(&g, "POST", "/repos/acme/app/issues/12/comments", 201, "{}").await;
     rest(&g, "PATCH", "/repos/acme/app/issues/12", 200, "{}").await;
     rest(&g, "POST", "/repos/acme/app/issues/12/labels", 200, "[]").await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     for a in [
         json!({"Reply": {"item": "ghi-acme-app-12", "text": "Danke"}}),
@@ -217,7 +229,10 @@ async fn a_comment_assign_and_label_go_to_the_issue() {
 #[tokio::test]
 async fn nothing_goes_out_when_the_rules_say_no() {
     let g = projects_server().await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     let before = g.received_requests().await.unwrap().len();
     // The issue has no such label to remove, the field value is malformed, the draft cannot be closed.
@@ -255,7 +270,10 @@ async fn a_new_issue_is_created_at_github_and_the_answer_is_booked_not_the_brows
         r#"{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_99"}}}}"#,
     )
     .await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     let (status, body) = action(
         &st,
@@ -286,7 +304,10 @@ async fn a_draft_is_converted_at_github_and_becomes_the_issue() {
     )
     .await;
     graphql(&g, "convertProjectV2DraftIssueItemToIssue", r#"{"data":{"convertProjectV2DraftIssueItemToIssue":{"item":{"id":"PVTI_draft1","content":{"id":"I_77","number":77,"url":"https://github.com/acme/app/issues/77","repository":{"nameWithOwner":"acme/app"}}}}}}"#).await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     sync(&st).await;
     let (status, body) = action(
         &st,
@@ -345,7 +366,10 @@ async fn a_project_is_created_on_click_for_the_owner_and_linked_to_the_repo() {
     .await;
     graphql(&g, "repositoryOwner(login: $login) { ... on ProjectV2Owner", r#"{"data":{"repositoryOwner":{"projectV2":{"id":"PVT_new","number":7,"title":"Board","url":"u","closed":false,"fields":{"nodes":[]}}}}}"#).await;
     graphql(&g, "createProjectV2Field", r#"{"data":{"createProjectV2Field":{"projectV2Field":{"id":"F","name":"Status","options":[]}}}}"#).await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::GitHubProjects), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     // Looking at the setup creates nothing.
     assert!(graphql_calls(&g, "createProjectV2(").await.is_empty());
     let (status, body) = post_json(
@@ -378,7 +402,10 @@ async fn creating_a_project_checks_its_input_and_explains_a_missing_right() {
     )
     .await;
     graphql(&g, "createProjectV2(", fixture!("gh_err_forbidden.json")).await;
-    let st = state(project_sources(&g.uri(), TicketsFrom::Both), true);
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
     for bad in [
         json!({"owner": "a c", "title": "x"}),
         json!({"owner": "acme", "title": "  "}),
@@ -404,7 +431,10 @@ async fn creating_a_project_checks_its_input_and_explains_a_missing_right() {
         "{body}"
     );
     // Without a token: a plain message, not a call.
-    let none = state(project_sources(&g.uri(), TicketsFrom::Both), false);
+    let none = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        false,
+    );
     let before = g.received_requests().await.unwrap().len();
     let (status, _) = post_json(
         &none,

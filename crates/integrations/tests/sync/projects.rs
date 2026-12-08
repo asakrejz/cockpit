@@ -74,14 +74,14 @@ pub(super) async fn count_calls(s: &MockServer, needle: &str) -> usize {
 fn only(remote: &Remote) -> &cockpit_core::Loaded {
     match &remote.sources[0].outcome {
         Outcome::Loaded(l) => l,
-        Outcome::Failed(p) => panic!("source failed: {p:?}"),
+        other => panic!("source not loaded: {other:?}"),
     }
 }
 
 fn problem(remote: &Remote) -> &Problem {
     match &remote.sources[0].outcome {
         Outcome::Failed(p) => p,
-        Outcome::Loaded(_) => panic!("source did not fail"),
+        _ => panic!("source did not fail"),
     }
 }
 

@@ -37,12 +37,9 @@ pub struct GitHubInput {
     pub repos: Vec<String>,
 }
 
-/// `[github_projects]`: where tickets come from and which projects. `None` leaves a value as
-/// it is; an empty list removes the projects, an empty field name the choice.
+/// `[github_projects]`: which projects and fields. `None` leaves a value as it is; an empty list removes the projects, an empty field name the choice.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct GitHubProjectsInput {
-    #[serde(default)]
-    pub tickets_from: Option<crate::TicketsFrom>,
     /// `owner/number`, e.g. `acme/3`.
     #[serde(default)]
     pub projects: Option<Vec<String>>,
@@ -55,8 +52,6 @@ pub struct GitHubProjectsInput {
 /// The non-secret `[github_projects]` values for the assistant.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct GitHubProjectsSetup {
-    #[serde(default)]
-    pub tickets_from: crate::TicketsFrom,
     #[serde(default)]
     pub projects: Vec<String>,
     #[serde(default)]
@@ -166,7 +161,10 @@ pub struct ConfigChange {
     /// `[server] webhooks` and `[server] public_url`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub webhooks: Option<WebhooksInput>,
-    /// `[github_projects]`: GitHub Projects as the source of tickets.
+    /// `[tickets] provider`: where the tickets come from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket_provider: Option<crate::TicketProvider>,
+    /// `[github_projects]`: the projects and fields of GitHub Projects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub github_projects: Option<GitHubProjectsInput>,
 }
@@ -230,7 +228,10 @@ pub struct Setup {
     /// Optional webhooks (live update).
     #[serde(default)]
     pub webhooks: WebhooksInfo,
-    /// GitHub Projects as a source of tickets.
+    /// `[tickets] provider`.
+    #[serde(default)]
+    pub ticket_provider: crate::TicketProvider,
+    /// The settings of GitHub Projects.
     #[serde(default)]
     pub github_projects: GitHubProjectsSetup,
 }

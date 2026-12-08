@@ -610,38 +610,21 @@ fn an_unknown_sign_in_method_in_the_file_is_an_error() {
 
 #[test]
 fn github_projects_are_written_in_place_and_checked() {
-    use cockpit_core::TicketsFrom;
     use cockpit_core::api::GitHubProjectsInput;
-    let input = |from: Option<TicketsFrom>, projects: Option<&[&str]>| ConfigChange {
+    let input = |projects: &[&str]| ConfigChange {
         github_projects: Some(GitHubProjectsInput {
-            tickets_from: from,
-            projects: projects.map(|p| p.iter().map(|s| (*s).to_string()).collect()),
+            projects: Some(projects.iter().map(|s| (*s).to_string()).collect()),
             ..Default::default()
         }),
         ..Default::default()
     };
-    let (text, config) = change(
-        WITH_COMMENTS,
-        &input(
-            Some(TicketsFrom::GitHubProjects),
-            Some(&["acme/3", " mkeller/1 "]),
-        ),
-    )
-    .unwrap();
+    let (text, config) = change(WITH_COMMENTS, &input(&["acme/3", " mkeller/1 "])).unwrap();
     assert!(
         text.contains("# Diese Repos gleicht Cockpit ab"),
         "other comments stay"
     );
-    assert!(
-        text.contains("[github_projects]") && text.contains("tickets_from = \"github_projects\"")
-    );
-    let p = config.github_projects.unwrap();
-    assert_eq!(p.tickets_from, TicketsFrom::GitHubProjects);
-    assert_eq!(p.projects.len(), 2);
-    // Only the choice changes: the projects stay.
-    let (text2, config2) = change(&text, &input(Some(TicketsFrom::Both), None)).unwrap();
-    assert_eq!(config2.github_projects.unwrap().projects.len(), 2);
-    assert!(text2.contains("tickets_from = \"both\""));
+    assert!(text.contains("[github_projects]") && !text.contains("[tickets]"));
+    assert_eq!(config.github_projects.unwrap().projects.len(), 2);
     // An empty field name removes the choice; a malformed project is refused and nothing is written.
     let cleared = ConfigChange {
         github_projects: Some(GitHubProjectsInput {
@@ -650,8 +633,30 @@ fn github_projects_are_written_in_place_and_checked() {
         }),
         ..Default::default()
     };
-    assert!(change(&text2, &cleared).is_ok());
-    assert!(change(WITH_COMMENTS, &input(None, Some(&["not a project"]))).is_err());
+    assert!(change(&text, &cleared).is_ok());
+    assert!(change(WITH_COMMENTS, &input(&["not a project"])).is_err());
+}
+
+#[test]
+fn the_ticket_provider_is_written_to_its_own_section() {
+    use cockpit_core::TicketProvider;
+    let choose = |provider| ConfigChange {
+        ticket_provider: Some(provider),
+        ..Default::default()
+    };
+    let with_projects = "[github_projects]\nprojects = [\"acme/3\"]\n";
+    let (text, config) = change(with_projects, &choose(TicketProvider::GitHubProjects)).unwrap();
+    assert!(
+        text.contains("[tickets]\nprovider = \"github_projects\""),
+        "{text}"
+    );
+    assert_eq!(config.ticket_provider, TicketProvider::GitHubProjects);
+    // Switching changes only the choice: the projects stay.
+    let (text, config) = change(&text, &choose(TicketProvider::Jira)).unwrap();
+    assert!(text.contains("provider = \"jira\""), "{text}");
+    assert_eq!(text.matches("[tickets]").count(), 1);
+    assert_eq!(config.ticket_provider, TicketProvider::Jira);
+    assert_eq!(config.github_projects.unwrap().projects.len(), 1);
 }
 
 #[test]

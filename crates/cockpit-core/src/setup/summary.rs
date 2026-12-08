@@ -223,7 +223,7 @@ pub fn summary(s: &Snapshot) -> Vec<Line> {
         }
     };
 
-    let from = e.github_projects.tickets_from;
+    let from = e.ticket_provider;
     let mut lines = vec![Line {
         name: msg!(CoreSetupNameContainer),
         tone: container.0,
@@ -235,19 +235,15 @@ pub fn summary(s: &Snapshot) -> Vec<Line> {
         name: msg!(CoreSetupNameSource),
         tone: Tone::Good,
         text: match from {
-            crate::TicketsFrom::Jira => msg!(CoreSetupSourceJira),
-            crate::TicketsFrom::GitHubProjects => msg!(CoreSetupSourceProjects),
-            crate::TicketsFrom::Both => msg!(CoreSetupSourceBoth),
+            crate::TicketProvider::Jira => msg!(CoreSetupSourceJira),
+            crate::TicketProvider::GitHubProjects => msg!(CoreSetupSourceProjects),
         },
         step: Step::Source,
     });
     // Only the steps of the chosen source follow.
-    if from.uses_jira() {
-        lines.push(jira);
-    }
-    lines.push(github);
-    if from.uses_projects() {
-        lines.push(projects_line(s));
+    match from {
+        crate::TicketProvider::Jira => lines.extend([jira, github]),
+        crate::TicketProvider::GitHubProjects => lines.extend([github, projects_line(s)]),
     }
     lines.push(model);
     lines

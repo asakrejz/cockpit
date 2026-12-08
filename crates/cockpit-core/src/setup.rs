@@ -44,7 +44,7 @@ pub const MAX_KEYS: usize = 4096;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Container,
-    /// Where the tickets come from: Jira, GitHub Projects (or both).
+    /// Where the tickets come from: Jira or GitHub Projects.
     Source,
     Jira,
     GitHub,
@@ -93,37 +93,37 @@ impl Step {
         self.index().checked_sub(1).map(|i| Self::ALL[i])
     }
 
-    /// Is the step part of the assistant for this choice of ticket source? The step „Jira“ only
-    /// for Jira (or both), the step „GitHub Projects“ only for GitHub Projects (or both); GitHub
-    /// itself (the connection for pull requests) is a step of its own either way.
-    pub fn shown(self, from: crate::TicketsFrom) -> bool {
+    /// Is the step part of the assistant for this ticket provider? The step „Jira“ only for
+    /// Jira, the step „GitHub Projects“ only for GitHub Projects; GitHub itself (the connection
+    /// for pull requests) is a step of its own either way.
+    pub fn shown(self, from: crate::TicketProvider) -> bool {
         match self {
-            Step::Jira => from.uses_jira(),
-            Step::Projects => from.uses_projects(),
+            Step::Jira => from == crate::TicketProvider::Jira,
+            Step::Projects => from == crate::TicketProvider::GitHubProjects,
             _ => true,
         }
     }
 
     /// The steps that are shown for this choice, in order.
-    pub fn shown_steps(from: crate::TicketsFrom) -> impl Iterator<Item = Step> {
+    pub fn shown_steps(from: crate::TicketProvider) -> impl Iterator<Item = Step> {
         Self::ALL.into_iter().filter(move |s| s.shown(from))
     }
 
     /// The 1-based number of the step among the steps shown for this choice, or `None` if the
     /// step is not shown.
-    pub fn number(self, from: crate::TicketsFrom) -> Option<usize> {
+    pub fn number(self, from: crate::TicketProvider) -> Option<usize> {
         Self::shown_steps(from)
             .position(|s| s == self)
             .map(|i| i + 1)
     }
 
     /// How many steps are shown for this choice.
-    pub fn count(from: crate::TicketsFrom) -> usize {
+    pub fn count(from: crate::TicketProvider) -> usize {
         Self::shown_steps(from).count()
     }
 
     /// The next step that is shown for this choice.
-    pub fn next_for(self, from: crate::TicketsFrom) -> Option<Step> {
+    pub fn next_for(self, from: crate::TicketProvider) -> Option<Step> {
         let mut s = self.next();
         while let Some(step) = s {
             if step.shown(from) {
@@ -135,7 +135,7 @@ impl Step {
     }
 
     /// The previous step that is shown for this choice.
-    pub fn previous_for(self, from: crate::TicketsFrom) -> Option<Step> {
+    pub fn previous_for(self, from: crate::TicketProvider) -> Option<Step> {
         let mut s = self.previous();
         while let Some(step) = s {
             if step.shown(from) {

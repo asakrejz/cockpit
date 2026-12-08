@@ -42,7 +42,9 @@ pub struct Config {
     pub db: PathBuf,
     pub github: Option<GitHubConfig>,
     pub jira: Option<JiraConfig>,
-    /// `[github_projects]`: GitHub Projects as the source of tickets (`None` = Jira only).
+    /// `[tickets] provider`: where the tickets come from.
+    pub ticket_provider: cockpit_core::TicketProvider,
+    /// `[github_projects]`: the projects and fields, used when they deliver the tickets.
     pub github_projects: Option<GitHubProjectsConfig>,
     /// `[github] auth`: the sign-in method the user picked (`None`: OAuth first, then token).
     pub github_auth: Option<cockpit_core::AuthChoice>,
@@ -144,6 +146,7 @@ impl Config {
             db: default_db_path(),
             github: None,
             jira: None,
+            ticket_provider: Default::default(),
             github_projects: None,
             github_auth: None,
             jira_auth: None,

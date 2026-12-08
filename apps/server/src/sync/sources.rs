@@ -5,7 +5,9 @@ use super::*;
 pub struct Sources {
     pub github: Option<GitHubConfig>,
     pub jira: Option<JiraConfig>,
-    /// GitHub Projects as the source of tickets.
+    /// Where the tickets come from.
+    pub ticket_provider: cockpit_core::TicketProvider,
+    /// The projects and fields of GitHub Projects.
     pub github_projects: Option<GitHubProjectsConfig>,
     /// The picked sign-in method per service (`None`: OAuth first, then token).
     pub github_auth: Option<cockpit_core::AuthChoice>,
@@ -25,6 +27,7 @@ impl Default for Sources {
         Self {
             github: None,
             jira: None,
+            ticket_provider: Default::default(),
             github_projects: None,
             github_auth: None,
             jira_auth: None,
@@ -42,6 +45,7 @@ impl Sources {
         Self {
             github: config.github.clone(),
             jira: config.jira.clone(),
+            ticket_provider: config.ticket_provider,
             github_projects: config.github_projects.clone(),
             github_auth: config.github_auth,
             jira_auth: config.jira_auth,
@@ -57,12 +61,5 @@ impl Sources {
     /// watched repos) apply, because the sync needs no repo list.
     pub fn github_config(&self) -> GitHubConfig {
         self.github.clone().unwrap_or_default()
-    }
-
-    /// Where tickets come from (Jira alone unless `[github_projects]` says otherwise).
-    pub fn tickets_from(&self) -> cockpit_core::TicketsFrom {
-        self.github_projects
-            .as_ref()
-            .map_or(cockpit_core::TicketsFrom::Jira, |p| p.tickets_from)
     }
 }

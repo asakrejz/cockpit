@@ -111,13 +111,15 @@ impl Config {
             });
         }
 
+        if let Some(t) = d.tickets.and_then(|t| t.provider)
+            && !t.trim().is_empty()
+        {
+            c.ticket_provider = cockpit_core::TicketProvider::from_id(&t).ok_or_else(|| {
+                ConfigError::InvalidValue(msg!(ServerConfigTicketProviderUnknown, value = t.trim()))
+            })?;
+        }
+
         if let Some(p) = d.github_projects {
-            let tickets_from = match p.tickets_from.as_deref().map(str::trim) {
-                None | Some("") => cockpit_core::TicketsFrom::Both,
-                Some(t) => cockpit_core::TicketsFrom::from_id(t).ok_or_else(|| {
-                    ConfigError::InvalidValue(msg!(ServerConfigTicketsFromUnknown, value = t))
-                })?,
-            };
             let mut projects = Vec::new();
             for text in &p.projects {
                 let r = cockpit_core::ProjectRef::parse(text).ok_or_else(|| {
@@ -130,7 +132,6 @@ impl Config {
             let name =
                 |v: Option<String>| v.map(|f| f.trim().to_string()).filter(|f| !f.is_empty());
             c.github_projects = Some(GitHubProjectsConfig {
-                tickets_from,
                 projects,
                 status_field: name(p.status_field),
                 team_field: name(p.team_field),

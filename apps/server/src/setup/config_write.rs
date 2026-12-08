@@ -150,12 +150,16 @@ pub fn change(text: &str, a: &ConfigChange) -> Result<(String, Config), Msg> {
         }
         empty_remove(&mut doc, "jira");
     }
+    if let Some(provider) = a.ticket_provider {
+        set(
+            table(&mut doc, "tickets")?,
+            "provider",
+            value(provider.id()),
+        );
+    }
     if let Some(g) = &a.github_projects {
         {
             let t = table(&mut doc, "github_projects")?;
-            if let Some(from) = g.tickets_from {
-                set(t, "tickets_from", value(from.id()));
-            }
             if let Some(list_in) = &g.projects {
                 let mut projects: Vec<String> = Vec::new();
                 for text in list_in {
