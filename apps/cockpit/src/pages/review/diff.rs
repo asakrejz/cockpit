@@ -272,6 +272,7 @@ pub(super) fn diff_pane(store: Store, r: Review, ui: LineUi, panel: PanelUi) -> 
             }
         }
     });
+    let create_ticket = super::new_ticket::create_button(store, &r);
     let body = panel_body(store, r.clone(), ui, panel);
     view! {
         <Pane label=t!(ReviewPane)>
@@ -305,6 +306,7 @@ pub(super) fn diff_pane(store: Store, r: Review, ui: LineUi, panel: PanelUi) -> 
                     <Chip>{r.base.clone()}</Chip>
                     <span class="ui-spacer"></span>
                     {ticket}
+                    {create_ticket}
                 </div>
                 <Markdown
                     text=r.description.clone()

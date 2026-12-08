@@ -27,8 +27,9 @@ use banner::ServerBanner;
 use feature_ui::{Root, Theme, lang};
 use leptos::prelude::*;
 use pages::{
-    agent::AgentPage, inbox::InboxPage, limits::LimitsPage, log::LogPage,
-    notifications::NotificationsPage, overview::OverviewPage, review::ReviewPage, setup::SetupPage,
+    agent::AgentPage, inbox::InboxPage, inbox::new_ticket::preset::NewTicketRequest,
+    limits::LimitsPage, log::LogPage, notifications::NotificationsPage, overview::OverviewPage,
+    review::ReviewPage, setup::SetupPage,
 };
 use route::Route;
 use store::{Store, now_ms};
@@ -57,6 +58,8 @@ fn App() -> impl IntoView {
     let store = Store::new();
     provide_context(store);
     provide_context(sidebar::PageMenu::new());
+    // Lets a page open the dialog "New Jira ticket" with fields filled in.
+    provide_context(NewTicketRequest::default());
     // The language follows the workspace (browser language until one is chosen).
     language::follow_workspace();
     // Return from the OAuth sign-in: show success or error.
