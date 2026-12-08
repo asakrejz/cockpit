@@ -185,6 +185,8 @@ For "Write with the agent" in the dialogs for a new Jira ticket or GitHub issue,
 branch (the default agent repo for Jira, the repo of the issue for GitHub Projects), mounted `:ro`. The runner puts the
 problem description into the prompt as data, lets the model read the code and asks for one JSON object
 `{"title", "issue_type", "priority", "description"}` (`src/draft.ts`).
+Title and description are written in the language of the problem description; `language` only sets the runner's own
+texts (step titles, errors).
 
 * **Read only**, the same way as a review run: reading tools only, no `ask_user`, no commit, no push. A CLI that changes
   a file anyway discards the draft.
