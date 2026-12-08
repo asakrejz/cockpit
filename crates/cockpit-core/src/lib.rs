@@ -32,6 +32,7 @@ pub mod connections;
 pub mod demo;
 pub mod details;
 pub mod filters;
+pub mod jira_ticket;
 pub mod language;
 pub mod link;
 pub mod model;
@@ -72,6 +73,7 @@ pub use filters::{
     ASSIGNED_TO_ME, ActiveFilter, Applies, Choices, FILTERS, FilterDef, InboxFilter,
     JIRA_PROJECT_FILTER, NO_TICKET, RECENT_DAYS, SprintView, UNASSIGNED, filter_def,
 };
+pub use jira_ticket::CreatedJiraTicket;
 pub use model::*;
 pub use notice::{NoticeAction, NoticeTone, SourceNotice, source_notices};
 pub use notify::{

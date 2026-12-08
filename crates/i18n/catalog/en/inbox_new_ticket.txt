@@ -1,0 +1,10 @@
+inbox_new_ticket.button = New Jira ticket
+inbox_new_ticket.title = New ticket in Jira
+inbox_new_ticket.hint = Creates the ticket in Jira. Nothing is sent before you click "Create ticket". A new ticket starts in the backlog.
+inbox_new_ticket.project = Project
+inbox_new_ticket.type = Issue type
+inbox_new_ticket.summary = Title
+inbox_new_ticket.description = Description
+inbox_new_ticket.create = Create ticket
+inbox_new_ticket.cancel = Cancel
+inbox_new_ticket.types_failed = Could not load the issue types: {message}

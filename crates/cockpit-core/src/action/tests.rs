@@ -226,6 +226,7 @@ mod agent_review;
 mod basics;
 mod closed_runs;
 mod inbox_filter;
+mod jira_create;
 mod limits;
 mod multi_repo;
 mod old_stored_data;

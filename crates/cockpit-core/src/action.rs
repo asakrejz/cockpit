@@ -155,6 +155,18 @@ pub enum Action {
         #[serde(default)]
         created: Option<crate::CreatedIssue>,
     },
+    /// Creates a ticket in the Jira project `project` (its key) with the issue type `issue_type`
+    /// (its name, as Jira lists it). `created` is filled in by the backend after Jira has answered;
+    /// a value sent by the browser is dropped.
+    CreateJiraTicket {
+        project: String,
+        issue_type: String,
+        summary: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        created: Option<crate::CreatedJiraTicket>,
+    },
     /// Turns a draft issue of the project into an issue of `repo`. `created` is filled in by the
     /// backend, as for [`Action::CreateIssue`].
     ConvertDraft {
@@ -374,6 +386,7 @@ impl Action {
             | Action::SetIssueClosed { .. }
             | Action::SetProjectField { .. }
             | Action::CreateIssue { .. }
+            | Action::CreateJiraTicket { .. }
             | Action::ConvertDraft { .. }
             | Action::SendReview { .. }
             | Action::RestartCheck { .. }
@@ -431,6 +444,7 @@ mod agent;
 mod dispatch;
 mod error;
 mod inbox;
+mod jira_create;
 pub(crate) mod labels;
 mod note;
 mod projects;
