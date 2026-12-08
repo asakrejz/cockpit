@@ -11,7 +11,7 @@ use cockpit_core::{
 };
 
 /// How many variants `Action` has. See [`slot`].
-const VARIANTS: usize = 62;
+const VARIANTS: usize = 64;
 
 /// Gives every variant its own number. The `match` has no wildcard arm on purpose: a new variant
 /// does not compile until it is added here, and then [`every_action`] has to contain it (the test
@@ -80,6 +80,8 @@ fn slot(action: &Action) -> usize {
         Action::SyncRemote { .. } => 59,
         Action::MoveToSprint { .. } => 60,
         Action::CreateJiraTicket { .. } => 61,
+        Action::StartTicketDraft { .. } => 62,
+        Action::DiscardTicketDraft { .. } => 63,
     }
 }
 
@@ -376,6 +378,18 @@ fn every_action() -> Vec<Action> {
         Action::MergePr {
             review: pr(),
             method: MergeMethod::Merge,
+        },
+        // Ticket drafts
+        Action::StartTicketDraft {
+            target: cockpit_core::DraftTarget::Jira {
+                project: "ABC".into(),
+                issue_types: vec!["Task".into()],
+            },
+            text: "It crashes".into(),
+            checkout: Default::default(),
+        },
+        Action::DiscardTicketDraft {
+            draft: "draft:jira:1".into(),
         },
         // Agent
         Action::StartAgent {

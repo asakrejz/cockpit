@@ -1,0 +1,7 @@
+# Texts of the ticket drafts that the core produces
+core_draft.no_proposal = The agent returned no draft. Try again, or describe the problem in more detail.
+core_draft.limit = Stopped by a limit: {reason}. You can raise it under "Limits & rules".
+core_draft.log_started = Asked the agent for a ticket draft (reads {repo})
+core_draft.log_ready = The agent wrote a ticket draft
+core_draft.log_failed = The ticket draft failed: {reason}
+core_draft.log_removed = Ticket draft removed

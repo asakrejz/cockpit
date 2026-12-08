@@ -135,6 +135,8 @@ impl AgentRun {
                     );
                 }
             }
+            // Belongs to a ticket draft, never to a run.
+            AgentReport::TicketDraft { .. } => return None,
             AgentReport::Repos { repos } => {
                 if !self.is_working() {
                     return None;

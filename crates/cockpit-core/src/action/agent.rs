@@ -189,6 +189,9 @@ impl Workspace {
         report: AgentReport,
         at_ms: u64,
     ) -> Result<Vec<Note>, ActionError> {
+        if self.draft_by_key(&run).is_some() {
+            return self.perform_report_ticket_draft(run, report, at_ms);
+        }
         let effect = self
             .report_agent(&run, report, at_ms)
             .ok_or(ActionError::NothingToDo)?;

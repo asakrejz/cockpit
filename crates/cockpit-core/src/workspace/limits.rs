@@ -14,9 +14,11 @@ impl Workspace {
         sum_between(&self.spend, month_start(now_ms), next_month_start(now_ms))
     }
 
-    /// Runs that are currently working or waiting for an answer in the middle of a step.
+    /// Runs that are currently working or waiting for an answer in the middle of a step, and
+    /// ticket drafts that are being written.
     pub fn consuming_agents(&self) -> usize {
         self.runs.iter().filter(|r| r.is_consuming()).count()
+            + self.drafts.iter().filter(|d| d.is_running()).count()
     }
 
     /// Is the limit of parallel runs reached? Then the number, otherwise `None`.

@@ -192,9 +192,24 @@ impl AgentLimits {
     /// Which limit is reached for this run? `month_spent_cents` is what was spent in the current
     /// month across all runs. The run's increases count too.
     pub fn reached(&self, run: &AgentRun, month_spent_cents: u64) -> Option<StopReason> {
-        let usage = run.usage();
+        self.reached_by(
+            &run.usage(),
+            run.extra_budget_cents,
+            run.extra_minutes,
+            month_spent_cents,
+        )
+    }
+
+    /// [`AgentLimits::reached`] for a consumption with its raises.
+    pub fn reached_by(
+        &self,
+        usage: &Usage,
+        extra_budget_cents: u64,
+        extra_minutes: u64,
+        month_spent_cents: u64,
+    ) -> Option<StopReason> {
         if let Some(budget) = self.run_budget_cents
-            && usage.cost_cents >= budget.saturating_add(run.extra_budget_cents)
+            && usage.cost_cents >= budget.saturating_add(extra_budget_cents)
         {
             return Some(StopReason::RunBudget);
         }
@@ -204,7 +219,7 @@ impl AgentLimits {
             return Some(StopReason::MonthBudget);
         }
         if let Some(minutes) = self.run_minutes {
-            let allowed = u64::from(minutes).saturating_add(run.extra_minutes);
+            let allowed = u64::from(minutes).saturating_add(extra_minutes);
             if usage.millis >= allowed.saturating_mul(60_000) {
                 return Some(StopReason::Time);
             }

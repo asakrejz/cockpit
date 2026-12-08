@@ -163,6 +163,9 @@ pub struct Workspace {
     /// [`Workspace::setup_finished`]; change it by `Action::FinishSetup`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup_finished: Option<bool>,
+    /// Ticket drafts of the agent, at most one per [`DraftKind`](crate::draft::DraftKind).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drafts: Vec<crate::draft::TicketDraft>,
 }
 
 fn is_default_source(s: &crate::people_link::PeopleSource) -> bool {
@@ -336,6 +339,7 @@ impl Workspace {
 }
 
 mod agents;
+mod drafts;
 mod followups;
 mod inbox;
 mod inbox_filter;

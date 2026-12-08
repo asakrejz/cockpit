@@ -4,6 +4,7 @@
 //! * [`attention`]: rules why an entry needs attention, and snoozing
 //! * [`review`]: diff, suggestions of the agent, approval and verdict
 //! * [`agent`]: the run of an agent as a state machine
+//! * [`draft`]: ticket drafts the agent writes from a problem description
 //! * [`connections`]: the sign-in state of Jira and GitHub
 //! * [`setup`]: steps, inputs and summary of the setup assistant
 //! * [`link`]: link ticket and pull request via the ticket key
@@ -31,6 +32,7 @@ pub mod branch;
 pub mod connections;
 pub mod demo;
 pub mod details;
+pub mod draft;
 pub mod filters;
 pub mod jira_ticket;
 pub mod language;
@@ -69,6 +71,7 @@ pub use agent::{
 pub use attention::{Hit, Rule, Rules, Snooze, SnoozeChoice};
 pub use connections::{AuthChoice, AuthKind, OAuthTokens, ServiceStatus};
 pub use details::{Attachment, DetailField, DetailValue, Details};
+pub use draft::{DraftCheckout, DraftKind, DraftState, DraftTarget, DraftText, TicketDraft};
 pub use filters::{
     ASSIGNED_TO_ME, ActiveFilter, Applies, Choices, FILTERS, FilterDef, InboxFilter,
     JIRA_PROJECT_FILTER, NO_TICKET, RECENT_DAYS, SprintView, UNASSIGNED, filter_def,
