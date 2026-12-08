@@ -2,6 +2,7 @@
 //!
 //! * [`model`]: tickets, pull requests and why they need attention
 //! * [`attention`]: rules why an entry needs attention, and snoozing
+//! * [`capabilities`]: what the provider of a ticket can do
 //! * [`review`]: diff, suggestions of the agent, approval and verdict
 //! * [`agent`]: the run of an agent as a state machine
 //! * [`draft`]: ticket drafts the agent writes from a problem description
@@ -29,6 +30,7 @@ pub mod agent;
 pub mod api;
 pub mod attention;
 pub mod branch;
+pub mod capabilities;
 pub mod connections;
 pub mod demo;
 pub mod details;
@@ -70,6 +72,7 @@ pub use agent::{
     judge, repo_dir,
 };
 pub use attention::{Hit, Rule, Rules, Snooze, SnoozeChoice};
+pub use capabilities::{AssigneesOf, Capabilities, Creation, IterationKind};
 pub use connections::{AuthChoice, AuthKind, OAuthTokens, ServiceStatus};
 pub use details::{Attachment, DetailField, DetailValue, Details};
 pub use draft::{DraftCheckout, DraftKind, DraftState, DraftTarget, DraftText, TicketDraft};
