@@ -1,5 +1,9 @@
-//! Atlassian Document Format (ADF) → plain text. Jira v3 delivers descriptions and
-//! comments in this JSON tree.
+//! Atlassian Document Format (ADF), the JSON tree of descriptions and comments in Jira v3:
+//! read as plain text here, written from Markdown in `markdown`.
+
+mod markdown;
+
+pub use markdown::text_to_adf;
 
 use serde_json::Value;
 
@@ -30,16 +34,6 @@ pub fn adf_to_text_for(value: &Value, me: &str) -> String {
     let mut copy = value.clone();
     replace(&mut copy, me);
     adf_to_text(&copy)
-}
-
-/// Text → ADF document for a comment: one paragraph per line.
-pub fn text_to_adf(text: &str) -> Value {
-    let paragraphs: Vec<Value> = text
-        .lines()
-        .filter(|z| !z.trim().is_empty())
-        .map(|z| serde_json::json!({"type": "paragraph", "content": [{"type": "text", "text": z}]}))
-        .collect();
-    serde_json::json!({"type": "doc", "version": 1, "content": paragraphs})
 }
 
 fn children(n: &Value, out: &mut String) {

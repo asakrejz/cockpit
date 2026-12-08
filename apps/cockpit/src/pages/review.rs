@@ -10,6 +10,7 @@ use leptos::prelude::*;
 
 use crate::{
     access_hint::{AccessHint, problem_of, use_github_access},
+    pages::inbox::new_ticket::NewJiraTicket,
     route::Route,
     server,
     store::{Store, use_store},
@@ -153,6 +154,7 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
                 }
             }}
         </SplitView>
+        <NewJiraTicket store=store button=false />
     }
 }
 
@@ -237,6 +239,7 @@ mod drafts;
 mod filter;
 mod followups;
 mod merge;
+mod new_ticket;
 mod panel;
 mod sections;
 mod suggestions;

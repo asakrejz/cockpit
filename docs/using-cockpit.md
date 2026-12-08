@@ -23,7 +23,7 @@ they are.
 |------|---------|--------------|
 | Setup | `#/setup`, `#/setup/<step>` | state and next step per service: sign in to / disconnect Jira and GitHub, check the agent endpoint, detect the container runtime |
 | Tasks | `#/tasks` (the filter chosen last), `#/`, `#/mine`, `#/team`, `#/snoozed` | inbox of tickets and pull requests, filtered by switchable rules (mention, review request, blocked PR, overdue ticket, agent done, assigned); snooze; change status, create a branch, reply, assign the agent; edit a ticket; pull requests link to their ticket automatically (the ticket key in the branch name, title or description; there is no manual linking), the section "Development" lists every linked pull request with branch, state and checks; search; the "Filter" button with the number of active filters; keys `↑↓`/`j k`, `e`, `r`, `s`, `u`, `/` |
-| Pull requests | `#/review/acme/app/87` | the list on the left has a "Filter" button (see [Reviews filter](#reviews-filter)); the description and all comments are shown as Markdown (no raw HTML); tabs "Files" (file tree with +/− counts, one collapsible diff per file, "Viewed" per file, long diffs cut at 300 lines with "Show more") and "Commits" (a click shows only that commit's diff, read only); select lines and write your own comments; approve, reject or edit comments of the agent; send the review; checks with log; merge (only you); before "Review PR" a switch Automatic / German / English picks the language of the agent's comments |
+| Pull requests | `#/review/acme/app/87` | the list on the left has a "Filter" button (see [Reviews filter](#reviews-filter)); the description and all comments are shown as Markdown (no raw HTML); tabs "Files" (file tree with +/− counts, one collapsible diff per file, "Viewed" per file, long diffs cut at 300 lines with "Show more") and "Commits" (a click shows only that commit's diff, read only); select lines and write your own comments; approve, reject or edit comments of the agent; send the review; checks with log; merge (only you); "Create ticket" for a pull request without a ticket (see "New Jira ticket" under [Inbox filters](#inbox-filters)); before "Review PR" a switch Automatic / German / English picks the language of the agent's comments |
 | Overview | `#/overview` | open entries and load per person; "Stuck" shows failed checks, waiting reviews, tickets without a branch and agents waiting for you |
 | Notifications | `#/notifications` | per occasion switch the browser notification on or off; quiet hours; permission request by button (Cockpit never asks by itself); test notification |
 | Agent | `#/agent/APP-142` | assignment with options; plan for approval; answer questions, send hints, pause; history as a conversation; for a finished run "Create pull request" (preview, editable); finished runs whose pull request is merged or closed (see below); "Clean up" |
@@ -64,8 +64,10 @@ only). For a Jira ticket, choosing one assigns the ticket in Jira first and only
 changes nothing. Cockpit keeps no Jira account IDs: it looks the person up by display name among the people Jira lets
 tickets of the project be assigned to, and refuses when no one or several people carry exactly that name (then assign
 the ticket in Jira itself). Priority, title and description of a Jira ticket go to Jira the same way; only the fields
-you changed are sent, so an untouched description keeps its formatting in Jira. An edited description goes out as
-plain paragraphs.
+you changed are sent, so an untouched description keeps its formatting in Jira. An edited description, the description
+of a new ticket and a comment are read as Markdown: headings, bullet and numbered lists, code blocks, inline code, bold,
+italic and links (`http`, `https`, `mailto`) arrive formatted, a line break stays a line break, and everything else
+arrives as written.
 
 **Sprint of a ticket.** The ticket detail of a Jira ticket has a "Sprint" row: the active and planned sprints of the
 project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
@@ -80,14 +82,33 @@ the active sprint, the planned sprints in Jira's order (empty ones included), th
 tickets. Pull requests are not shown. The project is the chosen Jira project, else the ticket project of the filter, else
 the only project the tickets belong to; without one the list asks for it. Every ticket and every section head has a
 checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
-the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project.
+the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project. With Jira
+connected every section head also has "New ticket", which opens the dialog of "New Jira ticket" (below) with the planning
+project and the sprint of that section chosen ("Backlog" for the backlog); you can change both before you create it.
 
 **New Jira ticket.** "New Jira ticket" next to the filters (shown when Jira is connected) opens a dialog with project,
-issue type, title and description. Projects and issue types come from Jira (read only); sub-tasks are not offered,
-because they need a parent. Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it
-then shows up in the inbox with Jira's key, in the backlog. If Jira refuses (for example because the project requires
-a field the dialog does not have), the message names Jira's reason and nothing is booked.
+issue type, title and description, plus three optional fields: sprint (the active and planned sprints, or "Backlog"),
+assignee (the same search as in the ticket detail) and priority. Projects, issue types and sprints come from Jira (read
+only); sub-tasks are not offered, because they need a parent. Changing the project resets the three optional fields.
+Nothing is sent before the click on "Create ticket". Jira creates the ticket first, and it then shows up in the inbox
+with Jira's key, in the backlog. If Jira refuses, the message names Jira's reason and nothing is booked. After that, the
+chosen sprint, assignee and priority are set one by one, as in the ticket detail; a field left at "Jira's default" (or
+"Backlog") is not sent. If one of them fails, the ticket stays created, the others are still set, and the message names
+what is missing.
 The agent can write title and description for you, see [Ticket drafts](#ticket-drafts).
+
+If the project requires more for the chosen issue type (for example "Epic Name"), the dialog shows those fields below the
+description, and "Create ticket" is enabled once they are filled in. It can fill in text, numbers (with a point for
+decimals) and single choices. If a required field is of another kind (for example a person or a list of components), the
+dialog names it, "Create ticket" stays disabled and this kind of ticket has to be created in Jira. Fields with a default
+value in Jira are not asked. If the required fields cannot be read, the dialog says so; Jira then names a missing one
+when you create the ticket.
+
+**From a pull request.** On the Pull requests page, a pull request that belongs to no ticket and names none in its branch
+or title shows "Create ticket" (with Jira connected). It opens the same dialog with the title and description of the pull
+request; the project is the one planning would show, else the first in the list. Nothing is written to GitHub, and the new
+ticket is **not** linked to the pull request: put its key into the title or description of the pull request on GitHub, and
+Cockpit links the two after a sync. Until then the button stays, so check the inbox before you create a second ticket.
 
 ## People per source and "My team"
 

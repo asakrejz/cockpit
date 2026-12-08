@@ -334,6 +334,10 @@ fn every_action() -> Vec<Action> {
             summary: "Title".into(),
             description: String::new(),
             created: None,
+            sprint: None,
+            assignee: None,
+            priority: None,
+            fields: Vec::new(),
         },
         // Review
         Action::Decide {

@@ -133,6 +133,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `GET /api/jira/attachment/{id}`, `GET /api/jira/attachment/{id}/thumbnail` | the bytes of an attachment of a synced ticket, read with the server's own key; rules in [security.md](security.md#jira-attachments-get-apijiraattachmentid) |
 | `GET /api/jira/projects` | Jira projects for the filter dialog of the inbox: `{active, projects: [{key, name}]}` |
 | `GET /api/jira/issue-types?project=` | The issue types a new ticket of the project can have (read only, `GET /rest/api/3/project/{key}`): `{active, types: [{id, name}]}`, sub-tasks left out. Serves the dialog "New Jira ticket" |
+| `GET /api/jira/create-fields?project=&issue_type=` | What a new ticket of the project with that issue type (its ID, digits only) requires beyond project, issue type, summary and description (read only, `GET /rest/api/3/issue/createmeta/{project}/issuetypes/{id}`, all pages): `{active, fields: [{id, name, kind}]}`, without the reporter and without fields that have a default. `kind` is `text`, `paragraph`, `number`, `{"choice": [{id, name}]}` or `{"unsupported": "<type>"}`. Serves the dialog "New Jira ticket" |
 | `GET /api/jira/sprints?project=` | Where a ticket of the project can move to (read only): `{active, sprints: [{id, name, state, start, end}], complete}`, the active and planned sprints of the project's boards (`GET /rest/agile/1.0/board?projectKeyOrId=`, then `…/board/{id}/sprint?state=active,future`) merged with the open sprints of the synced tickets (`cockpit_core::sprints::sprint_choices`). Boards that cannot be read leave the synced ones and `complete: false`. Serves the sprint row of the ticket detail; the move itself is `Action::MoveToSprint` |
 | `GET /api/jira/assignable?project=&query=` | People Jira lets you assign tickets of the project to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. Serves the search field of the assignee in the ticket detail |
 | `POST /api/jira/check` | connection test for Jira with an API token, read only (`GET /rest/api/3/myself`): `{ok, cause, message, name}`; `cause` is `ok`, `details`, `address`, `token`, `permission`, `reachable` or `other`; never the token |
@@ -298,7 +299,7 @@ a call needs `Actor::User`, merging included: `Action::required_actor` names the
 | `AssignTicket` | Jira: the account (you: `GET /rest/api/3/myself`; someone else: the one exact display name in `GET /rest/api/3/user/assignable/search?project=`), then `PUT /rest/api/3/issue/{key}/assignee` with `{"accountId": …}`; `null` unassigns |
 | `SetPriority` | Jira: the priorities the ticket allows (`GET /rest/api/3/issue/{key}/editmeta`), the first whose name means the priority, then `PUT /rest/api/3/issue/{key}` with `{"fields": {"priority": {"id": …}}}` |
 | `EditTicket` | Jira: `PUT /rest/api/3/issue/{key}` with only the changed fields: `summary`, `description` (ADF, `null` when empty) |
-| `CreateJiraTicket` | Jira: `POST /rest/api/3/issue` with project key, issue type name, summary and the description as ADF. It has its own course in `AppState::jira_ticket_flow`: the rules run on a copy first, then Jira creates the ticket, and Jira's key (never the browser's `created`) is booked |
+| `CreateJiraTicket` | Jira: `POST /rest/api/3/issue` with project key, issue type name, summary, the description as ADF and the required `fields` (one-line text as a string, multi-line text as ADF, a number as a number, a choice as `{"id": …}`). It has its own course in `AppState::jira_ticket_flow`: the rules run on a copy first (those of the optional `sprint` and `assignee` included), then Jira creates the ticket, and Jira's key (never the browser's `created`) is booked. Each chosen `sprint`, `assignee` and `priority` then follows as `MoveToSprint`, `AssignTicket` and `SetPriority` with the calls above; a failed step does not stop the others, and the answer names it. A choice equal to the booked placeholder (unassigned, medium) is sent too |
 | `CreateBranch` | GitHub: ref from the default branch of the default repo (`[agent] repo`, or the only configured repo; without one a message asks for it) (`POST /repos/{repo}/git/refs`) |
 | `SendReview` | `POST /repos/{repo}/pulls/{n}/reviews` with verdict, text, approved suggestions and your own line comments as position comments (including `suggestion` blocks), bound to the commit seen |
 | `MergePr` | `PUT /repos/{repo}/pulls/{n}/merge` with method and the commit seen (a new push makes GitHub refuse) |
@@ -323,6 +324,8 @@ media placeholders; marks strong/em/code/strike/underline/link; mention, emoji, 
 in `description`/`text`; that text is always filled for search and the agent). Unknown nodes become the text of their content, never an
 error. Links are kept only for `http`/`https`. The UI (`feature_ui::RichText`) builds real elements, never `inner_html`; links get
 `target="_blank"` and `rel="noopener noreferrer"`; media show their file name only. No `expand=renderedFields` and no HTML from Jira.
+Texts that go out (descriptions and comments) take the opposite way through `jira::text_to_adf`, which turns a Markdown
+subset into ADF and keeps everything else as written (`jira/adf/markdown.rs`).
 
 ## Empty, loading and error states
 
@@ -613,7 +616,7 @@ Containerfile   the Cockpit image; compose.yaml and compose.agent.yaml start it
 | `outbound` | `Outbound`, `Targets`, `Route`, `Request`; `plan.rs` (action → call), `request.rs` (the requests of the calls), `jira_edit.rs` (assignee, priority, title and description of a Jira ticket: plan, requests, choices), `review.rs` (the review as GitHub takes it) |
 | `sync` | `Services` (the configured sources, `execute`, `fetch`); `load_github.rs`, `load_jira.rs`, `load_projects.rs` (what one sync loads per source) |
 | `github` | `client.rs` (connection and `execute`) with `pulls.rs`, `checks.rs`, `repos.rs`, `types.rs`; `map`, `dto`, `followup`, `panel`, `patch`; `projects/` (GraphQL: `client.rs` with `read.rs`, `write.rs`, `map.rs` with `map/heavy.rs`, `queries.rs`, `dto.rs`) |
-| `jira` | `client.rs` (connection and `execute`) with `read.rs`, `agile.rs` (open sprints), `write.rs` (edits of a ticket); `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |
+| `jira` | `client.rs` (connection and `execute`) with `read.rs`, `agile.rs` (open sprints), `write.rs` (edits of a ticket), `create.rs` (a new ticket), `create_meta.rs` (the fields it requires); `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |
 | `oauth`, `endpoint` | sign-in flows of GitHub and Atlassian; connection test and model list of the model endpoint |
 
 Scripts in `scripts/`:

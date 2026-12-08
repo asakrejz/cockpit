@@ -2,8 +2,9 @@
 //!
 //! First the people already known from the synced tickets are searched (local, instant). After
 //! a short pause in typing the server is asked who Jira would let you assign tickets of the
-//! project to (`GET /api/jira/assignable`, read only); both lists are merged. Choosing someone
-//! dispatches `Action::AssignTicket`, exactly as the buttons did before.
+//! project to (`GET /api/jira/assignable`, read only); both lists are merged.
+//! [`PersonSearch`] is the search field on its own; [`AssigneeField`] puts it on an existing
+//! ticket, where choosing someone dispatches `Action::AssignTicket`.
 
 use std::time::Duration;
 
@@ -15,12 +16,25 @@ use leptos::task::spawn_local;
 const DEBOUNCE: Duration = Duration::from_millis(250);
 const ME: &str = "me";
 const NOBODY: &str = "unassigned";
+/// The quick choice that stands for no choice.
+const DEFAULT: &str = "default";
 
 /// Whom to ask for suggestions.
 #[derive(Clone)]
-enum Ask {
+pub(super) enum Ask {
+    /// The Jira project (its key).
     Jira(String),
+    /// The repo of the issue.
     GitHub(String),
+}
+
+/// The text a chosen person shows in the field.
+pub(super) fn person_label(person: &Person) -> String {
+    match person {
+        p if *p == Person::me() => t!(InboxDetailAssigneeMe),
+        p if p.nobody => t!(InboxDetailAssigneeUnassigned),
+        p => p.name.clone(),
+    }
 }
 
 /// The person picker for one ticket (`item` is the id, `key` e.g. `BAU-142`).
@@ -33,18 +47,67 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
             .filter(|i| i.source == cockpit_core::Source::GitHubProject)
             .and_then(|i| i.repo.clone())
     });
-    let project = key
-        .split('-')
-        .next()
-        .map(str::to_string)
-        .filter(|p| is_project_key(p) && github_repo.is_none());
+    let ask = match github_repo {
+        Some(repo) => Some(Ask::GitHub(repo)),
+        None => key
+            .split('-')
+            .next()
+            .filter(|p| is_project_key(p))
+            .map(|p| Ask::Jira(p.to_string())),
+    };
     let id = StoredValue::new(item);
+
+    // The current assignee as the text of the field.
+    let current = Signal::derive(move || {
+        store.ws.with(|w| {
+            w.item(&id.get_value())
+                .map(|i| person_label(&i.owner))
+                .unwrap_or_default()
+        })
+    });
+    let on_pick = move |person: Option<Person>| {
+        if let Some(person) = person {
+            let _ = store.dispatch(Action::AssignTicket {
+                item: id.get_value(),
+                person,
+            });
+        }
+    };
+
+    view! {
+        <div class="ck-assignee">
+            <PersonSearch
+                store=store
+                ask=ask
+                label=t!(InboxDetailAssignedTo)
+                label_hidden=true
+                value=current
+                on_pick=on_pick
+            />
+        </div>
+    }
+}
+
+/// A search field for a person, with "me" and "unassigned" as quick choices. With
+/// `default_label` a further quick choice comes first, which picks `None`.
+#[component]
+pub(super) fn PersonSearch(
+    store: Store,
+    /// Whom to ask besides the people already known; `None` searches only those.
+    ask: Option<Ask>,
+    #[prop(into)] label: String,
+    #[prop(optional)] label_hidden: bool,
+    /// The current choice as text.
+    #[prop(into)]
+    value: Signal<String>,
+    #[prop(optional, into)] default_label: Option<String>,
+    #[prop(into)] on_pick: Callback<Option<Person>>,
+) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let remote = RwSignal::new(Vec::<Person>::new());
     let busy = RwSignal::new(false);
     // Which question is the current one; answers to older ones are dropped.
     let generation = StoredValue::new(0u32);
-
     // After a pause in typing: ask Jira (if there is a project and enough text).
     Effect::new(move |_| {
         let text = query.get().trim().to_string();
@@ -52,17 +115,15 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
         generation.set_value(n);
         remote.set(Vec::new());
         busy.set(false);
-        let ask = match (&github_repo, &project) {
-            (Some(repo), _) => Ask::GitHub(repo.clone()),
-            (None, Some(project)) => Ask::Jira(project.clone()),
-            (None, None) => return,
+        let Some(ask) = ask.clone() else {
+            return;
         };
         if text.chars().count() < people_search::MIN_QUERY_CHARS {
             return;
         }
         set_timeout(
             move || {
-                if generation.get_value() != n {
+                if generation.try_get_value() != Some(n) {
                     return;
                 }
                 busy.set(true);
@@ -71,7 +132,7 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
                         Ask::Jira(project) => server::fetch_jira_assignable(project, &text).await,
                         Ask::GitHub(repo) => server::fetch_github_assignable(repo, &text).await,
                     };
-                    if generation.get_value() != n {
+                    if generation.try_get_value() != Some(n) {
                         return;
                     }
                     busy.set(false);
@@ -85,19 +146,6 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
         );
     });
 
-    // The current assignee as the text of the field.
-    let current = Signal::derive(move || {
-        store.ws.with(|w| {
-            w.item(&id.get_value())
-                .map(|i| match &i.owner {
-                    p if *p == Person::me() => t!(InboxDetailAssigneeMe),
-                    p if p.nobody => t!(InboxDetailAssigneeUnassigned),
-                    p => p.name.clone(),
-                })
-                .unwrap_or_default()
-        })
-    });
-
     // Found people by name; the ids of the options map back to a person.
     let found = Memo::new(move |_| {
         let text = query.get();
@@ -105,11 +153,15 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
         people_search::search(&local, &remote.get(), &text)
     });
     let options = Signal::derive(move || {
-        let mut list = vec![
+        let mut list: Vec<ComboOption> = default_label
+            .iter()
+            .map(|l| ComboOption::new(DEFAULT, l.clone()).initials("–"))
+            .collect();
+        list.extend([
             ComboOption::new(ME, t!(InboxDetailAssigneeMe))
                 .initials(Person::me().initials_in(lang())),
             ComboOption::new(NOBODY, t!(InboxDetailAssigneeUnassigned)).initials("–"),
-        ];
+        ]);
         let people = found.get();
         if !people.is_empty()
             && let Some(last) = list.last_mut()
@@ -128,36 +180,32 @@ pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl Int
 
     let on_select = move |option: String| {
         let person = match option.as_str() {
-            ME => Person::me(),
-            NOBODY => Person::nobody(),
+            DEFAULT => None,
+            ME => Some(Person::me()),
+            NOBODY => Some(Person::nobody()),
             other => {
                 let name = other.strip_prefix("p:").unwrap_or(other);
                 match found.with_untracked(|f| f.iter().find(|p| p.name == name).cloned()) {
-                    Some(p) => p,
+                    Some(p) => Some(p),
                     None => return,
                 }
             }
         };
-        let _ = store.dispatch(Action::AssignTicket {
-            item: id.get_value(),
-            person,
-        });
+        on_pick.run(person);
     };
 
     view! {
-        <div class="ck-assignee">
-            <Combobox
-                label=t!(InboxDetailAssignedTo)
-                label_hidden=true
-                value=current
-                query=query
-                options=options
-                on_select=on_select
-                placeholder=t!(InboxDetailAssigneePlaceholder)
-                empty_text=t!(InboxDetailAssigneeEmpty)
-                busy=busy
-                busy_text=t!(InboxDetailAssigneeSearching)
-            />
-        </div>
+        <Combobox
+            label=label
+            label_hidden=label_hidden
+            value=value
+            query=query
+            options=options
+            on_select=on_select
+            placeholder=t!(InboxDetailAssigneePlaceholder)
+            empty_text=t!(InboxDetailAssigneeEmpty)
+            busy=busy
+            busy_text=t!(InboxDetailAssigneeSearching)
+        />
     }
 }

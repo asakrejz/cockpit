@@ -2,6 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
+mod fields;
+pub use fields::*;
+
 /// What the backend books after Jira has created a ticket.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CreatedJiraTicket {
