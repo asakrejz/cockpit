@@ -1,0 +1,14 @@
+inbox_draft.title = Mit dem Agenten schreiben
+inbox_draft.hint = Beschreibe das Problem. Der Agent liest den Code im Repo und schlägt einen Titel und eine Beschreibung vor. Dabei wird noch nichts angelegt.
+inbox_draft.problem = Problem
+inbox_draft.placeholder = Was passiert? Was sollte passieren?
+inbox_draft.start = Entwurf schreiben lassen
+inbox_draft.running = Der Agent liest den Code und schreibt den Entwurf.
+inbox_draft.step = Schritt {number}: {text}
+inbox_draft.cancel = Entwurf abbrechen
+inbox_draft.ready = Der Entwurf ist fertig. Er ersetzt deinen Titel und deine Beschreibung.
+inbox_draft.use = Entwurf übernehmen
+inbox_draft.discard = Entwurf verwerfen
+inbox_draft.filled = Der Entwurf ist eingetragen. Prüfe den Text, bevor du ihn anlegst.
+inbox_draft.priority = Vorschlag für die Priorität: {priority}
+inbox_draft.failed = Es gibt keinen Entwurf

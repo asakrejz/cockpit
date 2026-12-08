@@ -406,6 +406,7 @@ pub(super) fn NewIssue(store: Store) -> impl IntoView {
                     hint=t!(InboxProjectNewRepoHint)
                     autocomplete="off"
                 />
+                <draft::IssueDraft store=store project=project repo=repo title=title body=body />
                 <TextField label=t!(InboxProjectNewName) value=title />
                 <Textarea value=body label=t!(InboxProjectNewBody) />
                 <Select

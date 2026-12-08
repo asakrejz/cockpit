@@ -153,6 +153,14 @@ pub(super) fn NewJiraTicket(store: Store) -> impl IntoView {
                     on_change=move |v: String| issue_type.set(v)
                     disabled=Signal::derive(move || types.with(Vec::is_empty))
                 />
+                <draft::JiraDraft
+                    store=store
+                    project=project
+                    types=types
+                    issue_type=issue_type
+                    summary=summary
+                    description=description
+                />
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
                 <Textarea value=description label=t!(InboxNewTicketDescription) />
             </div>
