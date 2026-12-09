@@ -662,3 +662,65 @@ fn a_state_from_before_the_setup_gate_counts_as_finished() {
     }
     assert!(!Workspace::default().setup_finished());
 }
+
+#[test]
+fn old_create_and_select_actions_read_as_the_provider_neutral_ones() {
+    let text = read("legacy_create_actions.json");
+    assert!(text.contains("CreateJiraTicket") && text.contains("CreateIssue"));
+    let [select, jira, issue]: [Action; 3] = serde_json::from_str::<Vec<Action>>(&text)
+        .expect("the old forms still read")
+        .try_into()
+        .expect("three actions");
+    assert_eq!(
+        select,
+        Action::SelectProject {
+            project: Some("BAU".into())
+        }
+    );
+    let Action::CreateTicket(jira) = jira else {
+        panic!("CreateJiraTicket reads as CreateTicket");
+    };
+    assert_eq!(
+        (jira.title.as_str(), jira.description.as_str()),
+        ("Login fails", "Steps")
+    );
+    assert_eq!(jira.issue_type.as_deref(), Some("Task"));
+    assert_eq!(
+        jira.iteration.as_ref().map(|s| s.id.clone()),
+        Some("31".to_string())
+    );
+    assert_eq!(jira.priority, Some(cockpit_core::Priority::High));
+    assert_eq!(jira.fields.len(), 1);
+    assert!(matches!(
+        jira.created,
+        Some(cockpit_core::CreatedTicket::Jira(ref c)) if c.key == "BAU-999"
+    ));
+    let Action::CreateTicket(issue) = issue else {
+        panic!("CreateIssue reads as CreateTicket");
+    };
+    assert_eq!(
+        (issue.title.as_str(), issue.description.as_str()),
+        ("New issue", "Text")
+    );
+    assert_eq!(issue.repo.as_deref(), Some("acme/app"));
+    assert_eq!(issue.status, Some(cockpit_core::TicketStatus::Review));
+    assert!(matches!(
+        issue.created,
+        Some(cockpit_core::CreatedTicket::GitHubIssue(ref c)) if c.number == 40
+    ));
+    // Written again, only the new names appear.
+    let again = serde_json::to_string(&[
+        Action::CreateTicket(Box::new(jira_again())),
+        Action::SelectProject { project: None },
+    ])
+    .unwrap();
+    assert!(!again.contains("CreateJiraTicket") && !again.contains("SelectJiraProject"));
+    assert!(!again.contains("\"summary\"") && !again.contains("\"sprint\""));
+}
+
+fn jira_again() -> cockpit_core::NewTicket {
+    cockpit_core::NewTicket {
+        title: "x".into(),
+        ..Default::default()
+    }
+}

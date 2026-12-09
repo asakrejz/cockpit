@@ -3,9 +3,9 @@ use super::*;
 /// The Jira projects to choose from: the list comes from Jira (with names), plus the projects
 /// of the tickets that are already there. Fetched once when the dialog is built.
 pub(super) fn project_options(store: Store) -> Signal<Vec<(String, String)>> {
-    let remote = RwSignal::new(Vec::<cockpit_core::api::JiraProject>::new());
+    let remote = RwSignal::new(Vec::<cockpit_core::api::TicketProject>::new());
     leptos::task::spawn_local(async move {
-        match server::fetch_jira_projects().await {
+        match server::fetch_ticket_projects().await {
             Ok(r) => remote.set(r.projects),
             // If the server is not reachable, the notice above already says so.
             Err(CallError::Unreachable) => {}

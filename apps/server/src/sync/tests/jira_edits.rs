@@ -25,7 +25,7 @@ async fn site() -> MockServer {
 
 async fn synced(j: &MockServer) -> AppState {
     let state = jira_state(&j.uri());
-    let (status, _) = action(&state, json!({"SelectJiraProject": {"project": "WEB"}})).await;
+    let (status, _) = action(&state, json!({"SelectProject": {"project": "WEB"}})).await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) = sync(&state).await;
     assert_eq!(status, StatusCode::OK);

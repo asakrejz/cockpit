@@ -37,15 +37,17 @@ fn every_source_offers_exactly_its_features() {
             None
         ]
     );
-    let creation = |issue_types, required_fields| {
+    let creation = |issue_types, required_fields, repository, initial_status| {
         Some(Creation {
             issue_types,
             required_fields,
+            repository,
+            initial_status,
         })
     };
     assert_eq!(
         [jira.create, project.create, pulls.create],
-        [creation(Y, Y), creation(N, N), None]
+        [creation(Y, Y, N, N), creation(N, N, Y, Y), None]
     );
 }
 

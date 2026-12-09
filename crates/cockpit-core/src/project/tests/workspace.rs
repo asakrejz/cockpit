@@ -348,7 +348,7 @@ fn the_pull_request_text_of_an_issue_closes_it() {
 // ---------- Writing: the local effect once GitHub said yes ----------
 
 use crate::project::FieldValue;
-use crate::{ActionError, CreatedIssue, FieldInput};
+use crate::{ActionError, CreatedIssue, CreatedTicket, FieldInput, NewTicket};
 
 /// The demo seed; it carries the field definitions of its project, as a sync would leave them.
 fn with_meta() -> Workspace {
@@ -559,6 +559,26 @@ fn only_the_user_may_write_to_a_project() {
     assert!(w.apply(a, Actor::User, T).is_ok());
 }
 
+/// A new issue of the project `PVT_demo` as the dialog sends it.
+fn new_issue(
+    project: &str,
+    repo: &str,
+    title: &str,
+    status: Option<TicketStatus>,
+    created: Option<CreatedIssue>,
+) -> Action {
+    Action::CreateTicket(Box::new(NewTicket {
+        provider: Some(TicketProvider::GitHubProjects),
+        project: project.into(),
+        title: title.into(),
+        description: "Text".into(),
+        status,
+        repo: Some(repo.into()),
+        created: created.map(CreatedTicket::GitHubIssue),
+        ..NewTicket::default()
+    }))
+}
+
 fn created(repo: &str, number: u32) -> CreatedIssue {
     CreatedIssue {
         repo: repo.into(),
@@ -572,13 +592,14 @@ fn created(repo: &str, number: u32) -> CreatedIssue {
 #[test]
 fn a_new_issue_needs_the_answer_of_github_and_then_joins_the_project() {
     let mut w = with_meta();
-    let create = |created: Option<CreatedIssue>| Action::CreateIssue {
-        project: "PVT_demo".into(),
-        repo: "acme/app".into(),
-        title: " Neues Ticket ".into(),
-        body: "Text".into(),
-        status: Some(TicketStatus::Review),
-        created,
+    let create = |created: Option<CreatedIssue>| {
+        new_issue(
+            "PVT_demo",
+            "acme/app",
+            " Neues Ticket ",
+            Some(TicketStatus::Review),
+            created,
+        )
     };
     // Without GitHub's answer nothing is invented.
     assert_eq!(apply(&mut w, create(None)), Err(ActionError::NeedsBackend));
@@ -609,24 +630,16 @@ fn a_new_issue_needs_the_answer_of_github_and_then_joins_the_project() {
         ("  ", "acme/app", "PVT_demo"),
         ("x", "not a repo", "PVT_demo"),
     ] {
-        let a = Action::CreateIssue {
-            project: project.into(),
-            repo: repo.into(),
-            title: title.into(),
-            body: String::new(),
-            status: None,
-            created: Some(created("acme/app", 41)),
-        };
+        let a = new_issue(project, repo, title, None, Some(created("acme/app", 41)));
         assert_eq!(apply(&mut w, a), Err(ActionError::InvalidInput));
     }
-    let unknown = Action::CreateIssue {
-        project: "PVT_other".into(),
-        repo: "acme/app".into(),
-        title: "x".into(),
-        body: String::new(),
-        status: None,
-        created: Some(created("acme/app", 42)),
-    };
+    let unknown = new_issue(
+        "PVT_other",
+        "acme/app",
+        "x",
+        None,
+        Some(created("acme/app", 42)),
+    );
     assert!(matches!(
         apply(&mut w, unknown),
         Err(ActionError::UnknownField(_))
@@ -678,14 +691,7 @@ fn a_converted_draft_becomes_the_issue_with_the_same_place_in_the_project() {
 
 #[test]
 fn the_new_actions_survive_the_wire_and_old_clients_need_no_new_fields() {
-    let a = Action::CreateIssue {
-        project: "PVT_1".into(),
-        repo: "acme/app".into(),
-        title: "T".into(),
-        body: String::new(),
-        status: None,
-        created: None,
-    };
+    let a = new_issue("PVT_1", "acme/app", "T", None, None);
     let json = serde_json::to_string(&a).unwrap();
     assert_eq!(serde_json::from_str::<Action>(&json).unwrap(), a);
     // `body`, `status` and `created` may be left out by a client.

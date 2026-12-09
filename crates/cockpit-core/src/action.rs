@@ -90,8 +90,9 @@ pub enum Action {
     SetStatusFollowsPr {
         enabled: bool,
     },
-    /// Choose the Jira project (key like `BAU`), `None` = all projects.
-    SelectJiraProject {
+    /// Choose the project (Jira: key like `BAU`), `None` = all projects.
+    #[serde(alias = "SelectJiraProject")]
+    SelectProject {
         project: Option<String>,
     },
     /// Choose „Mein Team“ (see [`crate::team_filter`]): the lists then show only tickets of these
@@ -141,46 +142,16 @@ pub enum Action {
         #[serde(default)]
         value: Option<crate::FieldInput>,
     },
-    /// Creates an issue in `repo` and adds it to the project `project` (its node ID), with a status
-    /// if given. `created` is filled in by the backend after GitHub has answered; a value sent by
-    /// the browser is dropped.
-    CreateIssue {
-        project: String,
-        repo: String,
-        title: String,
-        #[serde(default)]
-        body: String,
-        #[serde(default)]
-        status: Option<TicketStatus>,
-        #[serde(default)]
-        created: Option<crate::CreatedIssue>,
-    },
-    /// Creates a ticket in the Jira project `project` (its key) with the issue type `issue_type`
-    /// (its name, as Jira lists it). `created` is filled in by the backend after Jira has answered;
-    /// a value sent by the browser is dropped. `sprint`, `assignee` and `priority` are optional
-    /// choices for the new ticket (`None` leaves the field to Jira): applying this action checks
-    /// them but does not book them; the backend applies [`Action::MoveToSprint`],
-    /// [`Action::AssignTicket`] and [`Action::SetPriority`] once the ticket exists.
-    CreateJiraTicket {
-        project: String,
-        issue_type: String,
-        summary: String,
-        #[serde(default)]
-        description: String,
-        #[serde(default)]
-        created: Option<crate::CreatedJiraTicket>,
-        #[serde(default)]
-        sprint: Option<Sprint>,
-        #[serde(default)]
-        assignee: Option<Person>,
-        #[serde(default)]
-        priority: Option<Priority>,
-        /// Further fields the project requires for this issue type.
-        #[serde(default)]
-        fields: Vec<crate::JiraFieldValue>,
-    },
+    /// Creates a ticket at the active provider (see [`NewTicket`] for what it carries). The
+    /// provider's answer, never a value of the browser, is what gets booked as `created`.
+    /// `iteration`, `assignee` and `priority` are optional choices for the new ticket: applying
+    /// this action checks them but does not book them; the backend applies
+    /// [`Action::MoveToSprint`], [`Action::AssignTicket`] and [`Action::SetPriority`] once the
+    /// ticket exists.
+    #[serde(alias = "CreateJiraTicket", alias = "CreateIssue")]
+    CreateTicket(Box<crate::NewTicket>),
     /// Turns a draft issue of the project into an issue of `repo`. `created` is filled in by the
-    /// backend, as for [`Action::CreateIssue`].
+    /// backend, as for [`Action::CreateTicket`].
     ConvertDraft {
         item: String,
         repo: String,
@@ -411,8 +382,7 @@ impl Action {
             | Action::SetLabel { .. }
             | Action::SetIssueClosed { .. }
             | Action::SetProjectField { .. }
-            | Action::CreateIssue { .. }
-            | Action::CreateJiraTicket { .. }
+            | Action::CreateTicket(_)
             | Action::ConvertDraft { .. }
             | Action::SendReview { .. }
             | Action::RestartCheck { .. }
@@ -436,7 +406,7 @@ impl Action {
             | Action::AutoLinkPrs
             | Action::SyncTicketStatus
             | Action::SetStatusFollowsPr { .. }
-            | Action::SelectJiraProject { .. }
+            | Action::SelectProject { .. }
             | Action::SetTeamChoice { .. }
             | Action::SetPeopleSource { .. }
             | Action::LinkPeople { .. }
@@ -469,11 +439,11 @@ impl Action {
 }
 
 mod agent;
+mod create_ticket;
 mod dispatch;
 mod draft;
 mod error;
 mod inbox;
-mod jira_create;
 pub(crate) mod labels;
 mod note;
 mod projects;

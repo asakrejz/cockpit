@@ -108,7 +108,7 @@ pub(super) fn filter_chips(store: Store) -> impl IntoView {
                     let id = active.id;
                     let remove = move |_| {
                         if id == JIRA_PROJECT_FILTER {
-                            report(store, store.dispatch(Action::SelectJiraProject { project: None }));
+                            report(store, store.dispatch(Action::SelectProject { project: None }));
                         } else {
                             let mut filter = store.ws.with_untracked(|w| w.inbox_filter.clone());
                             filter.reset(id);
@@ -165,7 +165,7 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
         let chosen = jira.get_untracked();
         let project = (!chosen.is_empty()).then_some(chosen);
         if project != store.ws.with_untracked(|w| w.jira_project.clone()) {
-            report(store, store.dispatch(Action::SelectJiraProject { project }));
+            report(store, store.dispatch(Action::SelectProject { project }));
         }
         open.set(false);
     };

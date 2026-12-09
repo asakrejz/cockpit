@@ -1,7 +1,7 @@
 //! After the connection test: the Jira project to work in.
 
 use cockpit_core::Action;
-use cockpit_core::api::JiraProject;
+use cockpit_core::api::TicketProject;
 use feature_ui::*;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -10,14 +10,14 @@ use crate::pages::setup::fields::{Context, Feedback, Message, Section};
 use crate::server::{self, CallError};
 
 /// After the test: the Jira projects to choose from ("All projects" is possible). Chosen as in
-/// the inbox with `Action::SelectJiraProject`; the list is only read.
+/// the inbox with `Action::SelectProject`; the list is only read.
 #[component]
 pub(super) fn JiraProjectChoice(ctx: Context) -> impl IntoView {
-    let projects = RwSignal::new(Vec::<JiraProject>::new());
+    let projects = RwSignal::new(Vec::<TicketProject>::new());
     let back: Feedback = RwSignal::new(None);
     let loaded = RwSignal::new(false);
     spawn_local(async move {
-        match server::fetch_jira_projects().await {
+        match server::fetch_ticket_projects().await {
             Ok(r) => projects.set(r.projects),
             Err(CallError::Unreachable) => {
                 back.set(Some((false, CallError::Unreachable.message())))
@@ -54,7 +54,7 @@ pub(super) fn JiraProjectChoice(ctx: Context) -> impl IntoView {
     });
     let switch = move |key: String| {
         let project = (!key.is_empty()).then_some(key);
-        if let Err(e) = ctx.store.dispatch(Action::SelectJiraProject { project }) {
+        if let Err(e) = ctx.store.dispatch(Action::SelectProject { project }) {
             back.set(Some((false, e.msg().render(feature_ui::lang_untracked()))));
         } else {
             back.set(Some((true, t!(SetupJiraChoiceSaved))));

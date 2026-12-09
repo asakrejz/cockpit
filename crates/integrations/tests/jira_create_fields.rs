@@ -1,8 +1,8 @@
 //! Jira: the required fields of a new ticket (read only) and how their values go into the body,
 //! against a mock server.
 
-use cockpit_core::api::{JiraFieldKind, JiraFieldOption};
-use cockpit_core::{JiraFieldInput, JiraFieldValue};
+use cockpit_core::api::{RequiredFieldKind, RequiredFieldOption};
+use cockpit_core::{RequiredFieldInput, RequiredFieldValue};
 use cockpit_integrations::jira::{JiraClient, create_ticket_body};
 use cockpit_integrations::{Error, Secret};
 use serde_json::{Value, json};
@@ -61,7 +61,7 @@ async fn only_required_fields_without_default_and_not_the_own_ones_come_back() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].id, "customfield_10011");
     assert_eq!(found[0].name, "Epic Name");
-    assert_eq!(found[0].kind, JiraFieldKind::Text);
+    assert_eq!(found[0].kind, RequiredFieldKind::Text);
 }
 
 #[tokio::test]
@@ -126,21 +126,21 @@ async fn the_kinds_follow_the_schema() {
     page(&s, 0, json!({"total": 9, "fields": fields})).await;
 
     let found = jira(&s).create_fields("ACME", "10000").await.unwrap();
-    let option = |id: &str, name: &str| JiraFieldOption {
+    let option = |id: &str, name: &str| RequiredFieldOption {
         id: id.into(),
         name: name.into(),
     };
-    let unsupported = |name: &str| JiraFieldKind::Unsupported(name.into());
-    let kinds: Vec<JiraFieldKind> = found.into_iter().map(|f| f.kind).collect();
+    let unsupported = |name: &str| RequiredFieldKind::Unsupported(name.into());
+    let kinds: Vec<RequiredFieldKind> = found.into_iter().map(|f| f.kind).collect();
     assert_eq!(
         kinds,
         [
-            JiraFieldKind::Text,
-            JiraFieldKind::Paragraph,
-            JiraFieldKind::Number,
-            JiraFieldKind::Choice(vec![option("1", "Web"), option("2", "App")]),
-            JiraFieldKind::Choice(vec![option("3", "Medium")]),
-            JiraFieldKind::Paragraph,
+            RequiredFieldKind::Text,
+            RequiredFieldKind::Paragraph,
+            RequiredFieldKind::Number,
+            RequiredFieldKind::Choice(vec![option("1", "Web"), option("2", "App")]),
+            RequiredFieldKind::Choice(vec![option("3", "Medium")]),
+            RequiredFieldKind::Paragraph,
             unsupported("userpicker"),
             unsupported("array"),
             unsupported("select"),
@@ -166,9 +166,9 @@ async fn bad_keys_issue_types_and_field_ids_are_never_sent() {
             "{project} {issue_type}"
         );
     }
-    let takeover = [JiraFieldValue {
+    let takeover = [RequiredFieldValue {
         id: "project".into(),
-        value: JiraFieldInput::Text("OTHER".into()),
+        value: RequiredFieldInput::Text("OTHER".into()),
     }];
     assert!(matches!(
         client
@@ -181,7 +181,7 @@ async fn bad_keys_issue_types_and_field_ids_are_never_sent() {
 
 #[test]
 fn values_go_into_the_body_by_their_kind() {
-    let value = |id: &str, value| JiraFieldValue {
+    let value = |id: &str, value| RequiredFieldValue {
         id: id.into(),
         value,
     };
@@ -191,11 +191,14 @@ fn values_go_into_the_body_by_their_kind() {
         "Title",
         "",
         &[
-            value("customfield_1", JiraFieldInput::Text(" Login ".into())),
-            value("customfield_2", JiraFieldInput::Paragraph("Steps".into())),
-            value("customfield_3", JiraFieldInput::Number(" 3 ".into())),
-            value("customfield_4", JiraFieldInput::Number("2.5".into())),
-            value("customfield_5", JiraFieldInput::Option("10200".into())),
+            value("customfield_1", RequiredFieldInput::Text(" Login ".into())),
+            value(
+                "customfield_2",
+                RequiredFieldInput::Paragraph("Steps".into()),
+            ),
+            value("customfield_3", RequiredFieldInput::Number(" 3 ".into())),
+            value("customfield_4", RequiredFieldInput::Number("2.5".into())),
+            value("customfield_5", RequiredFieldInput::Option("10200".into())),
         ],
     );
     let fields = &body["fields"];

@@ -4,7 +4,7 @@
 //! decides (the same rule as for Jira: nothing goes out without a click).
 
 use cockpit_core::{
-    FieldDef, FieldInput, FieldKind, FieldValue, TicketStatus,
+    FieldDef, FieldInput, FieldKind, FieldValue, NewTicket, TicketProvider, TicketStatus,
     project::{DEFAULT_COLUMNS, option_for},
 };
 
@@ -355,14 +355,15 @@ pub(super) fn NewIssue(store: Store) -> impl IntoView {
         if t.trim().is_empty() || r.trim().is_empty() || project.get_untracked().is_empty() {
             return;
         }
-        let _ = store.dispatch(Action::CreateIssue {
+        let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
+            provider: Some(TicketProvider::GitHubProjects),
             project: project.get_untracked(),
-            repo: r.trim().to_string(),
+            repo: Some(r.trim().to_string()),
             title: t,
-            body: body.get_untracked(),
+            description: body.get_untracked(),
             status: TicketStatus::from_id(&status.get_untracked()),
-            created: None,
-        });
+            ..NewTicket::default()
+        })));
         title.set(String::new());
         body.set(String::new());
         open.set(false);

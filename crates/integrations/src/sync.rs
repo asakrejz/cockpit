@@ -70,10 +70,7 @@ impl Services {
     /// ticket call goes through the module of its provider, every other one through GitHub.
     pub async fn execute(&self, a: &Outbound) -> Result<(), Error> {
         match a {
-            Outbound::Ticket(call) => {
-                let github = self.github.as_ref().map(|g| &g.client);
-                crate::tickets::execute(self.tickets.as_ref(), github, call).await
-            }
+            Outbound::Ticket(call) => crate::tickets::execute(self.tickets.as_ref(), call).await,
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }

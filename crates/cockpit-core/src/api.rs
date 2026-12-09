@@ -14,8 +14,8 @@ pub use cleanup::*;
 mod jira;
 pub use jira::*;
 
-mod jira_create_fields;
-pub use jira_create_fields::*;
+mod ticket_create;
+pub use ticket_create::*;
 
 mod status;
 pub use status::*;

@@ -1,5 +1,5 @@
 //! The sprint of a Jira ticket: a choice of the open sprints of the project's boards and the
-//! backlog. Names and order come from Jira (`GET /api/jira/sprints`, read only); choosing one
+//! backlog. Names and order come from Jira (`GET /api/tickets/iterations`, read only); choosing one
 //! dispatches `Action::MoveToSprint`, which goes to Jira before it is booked.
 
 use super::*;
@@ -29,11 +29,11 @@ pub(super) fn SprintField(store: Store, item: String, project: String) -> impl I
     let complete = RwSignal::new(true);
     spawn_local(async move {
         // Without Jira or on an error the current sprint and the backlog are all there is.
-        if let Ok(answer) = server::fetch_jira_sprints(&project).await
+        if let Ok(answer) = server::fetch_ticket_iterations(&project).await
             && answer.active
         {
             complete.set(answer.complete);
-            listed.set(answer.sprints);
+            listed.set(answer.iterations);
         }
     });
 

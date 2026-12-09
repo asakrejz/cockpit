@@ -118,7 +118,7 @@ fn a_jira_project_narrows_the_inbox() {
 
     let applied = ok(
         &mut w,
-        Action::SelectJiraProject {
+        Action::SelectProject {
             project: Some(" web ".into()),
         },
         1,
@@ -132,14 +132,14 @@ fn a_jira_project_narrows_the_inbox() {
     assert!(hits.iter().any(|i| !i.is_ticket()));
     fails(
         &mut w,
-        Action::SelectJiraProject {
+        Action::SelectProject {
             project: Some("WEB".into()),
         },
         ActionError::Unchanged,
     );
     fails(
         &mut w,
-        Action::SelectJiraProject {
+        Action::SelectProject {
             project: Some("A) OR (B".into()),
         },
         ActionError::InvalidInput,
@@ -148,7 +148,7 @@ fn a_jira_project_narrows_the_inbox() {
     assert_eq!(w.jira_project.as_deref(), Some("WEB"));
     assert_eq!(w.projects(), ["BAU", "DOC", "WEB"]);
 
-    let applied = ok(&mut w, Action::SelectJiraProject { project: None }, 1);
+    let applied = ok(&mut w, Action::SelectProject { project: None }, 1);
     assert_eq!(first_text(&w, &applied), "Jira-Projekt: alle");
     assert_eq!(w.search(Filter::All, SourceFilter::All, "", 0).len(), all);
 }

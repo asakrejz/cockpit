@@ -1,11 +1,12 @@
 //! The GitHub Projects module: its connection, its outward calls and which action becomes which
 //! of them.
 
+use cockpit_core::api::{IssueType, RequiredField, TicketProject};
 use cockpit_core::project::option_for;
-use cockpit_core::{Action, FieldInput, Loaded, Person, Workspace};
+use cockpit_core::{Action, CreatedTicket, FieldInput, Loaded, NewTicket, Person, Workspace};
 use cockpit_i18n::{Msg, msg};
 
-use super::{PlanInput, TicketProvider};
+use super::{AssignScope, Iterations, PlanInput, TicketProvider};
 use crate::Error;
 use crate::github::GitHubClient;
 use crate::github::projects::{Assignee, IssueWrite, priority_of};
@@ -185,6 +186,76 @@ impl TicketProvider for ProjectsService {
 
     async fn execute(&self, call: &ProjectsCall) -> Result<(), Error> {
         self.client.project_execute(call).await
+    }
+
+    /// The projects the sync has read.
+    async fn projects(&self, known: &Workspace) -> Result<Vec<TicketProject>, Error> {
+        Ok(known
+            .sync
+            .projects
+            .iter()
+            .map(|p| TicketProject {
+                key: p.id.clone(),
+                name: p.title.clone(),
+            })
+            .collect())
+    }
+
+    async fn issue_types(&self, _project: &str) -> Result<Vec<IssueType>, Error> {
+        Ok(Vec::new())
+    }
+
+    async fn required_fields(
+        &self,
+        _project: &str,
+        _issue_type: &str,
+    ) -> Result<Vec<RequiredField>, Error> {
+        Ok(Vec::new())
+    }
+
+    /// An iteration is a field of the project, set like the others on the ticket itself.
+    async fn iterations(&self, _project: &str, _known: &Workspace) -> Result<Iterations, Error> {
+        Ok(Iterations {
+            sprints: Vec::new(),
+            complete: true,
+        })
+    }
+
+    async fn assignable(&self, scope: &AssignScope<'_>, query: &str) -> Result<Vec<Person>, Error> {
+        let me = self.client.me().await.unwrap_or_default();
+        let logins = self.client.assignees(scope.repo, query).await?;
+        Ok(logins
+            .into_iter()
+            .map(|l| {
+                if !me.is_empty() && l.eq_ignore_ascii_case(&me) {
+                    Person::me()
+                } else {
+                    Person::new(&l, &crate::text::initials(&l))
+                }
+            })
+            .collect())
+    }
+
+    /// The issue in the repository, added to the project, in the column the status stands for.
+    async fn create(&self, new: &NewTicket, known: &Workspace) -> Result<CreatedTicket, Error> {
+        let Some(repo) = new.repo.as_deref() else {
+            return Err(Error::Config("an issue needs a repository".into()));
+        };
+        let column = new.status.and_then(|s| {
+            let def = known.sync.project(&new.project)?.status_def()?;
+            let option = option_for(&def.options, s)?;
+            Some((def.id.clone(), option.id.clone()))
+        });
+        self.client
+            .create_issue_in_project(
+                &new.project,
+                repo,
+                &new.title,
+                &new.description,
+                column.as_ref().map(|(f, o)| (f.as_str(), o.as_str())),
+            )
+            .await
+            .map(CreatedTicket::GitHubIssue)
     }
 }
 

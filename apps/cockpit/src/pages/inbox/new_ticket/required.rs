@@ -1,11 +1,11 @@
 //! The fields a project requires for a new ticket beyond the ones the dialog always has: they
 //! load (read only) for the chosen project and issue type, and their values go with
-//! `Action::CreateJiraTicket`.
+//! `Action::CreateTicket`.
 
 use std::collections::BTreeMap;
 
-use cockpit_core::api::{JiraCreateField, JiraFieldKind, JiraIssueType};
-use cockpit_core::{JiraFieldInput, JiraFieldValue};
+use cockpit_core::api::{IssueType, RequiredField, RequiredFieldKind};
+use cockpit_core::{RequiredFieldInput, RequiredFieldValue};
 use leptos::task::spawn_local;
 
 use super::*;
@@ -14,7 +14,7 @@ use super::*;
 type Key = (String, String);
 
 /// What the server said for one [`Key`]: the fields, or why they could not be read.
-type Answer = (Key, Result<Vec<JiraCreateField>, String>);
+type Answer = (Key, Result<Vec<RequiredField>, String>);
 
 /// The state of the required fields of the dialog.
 #[derive(Clone, Copy)]
@@ -22,19 +22,19 @@ pub(super) struct Required {
     project: RwSignal<String>,
     issue_type: RwSignal<String>,
     /// The issue types of one project, which turn the chosen name into its ID.
-    types: RwSignal<(String, Vec<JiraIssueType>)>,
+    types: RwSignal<(String, Vec<IssueType>)>,
     answer: RwSignal<Option<Answer>>,
     /// What the user typed or chose, by field ID.
     values: RwSignal<BTreeMap<String, String>>,
 }
 
-fn input(kind: &JiraFieldKind, value: String) -> Option<JiraFieldInput> {
+fn input(kind: &RequiredFieldKind, value: String) -> Option<RequiredFieldInput> {
     match kind {
-        JiraFieldKind::Text => Some(JiraFieldInput::Text(value)),
-        JiraFieldKind::Paragraph => Some(JiraFieldInput::Paragraph(value)),
-        JiraFieldKind::Number => Some(JiraFieldInput::Number(value)),
-        JiraFieldKind::Choice(_) => Some(JiraFieldInput::Option(value)),
-        JiraFieldKind::Unsupported(_) => None,
+        RequiredFieldKind::Text => Some(RequiredFieldInput::Text(value)),
+        RequiredFieldKind::Paragraph => Some(RequiredFieldInput::Paragraph(value)),
+        RequiredFieldKind::Number => Some(RequiredFieldInput::Number(value)),
+        RequiredFieldKind::Choice(_) => Some(RequiredFieldInput::Option(value)),
+        RequiredFieldKind::Unsupported(_) => None,
     }
 }
 
@@ -67,7 +67,7 @@ impl Required {
             this.answer.set(None);
             this.values.set(BTreeMap::new());
             spawn_local(async move {
-                let result = server::fetch_jira_create_fields(&key.0, &key.1)
+                let result = server::fetch_ticket_create_fields(&key.0, &key.1)
                     .await
                     .map(|r| r.fields)
                     .map_err(|e| e.message());
@@ -80,7 +80,7 @@ impl Required {
     }
 
     /// Remembers the issue types the dialog offers for `project`.
-    pub(super) fn offer(&self, project: &str, types: &[JiraIssueType]) {
+    pub(super) fn offer(&self, project: &str, types: &[IssueType]) {
         self.types.set((project.to_string(), types.to_vec()));
     }
 
@@ -127,14 +127,14 @@ impl Required {
     }
 
     /// The filled in fields of the shown choice.
-    pub(super) fn fields(&self) -> Vec<JiraFieldValue> {
+    pub(super) fn fields(&self) -> Vec<RequiredFieldValue> {
         let key = self.key_untracked();
         self.answer.with_untracked(|a| match a {
             Some((k, Ok(fields))) if Some(k) == key.as_ref() => fields
                 .iter()
                 .filter_map(|f| {
                     let value = self.values.with_untracked(|v| v.get(&f.id).cloned());
-                    Some(JiraFieldValue {
+                    Some(RequiredFieldValue {
                         id: f.id.clone(),
                         value: input(&f.kind, value.unwrap_or_default())?,
                     })
@@ -145,7 +145,7 @@ impl Required {
     }
 }
 
-fn key_of(types: &(String, Vec<JiraIssueType>), project: String, name: &str) -> Option<Key> {
+fn key_of(types: &(String, Vec<IssueType>), project: String, name: &str) -> Option<Key> {
     if types.0 != project {
         return None;
     }
@@ -170,24 +170,24 @@ fn typed(required: Required, id: String) -> RwSignal<String> {
     value
 }
 
-fn field_view(required: Required, field: JiraCreateField) -> AnyView {
-    let JiraCreateField { id, name, kind } = field;
+fn field_view(required: Required, field: RequiredField) -> AnyView {
+    let RequiredField { id, name, kind } = field;
     match kind {
-        JiraFieldKind::Text => {
+        RequiredFieldKind::Text => {
             view! { <TextField label=name value=typed(required, id) /> }.into_any()
         }
-        JiraFieldKind::Paragraph => view! {
+        RequiredFieldKind::Paragraph => view! {
             <div class="ui-vstack ui-gap-4">
                 <span class="ui-field__label" aria-hidden="true">{name.clone()}</span>
                 <Textarea label=name value=typed(required, id) />
             </div>
         }
         .into_any(),
-        JiraFieldKind::Number => {
+        RequiredFieldKind::Number => {
             let value = typed(required, id);
             let wrong = Signal::derive(move || {
                 value.with(|v| {
-                    !v.trim().is_empty() && !JiraFieldInput::Number(v.clone()).is_filled()
+                    !v.trim().is_empty() && !RequiredFieldInput::Number(v.clone()).is_filled()
                 })
             });
             view! {
@@ -195,7 +195,7 @@ fn field_view(required: Required, field: JiraCreateField) -> AnyView {
             }
             .into_any()
         }
-        JiraFieldKind::Choice(options) => {
+        RequiredFieldKind::Choice(options) => {
             let mut list = vec![(String::new(), t!(InboxNewTicketFieldsChoose))];
             list.extend(options.into_iter().map(|o| (o.id, o.name)));
             let chosen = id.clone();
@@ -216,7 +216,7 @@ fn field_view(required: Required, field: JiraCreateField) -> AnyView {
             .into_any()
         }
         // Named together above the fields.
-        JiraFieldKind::Unsupported(_) => ().into_any(),
+        RequiredFieldKind::Unsupported(_) => ().into_any(),
     }
 }
 
@@ -248,7 +248,7 @@ pub(super) fn RequiredFields(required: Required) -> impl IntoView {
         Some(Some((_, Ok(fields)))) => {
             let unsupported: Vec<String> = fields
                 .iter()
-                .filter(|f| matches!(f.kind, JiraFieldKind::Unsupported(_)))
+                .filter(|f| matches!(f.kind, RequiredFieldKind::Unsupported(_)))
                 .map(|f| f.name.clone())
                 .collect();
             if unsupported.is_empty() {

@@ -1,18 +1,18 @@
 //! The required fields of a new Jira ticket: what the dialog gets
-//! (`GET /api/jira/create-fields`) and how the filled in values reach Jira.
+//! (`GET /api/tickets/create-fields`) and how the filled in values reach Jira.
 
 use super::*;
-use cockpit_core::api::{JiraCreateFieldsResponse, JiraFieldKind};
+use cockpit_core::api::{RequiredFieldKind, RequiredFieldsResponse};
 
 async fn create_fields(state: &AppState, query: &str) -> (StatusCode, String) {
-    let req = request("GET", &format!("/api/jira/create-fields?{query}"))
+    let req = request("GET", &format!("/api/tickets/create-fields?{query}"))
         .body(Body::empty())
         .unwrap();
     send_request(state, req).await
 }
 
 fn create(value: &str) -> serde_json::Value {
-    json!({"CreateJiraTicket": {
+    json!({"CreateTicket": {
         "project": "WEB",
         "issue_type": "Epic",
         "summary": "Login",
@@ -37,11 +37,11 @@ async fn the_dialog_gets_the_required_fields() {
     let state = jira_state(&j.uri());
     let (status, body) = create_fields(&state, "project=WEB&issue_type=10000").await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let answer: JiraCreateFieldsResponse = serde_json::from_str(&body).unwrap();
+    let answer: RequiredFieldsResponse = serde_json::from_str(&body).unwrap();
     assert!(answer.active);
     assert_eq!(answer.fields.len(), 1);
     assert_eq!(answer.fields[0].name, "Epic Name");
-    assert_eq!(answer.fields[0].kind, JiraFieldKind::Text);
+    assert_eq!(answer.fields[0].kind, RequiredFieldKind::Text);
 }
 
 #[tokio::test]
@@ -50,8 +50,8 @@ async fn the_required_fields_need_jira_a_project_key_and_a_numeric_issue_type() 
     let (status, body) = create_fields(&state, "project=WEB&issue_type=10000").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        serde_json::from_str::<JiraCreateFieldsResponse>(&body).unwrap(),
-        JiraCreateFieldsResponse::default()
+        serde_json::from_str::<RequiredFieldsResponse>(&body).unwrap(),
+        RequiredFieldsResponse::default()
     );
     let j = MockServer::start().await;
     let state = jira_state(&j.uri());

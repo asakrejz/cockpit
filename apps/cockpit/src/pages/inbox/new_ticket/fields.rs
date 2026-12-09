@@ -75,12 +75,12 @@ pub(super) fn ChoiceFields(
         }
         spawn_local(async move {
             // Without Jira or on an error the backlog is all there is.
-            if let Ok(answer) = server::fetch_jira_sprints(&p).await
+            if let Ok(answer) = server::fetch_ticket_iterations(&p).await
                 && answer.active
                 && project.try_get_untracked().is_some_and(|now| now == p)
             {
                 complete.try_set(answer.complete);
-                listed.try_set(answer.sprints);
+                listed.try_set(answer.iterations);
             }
         });
     });

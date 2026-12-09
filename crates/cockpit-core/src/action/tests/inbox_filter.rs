@@ -115,7 +115,7 @@ fn active_filters_name_what_is_not_at_its_start_value() {
     assert!(w.active_filters().is_empty());
     ok(
         &mut w,
-        Action::SelectJiraProject {
+        Action::SelectProject {
             project: Some("BAU".into()),
         },
         1,

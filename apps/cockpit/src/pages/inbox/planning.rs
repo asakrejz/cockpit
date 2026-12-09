@@ -1,6 +1,6 @@
 //! The planning view of the inbox: the open Jira tickets of one project grouped by sprint like
 //! Jira's backlog, with a choice of several tickets and one move for all of them. The sprints
-//! come from `GET /api/jira/sprints` (read only); a move dispatches one `Action::MoveToSprint`
+//! come from `GET /api/tickets/iterations` (read only); a move dispatches one `Action::MoveToSprint`
 //! per ticket.
 
 use super::new_ticket::preset::{NewTicketPreset, NewTicketRequest};
@@ -49,12 +49,12 @@ pub(super) fn use_plan(store: Store, inbox_filter: Memo<InboxFilter>) -> Plan {
         plan.chosen.set(Vec::new());
         let Some(p) = project.get() else { return };
         spawn_local(async move {
-            if let Ok(answer) = server::fetch_jira_sprints(&p).await
+            if let Ok(answer) = server::fetch_ticket_iterations(&p).await
                 && answer.active
                 && project.get_untracked().as_deref() == Some(p.as_str())
             {
                 plan.complete.set(answer.complete);
-                plan.listed.set(answer.sprints);
+                plan.listed.set(answer.iterations);
             }
         });
     });

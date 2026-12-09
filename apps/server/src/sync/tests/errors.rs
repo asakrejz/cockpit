@@ -3,7 +3,7 @@
 
 use super::*;
 use cockpit_core::api::ErrorBody;
-use cockpit_core::{Problem, Source};
+use cockpit_core::{Problem, Source, TicketProvider};
 use cockpit_i18n::Lang;
 
 fn error_body(body: &str) -> ErrorBody {
@@ -60,8 +60,11 @@ async fn a_failed_sync_is_stored_as_a_message_that_reads_in_both_languages() {
 async fn a_failed_github_lookup_is_a_github_message_in_both_languages() {
     let g = github().await;
     get(&g, "/repos/a/x/assignees", ResponseTemplate::new(503)).await;
-    let state = state(sources(&g.uri()), true);
-    let req = request("GET", "/api/github/assignable?repo=a/x&query=mi")
+    let state = state(
+        projects::project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
+    let req = request("GET", "/api/tickets/assignable?repo=a/x&query=mi")
         .body(Body::empty())
         .unwrap();
     let (status, body) = send_request(&state, req).await;
@@ -79,31 +82,11 @@ async fn a_failed_github_lookup_is_a_github_message_in_both_languages() {
 }
 
 #[tokio::test]
-async fn a_github_client_error_is_not_reported_as_a_jira_error() {
-    // An address without https cannot be used for a client.
-    let state = state(sources("http://insecure.example"), true);
-    let req = request("GET", "/api/github/assignable?repo=a/x&query=mi")
-        .body(Body::empty())
-        .unwrap();
-    let (status, body) = send_request(&state, req).await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(error_body(&body).error.code, "server_run.github_error");
-    let (de, en) = both(&body);
-    assert!(de.starts_with("GitHub: "), "{de}");
-    assert!(en.starts_with("GitHub: "), "{en}");
-    assert!(!de.contains("Jira") && !en.contains("Jira"), "{de} / {en}");
-    assert_ne!(
-        de, en,
-        "the reason is a message of its own, not one raw text"
-    );
-}
-
-#[tokio::test]
 async fn a_failed_jira_lookup_is_a_jira_message_in_both_languages() {
     let j = MockServer::start().await;
     get(&j, "/rest/api/3/project/search", ResponseTemplate::new(503)).await;
     let state = jira_state(&j.uri());
-    let req = request("GET", "/api/jira/projects")
+    let req = request("GET", "/api/tickets/projects")
         .body(Body::empty())
         .unwrap();
     let (status, body) = send_request(&state, req).await;

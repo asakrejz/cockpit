@@ -201,4 +201,5 @@ core_action.err_run_still_active = The run for {label} is still working or waiti
 # Sprint of a Jira ticket
 core_action.log_sprint_moved = Moved {key} to "{sprint}"
 core_action.log_sprint_backlog = Moved {key} to the backlog
+core_action.err_not_offered = This ticket service does not offer this
 core_action.err_not_a_jira_ticket = This only works for Jira tickets
