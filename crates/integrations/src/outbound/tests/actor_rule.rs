@@ -11,7 +11,7 @@ use cockpit_core::{
 };
 
 /// How many variants `Action` has. See [`slot`].
-const VARIANTS: usize = 64;
+const VARIANTS: usize = 63;
 
 /// Gives every variant its own number. The `match` has no wildcard arm on purpose: a new variant
 /// does not compile until it is added here, and then [`every_action`] has to contain it (the test
@@ -42,7 +42,7 @@ fn slot(action: &Action) -> usize {
         Action::SetLabel { .. } => 21,
         Action::SetIssueClosed { .. } => 22,
         Action::SetProjectField { .. } => 23,
-        Action::CreateIssue { .. } => 24,
+        Action::CreateTicket(_) => 24,
         Action::ConvertDraft { .. } => 25,
         Action::Decide { .. } => 26,
         Action::EditSuggestion { .. } => 27,
@@ -79,9 +79,8 @@ fn slot(action: &Action) -> usize {
         Action::FinishSetup => 58,
         Action::SyncRemote { .. } => 59,
         Action::MoveToSprint { .. } => 60,
-        Action::CreateJiraTicket { .. } => 61,
-        Action::StartTicketDraft { .. } => 62,
-        Action::DiscardTicketDraft { .. } => 63,
+        Action::StartTicketDraft { .. } => 61,
+        Action::DiscardTicketDraft { .. } => 62,
     }
 }
 
@@ -316,30 +315,25 @@ pub(super) fn every_action() -> Vec<Action> {
             field_id: "F_prio".into(),
             value: Some(FieldInput::Select("o_high".into())),
         },
-        Action::CreateIssue {
+        Action::CreateTicket(cockpit_core::NewTicket {
+            provider: Some(cockpit_core::TicketProvider::GitHubProjects),
             project: "PVT_1".into(),
-            repo: "a/x".into(),
+            repo: Some("a/x".into()),
             title: "Title".into(),
-            body: String::new(),
-            status: None,
-            created: None,
-        },
+            ..Default::default()
+        }),
         Action::ConvertDraft {
             item: draft(),
             repo: "a/x".into(),
             created: None,
         },
-        Action::CreateJiraTicket {
+        Action::CreateTicket(cockpit_core::NewTicket {
+            provider: Some(cockpit_core::TicketProvider::Jira),
             project: "BAU".into(),
-            issue_type: "Task".into(),
-            summary: "Title".into(),
-            description: String::new(),
-            created: None,
-            sprint: None,
-            assignee: None,
-            priority: None,
-            fields: Vec::new(),
-        },
+            issue_type: Some("Task".into()),
+            title: "Title".into(),
+            ..Default::default()
+        }),
         // Review
         Action::Decide {
             review: pr(),

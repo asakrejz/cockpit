@@ -1,9 +1,12 @@
 //! The Jira module: its connection, its outward calls and which action becomes which of them.
 
-use cockpit_core::{Action, Loaded, TicketStatus, Workspace};
+use cockpit_core::api::{IssueType, RequiredField, TicketProject};
+use cockpit_core::{
+    Action, CreatedTicket, Loaded, NewTicket, Person, TicketStatus, Workspace, sprints,
+};
 use cockpit_i18n::msg;
 
-use super::{PlanInput, TicketProvider};
+use super::{AssignScope, Iterations, PlanInput, TicketProvider};
 use crate::Error;
 use crate::jira::{FieldPrefs, JiraClient};
 use crate::outbound::{JiraAssignee, JiraEdit, PlanError};
@@ -124,5 +127,70 @@ impl TicketProvider for JiraService {
 
     async fn execute(&self, call: &JiraCall) -> Result<(), Error> {
         self.client.execute(call).await
+    }
+
+    async fn projects(&self, _known: &Workspace) -> Result<Vec<TicketProject>, Error> {
+        Ok(self
+            .client
+            .projects()
+            .await?
+            .into_iter()
+            .map(|p| TicketProject {
+                key: p.key,
+                name: p.name,
+            })
+            .collect())
+    }
+
+    async fn issue_types(&self, project: &str) -> Result<Vec<IssueType>, Error> {
+        self.client.issue_types(project).await
+    }
+
+    async fn required_fields(
+        &self,
+        project: &str,
+        issue_type: &str,
+    ) -> Result<Vec<RequiredField>, Error> {
+        self.client.create_fields(project, issue_type).await
+    }
+
+    /// The open sprints of the project's boards plus the open sprints its synced tickets stand
+    /// in. When the boards cannot be read (for example a sign-in without the rights of Jira
+    /// Software) the synced ones remain and `complete` is `false`.
+    async fn iterations(&self, project: &str, known: &Workspace) -> Result<Iterations, Error> {
+        if !cockpit_core::is_project_key(project) {
+            return Err(Error::Coded(msg!(
+                IntegrationsJiraBadProjectKey,
+                project = project
+            )));
+        }
+        let (listed, complete) = match self.client.open_sprints(project).await {
+            Ok(list) => (list, true),
+            Err(_) => (Vec::new(), false),
+        };
+        Ok(Iterations {
+            sprints: sprints::sprint_choices(&listed, &known.known_sprints(project)),
+            complete,
+        })
+    }
+
+    async fn assignable(&self, scope: &AssignScope<'_>, query: &str) -> Result<Vec<Person>, Error> {
+        self.client.assignable_people(scope.project, query).await
+    }
+
+    async fn create(&self, new: &NewTicket, _known: &Workspace) -> Result<CreatedTicket, Error> {
+        let Some(issue_type) = new.issue_type.as_deref() else {
+            return Err(Error::Config("a Jira ticket needs an issue type".into()));
+        };
+        self.client
+            .create_ticket(
+                &new.project,
+                issue_type,
+                &new.title,
+                &new.description,
+                &new.fields,
+            )
+            .await
+            .map(CreatedTicket::Jira)
     }
 }

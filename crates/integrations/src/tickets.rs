@@ -7,11 +7,11 @@
 
 use std::future::Future;
 
-use cockpit_core::{Action, Item, Loaded, Workspace};
+use cockpit_core::api::{IssueType, RequiredField, TicketProject};
+use cockpit_core::{Action, CreatedTicket, Item, Loaded, NewTicket, Person, Sprint, Workspace};
 use cockpit_i18n::msg;
 
 use crate::Error;
-use crate::github::GitHubClient;
 use crate::outbound::PlanError;
 
 mod github_projects;
@@ -41,6 +41,73 @@ pub trait TicketProvider {
 
     /// Sends one call.
     fn execute(&self, call: &Self::Call) -> impl Future<Output = Result<(), Error>> + Send;
+
+    /// The projects a new ticket can go into (a project the sync has not seen yet is missing for
+    /// a provider that lists only what it synced). `known` is the state of the workspace.
+    fn projects(
+        &self,
+        known: &Workspace,
+    ) -> impl Future<Output = Result<Vec<TicketProject>, Error>> + Send;
+
+    /// The issue types a new ticket of `project` can have; empty for a provider without them
+    /// ([`cockpit_core::Creation::issue_types`]). Read only.
+    fn issue_types(
+        &self,
+        project: &str,
+    ) -> impl Future<Output = Result<Vec<IssueType>, Error>> + Send;
+
+    /// What a new ticket of `project` with the issue type `issue_type` (its ID) requires beyond
+    /// the texts; empty for a provider without such fields
+    /// ([`cockpit_core::Creation::required_fields`]). Read only.
+    fn required_fields(
+        &self,
+        project: &str,
+        issue_type: &str,
+    ) -> impl Future<Output = Result<Vec<RequiredField>, Error>> + Send;
+
+    /// Where a ticket of `project` can be planned into: the open sprints of a provider whose
+    /// iterations are sprints ([`cockpit_core::IterationKind::Sprint`]), otherwise nothing.
+    /// Read only.
+    fn iterations(
+        &self,
+        project: &str,
+        known: &Workspace,
+    ) -> impl Future<Output = Result<Iterations, Error>> + Send;
+
+    /// People a ticket can be assigned to whose name matches `query`. Read only. You come as
+    /// [`Person::me`].
+    fn assignable(
+        &self,
+        scope: &AssignScope<'_>,
+        query: &str,
+    ) -> impl Future<Output = Result<Vec<Person>, Error>> + Send;
+
+    /// Creates the ticket and returns the provider's answer. The texts, project and choices were
+    /// checked against [`cockpit_core::Capabilities`] before; `known` is the state of the
+    /// workspace.
+    fn create(
+        &self,
+        new: &NewTicket,
+        known: &Workspace,
+    ) -> impl Future<Output = Result<CreatedTicket, Error>> + Send;
+}
+
+/// What the lookup of assignable people asks about; a provider takes the part it needs
+/// ([`cockpit_core::AssigneesOf`]).
+#[derive(Clone, Copy, Debug)]
+pub struct AssignScope<'a> {
+    pub project: &'a str,
+    pub repo: &'a str,
+}
+
+/// The iterations a ticket can be planned into.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Iterations {
+    /// Active ones first ([`cockpit_core::sprints::sprint_choices`]).
+    pub sprints: Vec<Sprint>,
+    /// `false` when the provider's boards could not be read: the list then holds only what the
+    /// synced tickets stand in.
+    pub complete: bool,
 }
 
 /// What a module plans from: an action on one of its synced tickets.
@@ -93,6 +160,62 @@ impl TicketService {
             TicketService::GitHubProjects(p) => p.load(known, now_ms).await,
         }
     }
+
+    /// See [`TicketProvider::projects`].
+    pub async fn projects(&self, known: &Workspace) -> Result<Vec<TicketProject>, Error> {
+        match self {
+            TicketService::Jira(j) => j.projects(known).await,
+            TicketService::GitHubProjects(p) => p.projects(known).await,
+        }
+    }
+
+    /// See [`TicketProvider::issue_types`].
+    pub async fn issue_types(&self, project: &str) -> Result<Vec<IssueType>, Error> {
+        match self {
+            TicketService::Jira(j) => j.issue_types(project).await,
+            TicketService::GitHubProjects(p) => p.issue_types(project).await,
+        }
+    }
+
+    /// See [`TicketProvider::required_fields`].
+    pub async fn required_fields(
+        &self,
+        project: &str,
+        issue_type: &str,
+    ) -> Result<Vec<RequiredField>, Error> {
+        match self {
+            TicketService::Jira(j) => j.required_fields(project, issue_type).await,
+            TicketService::GitHubProjects(p) => p.required_fields(project, issue_type).await,
+        }
+    }
+
+    /// See [`TicketProvider::iterations`].
+    pub async fn iterations(&self, project: &str, known: &Workspace) -> Result<Iterations, Error> {
+        match self {
+            TicketService::Jira(j) => j.iterations(project, known).await,
+            TicketService::GitHubProjects(p) => p.iterations(project, known).await,
+        }
+    }
+
+    /// See [`TicketProvider::assignable`].
+    pub async fn assignable(
+        &self,
+        scope: &AssignScope<'_>,
+        query: &str,
+    ) -> Result<Vec<Person>, Error> {
+        match self {
+            TicketService::Jira(j) => j.assignable(scope, query).await,
+            TicketService::GitHubProjects(p) => p.assignable(scope, query).await,
+        }
+    }
+
+    /// See [`TicketProvider::create`].
+    pub async fn create(&self, new: &NewTicket, known: &Workspace) -> Result<CreatedTicket, Error> {
+        match self {
+            TicketService::Jira(j) => j.create(new, known).await,
+            TicketService::GitHubProjects(p) => p.create(new, known).await,
+        }
+    }
 }
 
 /// The ticket an action changes at its provider.
@@ -140,26 +263,18 @@ pub(crate) fn plan(
     })
 }
 
-/// Sends a ticket call through the module it belongs to. A GitHub Projects call goes through
-/// `github` when that module is not the active one.
+/// Sends a ticket call through the module it belongs to. Only the active provider has a
+/// connection, so a call of another one is refused.
 pub(crate) async fn execute(
     active: Option<&TicketService>,
-    github: Option<&GitHubClient>,
     call: &TicketCall,
 ) -> Result<(), Error> {
-    match call {
-        TicketCall::Jira(c) => match active {
-            Some(TicketService::Jira(j)) => j.execute(c).await,
-            Some(TicketService::GitHubProjects(_)) | None => {
-                Err(Error::Coded(msg!(IntegrationsJiraNotSetUp)))
-            }
-        },
-        TicketCall::GitHubProjects(c) => match (active, github) {
-            (Some(TicketService::GitHubProjects(p)), _) => p.execute(c).await,
-            (Some(TicketService::Jira(_)) | None, Some(g)) => g.project_execute(c).await,
-            (Some(TicketService::Jira(_)) | None, None) => {
-                Err(Error::Coded(msg!(IntegrationsPlanProjectsOff)))
-            }
-        },
+    match (call, active) {
+        (TicketCall::Jira(c), Some(TicketService::Jira(j))) => j.execute(c).await,
+        (TicketCall::GitHubProjects(c), Some(TicketService::GitHubProjects(p))) => {
+            p.execute(c).await
+        }
+        (TicketCall::Jira(_), _) => Err(Error::Coded(msg!(IntegrationsJiraNotSetUp))),
+        (TicketCall::GitHubProjects(_), _) => Err(Error::Coded(msg!(IntegrationsPlanProjectsOff))),
     }
 }
