@@ -97,12 +97,14 @@ fn what_openproject_does_not_take_is_refused() {
     };
     assert_eq!(refused(status), Err(ActionError::NotOffered));
     // The answer must belong to the project it was asked for and carry a work package key.
-    for bad in [answer("other-project")] {
-        assert_eq!(
-            w.apply(create(work_package(Some(bad))), Actor::User, 1),
-            Err(ActionError::InvalidInput)
-        );
-    }
+    assert_eq!(
+        w.apply(
+            create(work_package(Some(answer("other-project")))),
+            Actor::User,
+            1
+        ),
+        Err(ActionError::InvalidInput)
+    );
     let CreatedTicket::OpenProject(mut odd) = answer("demo-project") else {
         unreachable!()
     };
