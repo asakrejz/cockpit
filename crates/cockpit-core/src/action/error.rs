@@ -56,6 +56,8 @@ pub enum ActionError {
     NotADraft,
     /// This only works for Jira tickets (not for issues of a GitHub project or pull requests).
     NotAJiraTicket,
+    /// The ticket provider does not offer this (a part of a new ticket it has no use for).
+    NotOffered,
     /// The change needs the backend: it happens at GitHub first.
     NeedsBackend,
     /// The project has no such field, or the field has no such choice.
@@ -124,6 +126,7 @@ impl ActionError {
             ActionError::RunStillActive(label) => {
                 msg!(CoreActionErrRunStillActive, label = label)
             }
+            ActionError::NotOffered => msg!(CoreActionErrNotOffered),
             ActionError::NeedsBackend => msg!(CoreActionErrNeedsBackend),
             ActionError::UnknownField(f) => msg!(CoreActionErrUnknownField, field = f),
             ActionError::PullRequestNotReady => msg!(CoreActionErrPrNotReady),

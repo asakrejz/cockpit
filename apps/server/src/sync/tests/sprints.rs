@@ -3,7 +3,7 @@
 
 use super::*;
 use cockpit_core::SprintState;
-use cockpit_core::api::JiraSprintsResponse;
+use cockpit_core::api::IterationsResponse;
 
 /// A Jira site with the sprint field and one ticket, WEB-7, in the active sprint 27.
 async fn site() -> MockServer {
@@ -36,7 +36,7 @@ async fn site() -> MockServer {
 
 async fn synced(j: &MockServer) -> AppState {
     let state = jira_state(&j.uri());
-    let (status, _) = action(&state, json!({"SelectJiraProject": {"project": "WEB"}})).await;
+    let (status, _) = action(&state, json!({"SelectProject": {"project": "WEB"}})).await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) = sync(&state).await;
     assert_eq!(status, StatusCode::OK);
@@ -87,7 +87,7 @@ async fn the_picker_lists_the_boards_sprints_and_a_move_goes_to_jira_first() {
 
     let (status, body) = sprints(&state, "WEB").await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let answer: JiraSprintsResponse = serde_json::from_str(&body).unwrap();
+    let answer: IterationsResponse = serde_json::from_str(&body).unwrap();
     assert!(answer.active && answer.complete);
     let names: Vec<&str> = answer.sprints.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["Sprint 27", "Sprint 28", "Refinement"]);
@@ -144,7 +144,7 @@ async fn without_access_to_the_boards_the_synced_sprints_remain() {
     let state = synced(&j).await;
     let (status, body) = sprints(&state, "WEB").await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let answer: JiraSprintsResponse = serde_json::from_str(&body).unwrap();
+    let answer: IterationsResponse = serde_json::from_str(&body).unwrap();
     assert!(answer.active && !answer.complete);
     let names: Vec<&str> = answer.sprints.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["Sprint 27"]);
@@ -157,8 +157,8 @@ async fn the_sprint_list_needs_jira_and_a_project_key() {
     let (status, body) = sprints(&state, "WEB").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        serde_json::from_str::<JiraSprintsResponse>(&body).unwrap(),
-        JiraSprintsResponse::default()
+        serde_json::from_str::<IterationsResponse>(&body).unwrap(),
+        IterationsResponse::default()
     );
     let j = MockServer::start().await;
     let state = jira_state(&j.uri());

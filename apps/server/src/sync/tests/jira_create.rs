@@ -2,7 +2,7 @@
 //! the ticket, which goes to Jira first and is booked locally with Jira's key afterwards.
 
 use super::*;
-use cockpit_core::api::{ActionResponse, JiraIssueTypesResponse};
+use cockpit_core::api::{ActionResponse, IssueTypesResponse};
 use cockpit_core::{Person, Priority};
 
 async fn issue_types(state: &AppState, project: &str) -> (StatusCode, String) {
@@ -38,7 +38,7 @@ async fn the_dialog_gets_the_issue_types_of_the_project() {
     let state = jira_state(&j.uri());
     let (status, body) = issue_types(&state, "WEB").await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let answer: JiraIssueTypesResponse = serde_json::from_str(&body).unwrap();
+    let answer: IssueTypesResponse = serde_json::from_str(&body).unwrap();
     assert!(answer.active);
     let names: Vec<&str> = answer.types.iter().map(|t| t.name.as_str()).collect();
     assert_eq!(names, ["Task"]);
@@ -50,8 +50,8 @@ async fn the_issue_types_need_jira_and_a_project_key() {
     let (status, body) = issue_types(&state, "WEB").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        serde_json::from_str::<JiraIssueTypesResponse>(&body).unwrap(),
-        JiraIssueTypesResponse::default()
+        serde_json::from_str::<IssueTypesResponse>(&body).unwrap(),
+        IssueTypesResponse::default()
     );
     let j = MockServer::start().await;
     let state = jira_state(&j.uri());

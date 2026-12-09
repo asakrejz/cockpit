@@ -3,7 +3,7 @@
 //! booked into the workspace by the same action. Sprint, assignee and priority chosen with it
 //! follow as actions of their own on the new ticket.
 
-use cockpit_core::api::{ActionResponse, JiraIssueTypesResponse};
+use cockpit_core::api::{ActionResponse, IssueTypesResponse};
 use cockpit_core::{Action, ActionError, Actor, CreatedJiraTicket};
 use cockpit_i18n::{ArgValue, Msg, msg};
 use cockpit_integrations::Services;
@@ -18,9 +18,9 @@ impl AppState {
     pub(crate) async fn jira_issue_types(
         &self,
         project: &str,
-    ) -> Result<JiraIssueTypesResponse, ActionFailure> {
+    ) -> Result<IssueTypesResponse, ActionFailure> {
         if self.sources().jira.is_none() {
-            return Ok(JiraIssueTypesResponse::default());
+            return Ok(IssueTypesResponse::default());
         }
         if !cockpit_core::is_project_key(project) {
             return Err(ActionFailure::Plan(msg!(
@@ -34,7 +34,7 @@ impl AppState {
             .await
             .map_err(|_| ActionFailure::Internal)?;
         let Some(client) = client else {
-            return Ok(JiraIssueTypesResponse::default());
+            return Ok(IssueTypesResponse::default());
         };
         let client =
             client.map_err(|e| ActionFailure::Plan(msg!(ServerRunJiraError, error = e.msg())))?;
@@ -46,7 +46,7 @@ impl AppState {
                 error = e.msg()
             ))
         })?;
-        Ok(JiraIssueTypesResponse {
+        Ok(IssueTypesResponse {
             active: true,
             types,
         })

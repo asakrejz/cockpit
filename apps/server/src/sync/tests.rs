@@ -197,16 +197,16 @@ async fn jira_projects_for_the_selection() {
         .unwrap();
     let (status, body) = send_request(&state, req).await;
     assert_eq!(status, StatusCode::OK);
-    let answer: JiraProjectsResponse = serde_json::from_str(&body).unwrap();
+    let answer: TicketProjectsResponse = serde_json::from_str(&body).unwrap();
     assert!(answer.active);
     assert_eq!(
         answer.projects,
         [
-            JiraProject {
+            TicketProject {
                 key: "BAU".into(),
                 name: "Baukasten".into()
             },
-            JiraProject {
+            TicketProject {
                 key: "WEB".into(),
                 name: "Webseite".into()
             },
@@ -241,7 +241,7 @@ async fn chosen_project_determines_the_query() {
     .await;
 
     let state = jira_state(&j.uri());
-    let (status, _) = action(&state, json!({"SelectJiraProject": {"project": "WEB"}})).await;
+    let (status, _) = action(&state, json!({"SelectProject": {"project": "WEB"}})).await;
     assert_eq!(status, StatusCode::OK);
     let (status, answer) = sync(&state).await;
     assert_eq!((status, &answer["active"]), (StatusCode::OK, &json!(true)));

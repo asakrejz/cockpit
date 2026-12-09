@@ -32,7 +32,7 @@ fn slot(action: &Action) -> usize {
         Action::AutoLinkPrs => 11,
         Action::SyncTicketStatus => 12,
         Action::SetStatusFollowsPr { .. } => 13,
-        Action::SelectJiraProject { .. } => 14,
+        Action::SelectProject { .. } => 14,
         Action::SetTeamChoice { .. } => 15,
         Action::SetPeopleSource { .. } => 16,
         Action::LinkPeople { .. } => 17,
@@ -283,7 +283,7 @@ pub(super) fn every_action() -> Vec<Action> {
         Action::AutoLinkPrs,
         Action::SyncTicketStatus,
         Action::SetStatusFollowsPr { enabled: false },
-        Action::SelectJiraProject { project: None },
+        Action::SelectProject { project: None },
         Action::SetTeamChoice {
             choice: TeamChoice::default(),
         },

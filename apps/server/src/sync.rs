@@ -8,8 +8,8 @@
 use std::time::Duration;
 
 use cockpit_core::api::{
-    ActionResponse, AssignableResponse, JiraProject, JiraProjectsResponse, JiraSprintsResponse,
-    SyncResponse,
+    ActionResponse, AssignableResponse, IterationsResponse, SyncResponse, TicketProject,
+    TicketProjectsResponse,
 };
 use cockpit_core::{
     Action, ActionError, Actor, Outcome, Source, SourceData, TicketProvider, Workspace,

@@ -36,10 +36,10 @@ pub mod demo;
 pub mod details;
 pub mod draft;
 pub mod filters;
-pub mod jira_ticket;
 pub mod language;
 pub mod link;
 pub mod model;
+pub mod new_ticket;
 pub mod notice;
 pub mod notify;
 pub mod people_link;
@@ -80,8 +80,10 @@ pub use filters::{
     ASSIGNED_TO_ME, ActiveFilter, Applies, Choices, FILTERS, FilterDef, InboxFilter,
     JIRA_PROJECT_FILTER, NO_TICKET, RECENT_DAYS, SprintView, UNASSIGNED, filter_def,
 };
-pub use jira_ticket::{CreatedJiraTicket, JiraFieldInput, JiraFieldValue};
 pub use model::*;
+pub use new_ticket::{
+    CreatedJiraTicket, CreatedTicket, NewTicket, RequiredFieldInput, RequiredFieldValue,
+};
 pub use notice::{NoticeAction, NoticeTone, SourceNotice, source_notices};
 pub use notify::{
     Channel, Channels, Delivery, Event as NotifyEvent, NotifyReason, NotifySettings, QuietHours,

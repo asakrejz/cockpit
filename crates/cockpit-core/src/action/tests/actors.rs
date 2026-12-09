@@ -36,21 +36,18 @@ fn outward() -> Vec<Action> {
             item: "bau142".into(),
             sprint: None,
         },
-        Action::CreateJiraTicket {
+        Action::CreateTicket(crate::NewTicket {
+            provider: Some(crate::TicketProvider::Jira),
             project: "BAU".into(),
-            issue_type: "Task".into(),
-            summary: "New ticket".into(),
-            description: String::new(),
-            created: Some(crate::CreatedJiraTicket {
+            issue_type: Some("Task".into()),
+            title: "New ticket".into(),
+            created: Some(crate::CreatedTicket::Jira(crate::CreatedJiraTicket {
                 id: "bau-999".into(),
                 key: "BAU-999".into(),
                 url: String::new(),
-            }),
-            sprint: None,
-            assignee: None,
-            priority: None,
-            fields: Vec::new(),
-        },
+            })),
+            ..crate::NewTicket::default()
+        }),
         Action::SendReview {
             review: 87.into(),
             comment: "Looks good".into(),

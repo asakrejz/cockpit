@@ -4,7 +4,7 @@ use super::*;
 
 /// A Jira project.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct JiraProject {
+pub struct TicketProject {
     /// Key, e.g. `BAU`.
     pub key: String,
     /// Name, e.g. „Baukasten“.
@@ -14,16 +14,16 @@ pub struct JiraProject {
 
 /// Response to `GET /api/jira/projects`.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-pub struct JiraProjectsResponse {
+pub struct TicketProjectsResponse {
     /// `false` if Jira is not set up or the key is missing.
     pub active: bool,
     #[serde(default)]
-    pub projects: Vec<JiraProject>,
+    pub projects: Vec<TicketProject>,
 }
 
 /// Response to `GET /api/jira/sprints?project=…`: where a ticket of the project can move to.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-pub struct JiraSprintsResponse {
+pub struct IterationsResponse {
     /// `false` if Jira is not set up or the key is missing (the list is then empty).
     pub active: bool,
     /// The open sprints, active ones first (see [`crate::sprints::sprint_choices`]).
@@ -37,19 +37,19 @@ pub struct JiraSprintsResponse {
 
 /// An issue type a new ticket of a project can have (`Task`, `Bug` …).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct JiraIssueType {
+pub struct IssueType {
     pub id: String,
     pub name: String,
 }
 
 /// Response to `GET /api/jira/issue-types?project=…`.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-pub struct JiraIssueTypesResponse {
+pub struct IssueTypesResponse {
     /// `false` if Jira is not set up or the key is missing (the list is then empty).
     pub active: bool,
     /// In Jira's order; sub-tasks are left out (they need a parent).
     #[serde(default)]
-    pub types: Vec<JiraIssueType>,
+    pub types: Vec<IssueType>,
 }
 
 /// What the connection test to Jira failed on (or `Ok`).

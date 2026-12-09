@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use axum::Json;
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
-use cockpit_core::api::JiraCreateFieldsResponse;
-use cockpit_core::jira_ticket::is_issue_type_id;
+use cockpit_core::api::RequiredFieldsResponse;
+use cockpit_core::new_ticket::is_issue_type_id;
 use cockpit_i18n::msg;
 
 use super::{AppState, action_error};
@@ -34,9 +34,9 @@ impl AppState {
         &self,
         project: &str,
         issue_type: &str,
-    ) -> Result<JiraCreateFieldsResponse, ActionFailure> {
+    ) -> Result<RequiredFieldsResponse, ActionFailure> {
         if self.sources().jira.is_none() {
-            return Ok(JiraCreateFieldsResponse::default());
+            return Ok(RequiredFieldsResponse::default());
         }
         if !cockpit_core::is_project_key(project) {
             return Err(ActionFailure::Plan(msg!(
@@ -56,7 +56,7 @@ impl AppState {
             .await
             .map_err(|_| ActionFailure::Internal)?;
         let Some(client) = client else {
-            return Ok(JiraCreateFieldsResponse::default());
+            return Ok(RequiredFieldsResponse::default());
         };
         let client =
             client.map_err(|e| ActionFailure::Plan(msg!(ServerRunJiraError, error = e.msg())))?;
@@ -71,7 +71,7 @@ impl AppState {
                     error = e.msg()
                 ))
             })?;
-        Ok(JiraCreateFieldsResponse {
+        Ok(RequiredFieldsResponse {
             active: true,
             fields,
         })

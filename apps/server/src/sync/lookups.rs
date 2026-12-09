@@ -3,9 +3,9 @@ use super::*;
 impl AppState {
     /// The Jira projects that the key may see.
     /// Without Jira or key: `active: false`.
-    pub async fn jira_projects(&self) -> Result<JiraProjectsResponse, ActionFailure> {
+    pub async fn jira_projects(&self) -> Result<TicketProjectsResponse, ActionFailure> {
         if self.sources().jira.is_none() {
-            return Ok(JiraProjectsResponse::default());
+            return Ok(TicketProjectsResponse::default());
         }
         self.oauth_refresh().await;
         let s = self.clone();
@@ -13,7 +13,7 @@ impl AppState {
             .await
             .map_err(|_| ActionFailure::Internal)?;
         let Some(client) = client else {
-            return Ok(JiraProjectsResponse::default());
+            return Ok(TicketProjectsResponse::default());
         };
         let client =
             client.map_err(|e| ActionFailure::Plan(msg!(ServerRunJiraError, error = e.msg())))?;
@@ -21,11 +21,11 @@ impl AppState {
             tracing::warn!("Jira projects: {e}");
             ActionFailure::Service(msg!(ServerRunJiraNoProjects, error = e.msg()))
         })?;
-        Ok(JiraProjectsResponse {
+        Ok(TicketProjectsResponse {
             active: true,
             projects: projects
                 .into_iter()
-                .map(|p| JiraProject {
+                .map(|p| TicketProject {
                     key: p.key,
                     name: p.name,
                 })
@@ -70,9 +70,9 @@ impl AppState {
     /// the open sprints its synced tickets stand in. Read only. When the boards cannot be read
     /// (for example a sign-in without the rights of Jira Software) the synced ones remain and
     /// `complete` is `false`. Without Jira or key: `active: false`.
-    pub async fn jira_sprints(&self, project: &str) -> Result<JiraSprintsResponse, ActionFailure> {
+    pub async fn jira_sprints(&self, project: &str) -> Result<IterationsResponse, ActionFailure> {
         if self.sources().jira.is_none() {
-            return Ok(JiraSprintsResponse::default());
+            return Ok(IterationsResponse::default());
         }
         if !cockpit_core::is_project_key(project) {
             return Err(ActionFailure::Plan(msg!(
@@ -86,7 +86,7 @@ impl AppState {
             .await
             .map_err(|_| ActionFailure::Internal)?;
         let Some(client) = client else {
-            return Ok(JiraSprintsResponse::default());
+            return Ok(IterationsResponse::default());
         };
         let client =
             client.map_err(|e| ActionFailure::Plan(msg!(ServerRunJiraError, error = e.msg())))?;
@@ -98,7 +98,7 @@ impl AppState {
             }
         };
         let known = self.inner.live.copy().known_sprints(project);
-        Ok(JiraSprintsResponse {
+        Ok(IterationsResponse {
             active: true,
             sprints: cockpit_core::sprints::sprint_choices(&listed, &known),
             complete,

@@ -3,7 +3,7 @@
 //! dialog opens; only the click on "Create" sends `Action::CreateJiraTicket`, which Jira answers
 //! before anything is booked.
 
-use cockpit_core::api::JiraProject;
+use cockpit_core::api::TicketProject;
 use leptos::task::spawn_local;
 
 use super::*;
@@ -16,7 +16,7 @@ use required::{Required, RequiredFields};
 
 pub mod preset;
 
-fn project_label(p: &JiraProject) -> String {
+fn project_label(p: &TicketProject) -> String {
     if p.name.is_empty() {
         p.key.clone()
     } else {

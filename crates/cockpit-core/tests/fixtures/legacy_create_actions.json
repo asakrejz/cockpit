@@ -1,0 +1,16 @@
+[
+  {"SelectJiraProject": {"project": "BAU"}},
+  {"CreateJiraTicket": {
+    "project": "BAU", "issue_type": "Task", "summary": "Login fails", "description": "Steps",
+    "created": {"id": "bau-999", "key": "BAU-999", "url": "https://acme.atlassian.net/browse/BAU-999"},
+    "sprint": {"id": "31", "name": "Refinement", "state": "future"},
+    "assignee": {"name": "Alex Example", "initials": "AE"},
+    "priority": "High",
+    "fields": [{"id": "customfield_10011", "value": {"Text": "Login"}}]
+  }},
+  {"CreateIssue": {
+    "project": "PVT_demo", "repo": "acme/app", "title": "New issue", "body": "Text",
+    "status": "Review",
+    "created": {"repo": "acme/app", "number": 40, "content_id": "I_40", "item_id": "PVTI_40", "url": "https://github.com/acme/app/issues/40"}
+  }}
+]

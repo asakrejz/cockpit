@@ -3,20 +3,20 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Fields that a new ticket carries on its own; a [`JiraFieldValue`] never replaces them.
+/// Fields that a new ticket carries on its own; a [`RequiredFieldValue`] never replaces them.
 pub const OWN_FIELDS: [&str; 5] = ["project", "issuetype", "summary", "description", "reporter"];
 
 /// One filled in field of a new ticket.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct JiraFieldValue {
+pub struct RequiredFieldValue {
     /// Jira's field ID (`customfield_10011`, `environment`).
     pub id: String,
-    pub value: JiraFieldInput,
+    pub value: RequiredFieldInput,
 }
 
-/// The value of a [`JiraFieldValue`], by the kind of the field.
+/// The value of a [`RequiredFieldValue`], by the kind of the field.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub enum JiraFieldInput {
+pub enum RequiredFieldInput {
     /// A single-line text field.
     Text(String),
     /// A multi-line text field; Jira takes it as a rich-text document.
@@ -31,7 +31,7 @@ pub enum JiraFieldInput {
 /// `_`, and none of [`OWN_FIELDS`].
 ///
 /// ```
-/// use cockpit_core::jira_ticket::is_extra_field_id;
+/// use cockpit_core::new_ticket::is_extra_field_id;
 /// assert!(is_extra_field_id("customfield_10011"));
 /// assert!(is_extra_field_id("fixVersions"));
 /// assert!(!is_extra_field_id("project"));
@@ -44,21 +44,21 @@ pub fn is_extra_field_id(id: &str) -> bool {
         && !OWN_FIELDS.contains(&id)
 }
 
-impl JiraFieldInput {
+impl RequiredFieldInput {
     /// Is there a value Jira can take? Texts and option IDs are not blank, a number is a finite
     /// number.
     pub fn is_filled(&self) -> bool {
         match self {
-            JiraFieldInput::Text(t) | JiraFieldInput::Paragraph(t) | JiraFieldInput::Option(t) => {
-                !t.trim().is_empty()
-            }
-            JiraFieldInput::Number(n) => n.trim().parse::<f64>().is_ok_and(f64::is_finite),
+            RequiredFieldInput::Text(t)
+            | RequiredFieldInput::Paragraph(t)
+            | RequiredFieldInput::Option(t) => !t.trim().is_empty(),
+            RequiredFieldInput::Number(n) => n.trim().parse::<f64>().is_ok_and(f64::is_finite),
         }
     }
 }
 
 /// Are these the fields of one ticket: every ID allowed and named once, every value filled?
-pub fn fields_valid(fields: &[JiraFieldValue]) -> bool {
+pub fn fields_valid(fields: &[RequiredFieldValue]) -> bool {
     fields.iter().enumerate().all(|(i, f)| {
         is_extra_field_id(&f.id)
             && f.value.is_filled()

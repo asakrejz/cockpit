@@ -1,8 +1,8 @@
 //! Jira: projects, assignable people, sprints, issue types and the connection test (`/api/jira/…`).
 
 use cockpit_core::api::{
-    AssignableResponse, JiraCheck, JiraCreateFieldsResponse, JiraIssueTypesResponse,
-    JiraProjectsResponse, JiraSprintsResponse,
+    AssignableResponse, IssueTypesResponse, IterationsResponse, JiraCheck, RequiredFieldsResponse,
+    TicketProjectsResponse,
 };
 use feature_ui::t;
 use gloo_net::http::Request;
@@ -10,7 +10,7 @@ use gloo_net::http::Request;
 use super::{CallError, rejection};
 
 /// The Jira projects for the selection in the inbox (`GET /api/jira/projects`).
-pub async fn fetch_jira_projects() -> Result<JiraProjectsResponse, CallError> {
+pub async fn fetch_jira_projects() -> Result<TicketProjectsResponse, CallError> {
     let resp = Request::get("/api/jira/projects")
         .send()
         .await
@@ -18,7 +18,7 @@ pub async fn fetch_jira_projects() -> Result<JiraProjectsResponse, CallError> {
     if !resp.ok() {
         return Err(rejection(resp).await);
     }
-    resp.json::<JiraProjectsResponse>()
+    resp.json::<TicketProjectsResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }
@@ -43,7 +43,7 @@ pub async fn fetch_jira_assignable(
 }
 
 /// The open sprints a ticket of `project` can move to (`GET /api/jira/sprints`, read only).
-pub async fn fetch_jira_sprints(project: &str) -> Result<JiraSprintsResponse, CallError> {
+pub async fn fetch_jira_sprints(project: &str) -> Result<IterationsResponse, CallError> {
     let resp = Request::get("/api/jira/sprints")
         .query([("project", project)])
         .send()
@@ -52,13 +52,13 @@ pub async fn fetch_jira_sprints(project: &str) -> Result<JiraSprintsResponse, Ca
     if !resp.ok() {
         return Err(rejection(resp).await);
     }
-    resp.json::<JiraSprintsResponse>()
+    resp.json::<IterationsResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }
 
 /// The issue types a new ticket of `project` can have (`GET /api/jira/issue-types`, read only).
-pub async fn fetch_jira_issue_types(project: &str) -> Result<JiraIssueTypesResponse, CallError> {
+pub async fn fetch_jira_issue_types(project: &str) -> Result<IssueTypesResponse, CallError> {
     let resp = Request::get("/api/jira/issue-types")
         .query([("project", project)])
         .send()
@@ -67,7 +67,7 @@ pub async fn fetch_jira_issue_types(project: &str) -> Result<JiraIssueTypesRespo
     if !resp.ok() {
         return Err(rejection(resp).await);
     }
-    resp.json::<JiraIssueTypesResponse>()
+    resp.json::<IssueTypesResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }
@@ -93,7 +93,7 @@ pub async fn post_jira_check() -> Result<JiraCheck, CallError> {
 pub async fn fetch_jira_create_fields(
     project: &str,
     issue_type: &str,
-) -> Result<JiraCreateFieldsResponse, CallError> {
+) -> Result<RequiredFieldsResponse, CallError> {
     let resp = Request::get("/api/jira/create-fields")
         .query([("project", project), ("issue_type", issue_type)])
         .send()
@@ -102,7 +102,7 @@ pub async fn fetch_jira_create_fields(
     if !resp.ok() {
         return Err(rejection(resp).await);
     }
-    resp.json::<JiraCreateFieldsResponse>()
+    resp.json::<RequiredFieldsResponse>()
         .await
         .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
 }

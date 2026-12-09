@@ -5,7 +5,7 @@ use cockpit_i18n::msg;
 
 use super::*;
 use crate::capabilities::Capabilities;
-use crate::model::{Item, Kind, ME_MARK, Person, Priority, ReasonKind, Scope, Source};
+use crate::model::Item;
 use crate::project::{FieldInput, FieldKind, FieldValue, issue_id, issue_key};
 
 impl Workspace {
@@ -168,93 +168,6 @@ impl Workspace {
             None => msg!(CoreActionLogFieldCleared, key = key, field = field_name),
         };
         Ok(vec![Note::coded(Target::Item(item), text)])
-    }
-
-    // One parameter per field of `Action::CreateIssue`, plus the time.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn perform_create_issue(
-        &mut self,
-        project: String,
-        repo: String,
-        title: String,
-        body: String,
-        status: Option<TicketStatus>,
-        created: Option<crate::CreatedIssue>,
-        at_ms: u64,
-    ) -> Result<Vec<Note>, ActionError> {
-        let title = title.trim();
-        if title.is_empty() || !crate::repo_name_valid(&repo) {
-            return Err(ActionError::InvalidInput);
-        }
-        let meta = self
-            .sync
-            .project(&project)
-            .ok_or_else(|| ActionError::UnknownField(project.clone()))?
-            .clone();
-        // GitHub has to say yes first: without its answer there is nothing to show.
-        let created = created.ok_or(ActionError::NeedsBackend)?;
-        let id = issue_id(&created.repo, created.number);
-        if self.item(&id).is_some() {
-            return Err(ActionError::Unchanged);
-        }
-        let key = issue_key(&created.repo, created.number);
-        let status_option = status.and_then(|s| {
-            meta.status_def()
-                .and_then(|d| crate::project::option_for(&d.options, s))
-                .map(|o| o.id.clone())
-        });
-        let item = Item {
-            id: id.clone(),
-            kind: Kind::Ticket,
-            source: Source::GitHubProject,
-            key: key.clone(),
-            title: title.to_string(),
-            description: body.trim().to_string(),
-            description_rich: None,
-            reason: ReasonKind::Comment,
-            reason_msg: Some(cockpit_i18n::msg!(ReasonInProject)),
-            reason_text: String::new(),
-            time: String::new(),
-            scope: Scope::Team,
-            owner: Person::nobody(),
-            status: status.unwrap_or_default(),
-            priority: Priority::default(),
-            branch: None,
-            pr: None,
-            agent_note: None,
-            agent_note_msg: None,
-            comments: Vec::new(),
-            read: false,
-            due: None,
-            repo: Some(created.repo.clone()),
-            labels: Vec::new(),
-            sprint: None,
-            issue_type: None,
-            reporter: Some(ME_MARK.to_string()),
-            watching: false,
-            team: None,
-            updated_ms: Some(at_ms),
-            url: Some(created.url.clone()).filter(|u| !u.is_empty()),
-            details: None,
-            project: Some(crate::ProjectItem {
-                project_id: meta.id.clone(),
-                project: meta.reference().to_string(),
-                project_title: meta.title.clone(),
-                item_id: created.item_id.clone(),
-                content_id: created.content_id.clone(),
-                number: Some(created.number),
-                status_option,
-                ..Default::default()
-            }),
-            co_assignees: Vec::new(),
-            milestone: None,
-        };
-        self.items.insert(0, item);
-        self.sync.items.push(id.clone());
-        Ok(vec![Note::coded(
-            Target::Item(id),
-            msg!(CoreActionLogIssueCreated, key = key, project = meta.title),
-        )])
     }
 
     pub(super) fn perform_convert_draft(

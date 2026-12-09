@@ -35,6 +35,10 @@ pub struct Creation {
     pub issue_types: bool,
     /// A project can require further fields.
     pub required_fields: bool,
+    /// The issue is created in a repository the person names, not in the project itself.
+    pub repository: bool,
+    /// The ticket can start in a status or column of the person's choice.
+    pub initial_status: bool,
 }
 
 /// The features of a ticket provider. [`Capabilities::NONE`] is a source that is not one.
@@ -96,6 +100,8 @@ impl Capabilities {
                 create: Some(Creation {
                     issue_types: true,
                     required_fields: true,
+                    repository: false,
+                    initial_status: false,
                 }),
                 draft_items: false,
                 project_fields: false,
@@ -114,6 +120,8 @@ impl Capabilities {
                 create: Some(Creation {
                     issue_types: false,
                     required_fields: false,
+                    repository: true,
+                    initial_status: true,
                 }),
                 draft_items: true,
                 project_fields: true,

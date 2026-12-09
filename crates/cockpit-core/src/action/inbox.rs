@@ -251,7 +251,7 @@ impl Workspace {
         Ok(notes)
     }
 
-    pub(super) fn perform_select_jira_project(
+    pub(super) fn perform_select_project(
         &mut self,
         project: Option<String>,
     ) -> Result<Vec<Note>, ActionError> {

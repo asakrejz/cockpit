@@ -117,10 +117,7 @@ pub(super) async fn action(State(state): State<AppState>, body: Bytes) -> Respon
     };
     // Another Jira project: sync right away so that its tickets arrive.
     let sprint_before = state.inner.live.copy().inbox_filter.sprint;
-    let project_switched = matches!(
-        request.action,
-        cockpit_core::Action::SelectJiraProject { .. }
-    );
+    let project_switched = matches!(request.action, cockpit_core::Action::SelectProject { .. });
     let filter_action = matches!(request.action, cockpit_core::Action::SetInboxFilter { .. });
     // The first sync starts as soon as the person finishes the setup, not at the next tick.
     let setup_finished = matches!(request.action, cockpit_core::Action::FinishSetup);
