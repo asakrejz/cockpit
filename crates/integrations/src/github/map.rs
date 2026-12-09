@@ -170,6 +170,7 @@ pub fn pull_to_item_for(repo: &str, pull: &Pull, checks: Checks, relation: PrRel
         project: None,
         co_assignees: Vec::new(),
         milestone: None,
+        open_project: None,
     }
 }
 

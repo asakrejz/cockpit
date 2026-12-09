@@ -219,6 +219,21 @@ impl Workspace {
         out
     }
 
+    /// The OpenProject projects of the tickets in the workspace as `(identifier, name)`, sorted
+    /// by identifier and without duplicates.
+    pub fn open_projects(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = self
+            .items
+            .iter()
+            .filter_map(|i| i.open_project.as_ref())
+            .filter(|p| !p.id.is_empty())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .collect();
+        out.sort();
+        out.dedup_by(|a, b| a.0 == b.0);
+        out
+    }
+
     /// The repos of the pull requests in the inbox, sorted and without duplicates. Not to be
     /// confused with [`Workspace::repos`], the repos with rules for the agent.
     pub fn item_repos(&self) -> Vec<String> {

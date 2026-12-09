@@ -46,7 +46,7 @@ impl Workspace {
     pub fn known_sprints(&self, project: &str) -> Vec<Sprint> {
         let mut out: Vec<Sprint> = Vec::new();
         let in_project = |i: &&Item| {
-            i.capabilities().moves_between_sprints()
+            i.capabilities().plans_in_iterations()
                 && self.sync.is_synced(&i.id)
                 && i.project().is_some_and(|p| p.eq_ignore_ascii_case(project))
         };

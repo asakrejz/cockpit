@@ -64,16 +64,23 @@ pub enum TicketProvider {
     Jira,
     #[serde(rename = "github_projects")]
     GitHubProjects,
+    #[serde(rename = "openproject")]
+    OpenProject,
 }
 
 impl TicketProvider {
-    pub const ALL: [TicketProvider; 2] = [TicketProvider::Jira, TicketProvider::GitHubProjects];
+    pub const ALL: [TicketProvider; 3] = [
+        TicketProvider::Jira,
+        TicketProvider::GitHubProjects,
+        TicketProvider::OpenProject,
+    ];
 
     /// The name in `config.toml` and in the JSON.
     pub fn id(self) -> &'static str {
         match self {
             TicketProvider::Jira => "jira",
             TicketProvider::GitHubProjects => "github_projects",
+            TicketProvider::OpenProject => "openproject",
         }
     }
 
@@ -86,6 +93,7 @@ impl TicketProvider {
         match self {
             TicketProvider::Jira => Source::Jira,
             TicketProvider::GitHubProjects => Source::GitHubProject,
+            TicketProvider::OpenProject => Source::OpenProject,
         }
     }
 }

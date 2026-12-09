@@ -111,6 +111,7 @@ pub fn issue_to_item_full(
         project: None,
         co_assignees: Vec::new(),
         milestone: None,
+        open_project: None,
     }
 }
 

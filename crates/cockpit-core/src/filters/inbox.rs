@@ -223,7 +223,7 @@ impl InboxFilter {
         }
         match self.sprint {
             SprintView::AllOpen => true,
-            SprintView::Plan => item.capabilities().moves_between_sprints(),
+            SprintView::Plan => item.capabilities().plans_in_iterations(),
             // Where the iteration is a project field, a ticket without one may come from a
             // project that has none: it stays visible, only a ticket in a past or future
             // iteration drops out.

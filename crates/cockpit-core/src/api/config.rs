@@ -114,6 +114,37 @@ pub struct CreateProjectResponse {
     pub project: crate::ProjectSummary,
 }
 
+/// `[openproject]`: the address and the projects. `None` leaves a value as it is; an empty
+/// address removes the section, an empty list the projects (then every project the key sees).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenProjectInput {
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Project identifiers (`demo-project`).
+    #[serde(default)]
+    pub projects: Option<Vec<String>>,
+}
+
+/// The non-secret `[openproject]` values for the assistant.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenProjectSetup {
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub projects: Vec<String>,
+}
+
+/// Result of the OpenProject connection test: the same causes as for Jira, never the key.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct OpenProjectCheck {
+    pub ok: bool,
+    pub cause: JiraCause,
+    pub message: cockpit_i18n::Msg,
+    /// The name OpenProject knows the key holder by.
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
 /// Provider, address and model of the agent. `None` leaves a value unchanged; an empty
 /// address means „directly at the provider“, an empty model removes the name.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
@@ -167,6 +198,9 @@ pub struct ConfigChange {
     /// `[github_projects]`: the projects and fields of GitHub Projects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub github_projects: Option<GitHubProjectsInput>,
+    /// `[openproject]`: the address and projects of OpenProject.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openproject: Option<OpenProjectInput>,
 }
 
 /// Response to `PUT /api/config`.
@@ -234,6 +268,9 @@ pub struct Setup {
     /// The settings of GitHub Projects.
     #[serde(default)]
     pub github_projects: GitHubProjectsSetup,
+    /// The settings of OpenProject.
+    #[serde(default)]
+    pub openproject: OpenProjectSetup,
 }
 
 impl Setup {

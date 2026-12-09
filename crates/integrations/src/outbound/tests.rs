@@ -62,6 +62,7 @@ fn item(id: &str, key: &str, source: Source) -> Item {
         project: None,
         co_assignees: Vec::new(),
         milestone: None,
+        open_project: None,
     }
 }
 

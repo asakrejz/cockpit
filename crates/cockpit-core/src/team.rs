@@ -18,8 +18,8 @@ pub enum LoadLevel {
     Full,
 }
 
-/// Where an entry comes from: Jira, or GitHub (pull requests and GitHub
-/// Projects tickets).
+/// Where an entry comes from: the tracker (Jira, OpenProject), or GitHub (pull requests and
+/// GitHub Projects tickets).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
     Jira,
@@ -29,7 +29,7 @@ pub enum Side {
 impl Side {
     pub fn of(source: Source) -> Self {
         match source {
-            Source::Jira => Side::Jira,
+            Source::Jira | Source::OpenProject => Side::Jira,
             Source::GitHub | Source::GitHubProject => Side::GitHub,
         }
     }

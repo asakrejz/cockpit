@@ -74,6 +74,7 @@ fn name(source: Source) -> &'static str {
         Source::Jira => "Jira",
         Source::GitHub => "GitHub",
         Source::GitHubProject => "GitHub Projects",
+        Source::OpenProject => "OpenProject",
     }
 }
 

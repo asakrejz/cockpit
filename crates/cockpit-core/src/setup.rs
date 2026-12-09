@@ -29,6 +29,7 @@ pub const KEY_NAMES: &[&str] = &[
     "atlassian-oauth",
     "agent-key",
     "jira",
+    "openproject",
     "github",
     "github-webhook",
     "jira-webhook",
@@ -44,9 +45,11 @@ pub const MAX_KEYS: usize = 4096;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Container,
-    /// Where the tickets come from: Jira or GitHub Projects.
+    /// Where the tickets come from: Jira, GitHub Projects or OpenProject.
     Source,
     Jira,
+    /// OpenProject as the source of tickets.
+    OpenProject,
     GitHub,
     /// GitHub Projects as the source of tickets.
     Projects,
@@ -56,10 +59,11 @@ pub enum Step {
 }
 
 impl Step {
-    pub const ALL: [Step; 8] = [
+    pub const ALL: [Step; 9] = [
         Step::Container,
         Step::Source,
         Step::Jira,
+        Step::OpenProject,
         Step::GitHub,
         Step::Projects,
         Step::Model,
@@ -73,6 +77,7 @@ impl Step {
             Step::Container => msg!(SetupStepContainer),
             Step::Source => msg!(SetupStepSource),
             Step::Jira => msg!(SetupStepJira),
+            Step::OpenProject => msg!(SetupStepOpenproject),
             Step::GitHub => msg!(SetupStepGithub),
             Step::Projects => msg!(SetupStepProjects),
             Step::Model => msg!(SetupStepModel),
@@ -94,11 +99,12 @@ impl Step {
     }
 
     /// Is the step part of the assistant for this ticket provider? The step „Jira“ only for
-    /// Jira, the step „GitHub Projects“ only for GitHub Projects; GitHub itself (the connection
-    /// for pull requests) is a step of its own either way.
+    /// Jira, „GitHub Projects“ only for GitHub Projects, „OpenProject“ only for OpenProject;
+    /// GitHub itself (the connection for pull requests) is a step of its own either way.
     pub fn shown(self, from: crate::TicketProvider) -> bool {
         match self {
             Step::Jira => from == crate::TicketProvider::Jira,
+            Step::OpenProject => from == crate::TicketProvider::OpenProject,
             Step::Projects => from == crate::TicketProvider::GitHubProjects,
             _ => true,
         }
@@ -152,6 +158,7 @@ impl Step {
             Step::Container => "container",
             Step::Source => "source",
             Step::Jira => "jira",
+            Step::OpenProject => "openproject",
             Step::GitHub => "github",
             Step::Projects => "projects",
             Step::Model => "model",
@@ -238,7 +245,8 @@ pub fn nothing_set_up(
         || setup.atlassian_client_id.is_some()
         || setup.github_client_id.is_some()
         || !setup.github_repos.is_empty()
-        || !setup.jira_site.is_empty())
+        || !setup.jira_site.is_empty()
+        || !setup.openproject.url.is_empty())
 }
 
 /// GitHub events the webhook should send.

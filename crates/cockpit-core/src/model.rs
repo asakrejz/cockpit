@@ -20,6 +20,8 @@ pub enum Source {
     /// the sync state and the removal of vanished entries are per source, so the pull request sync
     /// never removes an issue and the project sync never a pull request.
     GitHubProject,
+    /// Work packages of OpenProject, used as tickets.
+    OpenProject,
 }
 
 impl Source {
@@ -28,6 +30,7 @@ impl Source {
             Source::Jira => "Jira",
             Source::GitHub => "GitHub",
             Source::GitHubProject => "GitHub Projects",
+            Source::OpenProject => "OpenProject",
         }
     }
 }
@@ -93,11 +96,13 @@ pub enum SourceFilter {
     GitHub,
     /// Tickets from GitHub Projects.
     GitHubProject,
+    /// Tickets from OpenProject.
+    OpenProject,
 }
 
 impl SourceFilter {
     /// The IDs, in display order.
-    pub const IDS: &'static [&'static str] = &["all", "jira", "github", "project"];
+    pub const IDS: &'static [&'static str] = &["all", "jira", "github", "project", "openproject"];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -105,6 +110,7 @@ impl SourceFilter {
             SourceFilter::Jira => "jira",
             SourceFilter::GitHub => "github",
             SourceFilter::GitHubProject => "project",
+            SourceFilter::OpenProject => "openproject",
         }
     }
 
@@ -114,6 +120,7 @@ impl SourceFilter {
             SourceFilter::Jira,
             SourceFilter::GitHub,
             SourceFilter::GitHubProject,
+            SourceFilter::OpenProject,
         ]
         .into_iter()
         .find(|f| f.id() == id)
@@ -125,6 +132,7 @@ impl SourceFilter {
             SourceFilter::Jira => source == Source::Jira,
             SourceFilter::GitHub => source == Source::GitHub,
             SourceFilter::GitHubProject => source == Source::GitHubProject,
+            SourceFilter::OpenProject => source == Source::OpenProject,
         }
     }
 }
@@ -233,6 +241,19 @@ pub struct Item {
     /// Milestone of an issue, `None` = none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub milestone: Option<String>,
+    /// OpenProject only: the project the work package belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_project: Option<OpenProjectRef>,
+}
+
+/// The OpenProject project of a work package: its identifier (the readable short name in
+/// addresses, such as `demo-project`) and its name.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenProjectRef {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
 }
 
 /// The team of a ticket: the Atlassian team's ID (a UUID) and its name.
@@ -366,8 +387,9 @@ impl Item {
         self.kind == Kind::Ticket
     }
 
-    /// The Jira project of a ticket: the part of the key before the hyphen
-    /// (`BAU-142` → `BAU`). Pull requests and other entries have none.
+    /// The project of a Jira or OpenProject ticket: for Jira the part of the key before the
+    /// hyphen (`BAU-142` → `BAU`), for OpenProject the identifier of its project. Pull requests
+    /// and other entries have none.
     ///
     /// ```
     /// use cockpit_core::demo;
@@ -376,13 +398,19 @@ impl Item {
     /// assert_eq!(ws.item_by_key("#87").unwrap().project(), None);
     /// ```
     pub fn project(&self) -> Option<&str> {
-        if self.source != Source::Jira {
-            return None;
+        match self.source {
+            Source::Jira => self
+                .key
+                .split_once('-')
+                .map(|(p, _)| p)
+                .filter(|p| is_project_key(p)),
+            Source::OpenProject => self
+                .open_project
+                .as_ref()
+                .map(|p| p.id.as_str())
+                .filter(|p| !p.is_empty()),
+            Source::GitHub | Source::GitHubProject => None,
         }
-        self.key
-            .split_once('-')
-            .map(|(p, _)| p)
-            .filter(|p| is_project_key(p))
     }
 
     /// The Jira project this entry belongs to: for a ticket its own ([`Item::project`]); for a

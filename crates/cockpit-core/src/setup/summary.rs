@@ -36,6 +36,22 @@ pub fn jira_check_text(cause: JiraCause, name: Option<&str>) -> Msg {
     }
 }
 
+/// The plain text for the result of the OpenProject connection test. Never names the key.
+pub fn openproject_check_text(cause: JiraCause, name: Option<&str>) -> Msg {
+    match cause {
+        JiraCause::Ok => match name.filter(|n| !n.is_empty()) {
+            Some(n) => msg!(CoreSetupOpenprojectOkName, name = n),
+            None => msg!(CoreSetupOpenprojectOk),
+        },
+        JiraCause::Details => msg!(CoreSetupOpenprojectDetails),
+        JiraCause::Address => msg!(CoreSetupOpenprojectAddress),
+        JiraCause::Token => msg!(CoreSetupOpenprojectToken),
+        JiraCause::Permission => msg!(CoreSetupOpenprojectPermission),
+        JiraCause::Reachable => msg!(CoreSetupOpenprojectReachable),
+        JiraCause::Other => msg!(CoreSetupOpenprojectOther),
+    }
+}
+
 /// How well an item of the summary stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -64,6 +80,8 @@ pub struct Snapshot {
     pub setup: Setup,
     pub jira: ServiceStatus,
     pub github: ServiceStatus,
+    /// OpenProject has its address and its key.
+    pub openproject: bool,
     pub endpoint: EndpointStatus,
     pub container: ContainerStatus,
     /// Whether the real agent can start (image built, everything set up).
@@ -237,6 +255,7 @@ pub fn summary(s: &Snapshot) -> Vec<Line> {
         text: match from {
             crate::TicketProvider::Jira => msg!(CoreSetupSourceJira),
             crate::TicketProvider::GitHubProjects => msg!(CoreSetupSourceProjects),
+            crate::TicketProvider::OpenProject => msg!(CoreSetupSourceOpenproject),
         },
         step: Step::Source,
     });
@@ -244,9 +263,40 @@ pub fn summary(s: &Snapshot) -> Vec<Line> {
     match from {
         crate::TicketProvider::Jira => lines.extend([jira, github]),
         crate::TicketProvider::GitHubProjects => lines.extend([github, projects_line(s)]),
+        crate::TicketProvider::OpenProject => lines.extend([openproject_line(s), github]),
     }
     lines.push(model);
     lines
+}
+
+/// The OpenProject row: address and key (OpenProject has no other way to sign in), and which
+/// projects are read.
+fn openproject_line(s: &Snapshot) -> Line {
+    let e = &s.setup;
+    let missing: Vec<Msg> = [
+        (e.openproject.url.is_empty(), msg!(CoreSetupMissingAddress)),
+        (!e.has_key("openproject"), msg!(CoreSetupMissingKey)),
+    ]
+    .into_iter()
+    .filter_map(|(missing, what)| missing.then_some(what))
+    .collect();
+    let (tone, text) = match (missing.len(), s.openproject) {
+        (_, true) => (Tone::Good, msg!(CoreSetupOpenprojectConnected)),
+        (2, _) => (Tone::Open, msg!(CoreSetupOpenprojectNotSetUp)),
+        (_, _) => (
+            Tone::Open,
+            msg!(
+                CoreSetupOpenprojectIncomplete,
+                what = ArgValue::joined(missing, ", ")
+            ),
+        ),
+    };
+    Line {
+        name: msg!(CoreSetupNameOpenproject),
+        tone,
+        text,
+        step: Step::OpenProject,
+    }
 }
 
 /// The GitHub Projects row: which projects the tickets come from.

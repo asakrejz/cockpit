@@ -2,6 +2,7 @@
 setup.step_container = Container
 setup.step_source = Tickets
 setup.step_jira = Jira
+setup.step_openproject = OpenProject
 setup.step_github = GitHub
 setup.step_projects = GitHub Projects
 setup.step_model = Model

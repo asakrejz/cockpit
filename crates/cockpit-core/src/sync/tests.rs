@@ -53,6 +53,7 @@ fn ticket(key: &str, title: &str) -> Item {
         project: None,
         co_assignees: Vec::new(),
         milestone: None,
+        open_project: None,
     }
 }
 

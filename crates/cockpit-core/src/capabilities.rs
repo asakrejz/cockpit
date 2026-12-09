@@ -27,6 +27,10 @@ pub enum IterationKind {
     /// An iteration field of a project, set like the other project fields. A project may have
     /// none.
     ProjectField,
+    /// The versions of a project (OpenProject): a ticket has at most one, and the project lists
+    /// them with a status and dates. They group the planning view; whether a ticket can move
+    /// between them is a feature of its own ([`Capabilities::moves_between_sprints`]).
+    Version,
 }
 
 /// What a new ticket of a provider is made of, beyond title and description.
@@ -129,13 +133,29 @@ impl Capabilities {
                 attachments: false,
                 markdown: true,
             },
+            // Reading only: every change is a feature the module has to learn first.
+            Source::OpenProject => Capabilities {
+                iteration: Some(IterationKind::Version),
+                markdown: true,
+                ..Capabilities::NONE
+            },
             Source::GitHub => Capabilities::NONE,
         }
     }
 
-    /// Can a ticket move between sprints and the backlog (sprint row, planning view)?
+    /// Can a ticket move between sprints and the backlog (sprint row, moves of the planning
+    /// view)?
     pub fn moves_between_sprints(&self) -> bool {
         self.iteration == Some(IterationKind::Sprint)
+    }
+
+    /// Does the provider group its tickets by sprint or version, so that the planning view has
+    /// sections (moving between them is [`Capabilities::moves_between_sprints`])?
+    pub fn plans_in_iterations(&self) -> bool {
+        matches!(
+            self.iteration,
+            Some(IterationKind::Sprint | IterationKind::Version)
+        )
     }
 }
 
@@ -145,6 +165,7 @@ impl TicketProvider {
         match self {
             TicketProvider::Jira => Capabilities::of(Source::Jira),
             TicketProvider::GitHubProjects => Capabilities::of(Source::GitHubProject),
+            TicketProvider::OpenProject => Capabilities::of(Source::OpenProject),
         }
     }
 }
