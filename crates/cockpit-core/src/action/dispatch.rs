@@ -135,7 +135,7 @@ impl Workspace {
                 value,
             } => self.perform_set_project_field(item, field_id, value),
             // create_ticket.rs: a new ticket at the provider
-            Action::CreateTicket(new) => self.perform_create_ticket(new, at_ms),
+            Action::CreateTicket(new) => self.perform_create_ticket(*new, at_ms),
             Action::ConvertDraft {
                 item,
                 repo,

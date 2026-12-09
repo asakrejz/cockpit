@@ -567,7 +567,7 @@ fn new_issue(
     status: Option<TicketStatus>,
     created: Option<CreatedIssue>,
 ) -> Action {
-    Action::CreateTicket(NewTicket {
+    Action::CreateTicket(Box::new(NewTicket {
         provider: Some(TicketProvider::GitHubProjects),
         project: project.into(),
         title: title.into(),
@@ -576,7 +576,7 @@ fn new_issue(
         repo: Some(repo.into()),
         created: created.map(CreatedTicket::GitHubIssue),
         ..NewTicket::default()
-    })
+    }))
 }
 
 fn created(repo: &str, number: u32) -> CreatedIssue {

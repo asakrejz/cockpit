@@ -27,7 +27,7 @@ fn jira(project: &str, title: &str, created: Option<CreatedTicket>) -> NewTicket
 }
 
 fn create(project: &str, title: &str, created: Option<CreatedTicket>) -> Action {
-    Action::CreateTicket(jira(project, title, created))
+    Action::CreateTicket(Box::new(jira(project, title, created)))
 }
 
 #[test]
@@ -76,14 +76,14 @@ fn empty_texts_bad_keys_and_foreign_answers_are_refused() {
         create("bau-1", "Login fails", answer("bau-999", "BAU-999")),
         create("BAU", "Login fails", answer("web-3", "WEB-3")),
         create("BAU", "Login fails", answer(" ", "BAU-999")),
-        Action::CreateTicket(NewTicket {
+        Action::CreateTicket(Box::new(NewTicket {
             issue_type: Some(" ".into()),
             ..jira("BAU", "Login fails", answer("bau-999", "BAU-999"))
-        }),
-        Action::CreateTicket(NewTicket {
+        })),
+        Action::CreateTicket(Box::new(NewTicket {
             issue_type: None,
             ..jira("BAU", "Login fails", answer("bau-999", "BAU-999"))
-        }),
+        })),
     ] {
         assert_eq!(
             w.apply(action.clone(), Actor::User, 1),
@@ -104,12 +104,12 @@ fn the_same_answer_twice_books_one_ticket() {
 
 /// `create` with the optional choices of the dialog.
 fn with_choices(sprint: Option<Sprint>, assignee: Option<Person>) -> Action {
-    Action::CreateTicket(NewTicket {
+    Action::CreateTicket(Box::new(NewTicket {
         iteration: sprint,
         assignee,
         priority: Some(Priority::Highest),
         ..jira("BAU", "Login fails", answer("bau-999", "BAU-999"))
-    })
+    }))
 }
 
 fn sprint(id: &str, name: &str, state: SprintState) -> Sprint {
@@ -182,7 +182,7 @@ fn an_action_without_the_choices_still_reads() {
 }
 
 fn with_fields(fields: &[(&str, RequiredFieldInput)]) -> Action {
-    Action::CreateTicket(NewTicket {
+    Action::CreateTicket(Box::new(NewTicket {
         issue_type: Some("Epic".into()),
         description: String::new(),
         fields: fields
@@ -193,7 +193,7 @@ fn with_fields(fields: &[(&str, RequiredFieldInput)]) -> Action {
             })
             .collect(),
         ..jira("BAU", "Login", answer("bau-999", "BAU-999"))
-    })
+    }))
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn an_action_without_fields_still_reads() {
     .unwrap();
     assert!(matches!(
         action,
-        Action::CreateTicket(NewTicket { fields, .. }) if fields.is_empty()
+        Action::CreateTicket(new) if new.fields.is_empty()
     ));
 }
 
@@ -300,7 +300,7 @@ fn what_a_provider_does_not_take_stops_the_creation() {
     ];
     for new in refused {
         assert_eq!(
-            w.apply(Action::CreateTicket(new.clone()), Actor::User, 1),
+            w.apply(Action::CreateTicket(Box::new(new.clone())), Actor::User, 1),
             Err(ActionError::NotOffered),
             "{new:?}"
         );
@@ -311,7 +311,7 @@ fn what_a_provider_does_not_take_stops_the_creation() {
         ..project_issue()
     };
     assert_eq!(
-        w.apply(Action::CreateTicket(no_repo), Actor::User, 1),
+        w.apply(Action::CreateTicket(Box::new(no_repo)), Actor::User, 1),
         Err(ActionError::InvalidInput)
     );
     assert_eq!(w, before);
@@ -335,7 +335,7 @@ fn assignee_and_priority_are_taken_by_both_providers() {
         ..project_issue()
     };
     assert!(matches!(
-        w.apply(Action::CreateTicket(new), Actor::User, 1),
+        w.apply(Action::CreateTicket(Box::new(new)), Actor::User, 1),
         Err(ActionError::UnknownField(_))
     ));
 }
@@ -348,7 +348,7 @@ fn without_a_provider_the_backend_has_to_decide() {
         ..jira("BAU", "Login fails", answer("bau-999", "BAU-999"))
     };
     assert_eq!(
-        w.apply(Action::CreateTicket(new), Actor::User, 1),
+        w.apply(Action::CreateTicket(Box::new(new)), Actor::User, 1),
         Err(ActionError::NeedsBackend)
     );
 }
@@ -368,7 +368,7 @@ fn an_answer_of_the_other_provider_is_not_booked() {
         ..jira("BAU", "Login fails", None)
     };
     assert_eq!(
-        w.apply(Action::CreateTicket(new), Actor::User, 1),
+        w.apply(Action::CreateTicket(Box::new(new)), Actor::User, 1),
         Err(ActionError::InvalidInput)
     );
 }

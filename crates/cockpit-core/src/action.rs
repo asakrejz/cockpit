@@ -149,7 +149,7 @@ pub enum Action {
     /// [`Action::MoveToSprint`], [`Action::AssignTicket`] and [`Action::SetPriority`] once the
     /// ticket exists.
     #[serde(alias = "CreateJiraTicket", alias = "CreateIssue")]
-    CreateTicket(crate::NewTicket),
+    CreateTicket(Box<crate::NewTicket>),
     /// Turns a draft issue of the project into an issue of `repo`. `created` is filled in by the
     /// backend, as for [`Action::CreateTicket`].
     ConvertDraft {

@@ -355,7 +355,7 @@ pub(super) fn NewIssue(store: Store) -> impl IntoView {
         if t.trim().is_empty() || r.trim().is_empty() || project.get_untracked().is_empty() {
             return;
         }
-        let _ = store.dispatch(Action::CreateTicket(NewTicket {
+        let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
             provider: Some(TicketProvider::GitHubProjects),
             project: project.get_untracked(),
             repo: Some(r.trim().to_string()),
@@ -363,7 +363,7 @@ pub(super) fn NewIssue(store: Store) -> impl IntoView {
             description: body.get_untracked(),
             status: TicketStatus::from_id(&status.get_untracked()),
             ..NewTicket::default()
-        }));
+        })));
         title.set(String::new());
         body.set(String::new());
         open.set(false);

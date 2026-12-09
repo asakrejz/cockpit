@@ -134,7 +134,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         if !ready() {
             return;
         }
-        let _ = store.dispatch(Action::CreateTicket(NewTicket {
+        let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
             provider: Some(TicketProvider::Jira),
             project: project.get_untracked(),
             issue_type: Some(issue_type.get_untracked()),
@@ -145,7 +145,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
             priority: choices.priority.get_untracked(),
             fields: required.fields(),
             ..NewTicket::default()
-        }));
+        })));
         required.clear();
         summary.set(String::new());
         description.set(String::new());

@@ -36,7 +36,7 @@ fn outward() -> Vec<Action> {
             item: "bau142".into(),
             sprint: None,
         },
-        Action::CreateTicket(crate::NewTicket {
+        Action::CreateTicket(Box::new(crate::NewTicket {
             provider: Some(crate::TicketProvider::Jira),
             project: "BAU".into(),
             issue_type: Some("Task".into()),
@@ -47,7 +47,7 @@ fn outward() -> Vec<Action> {
                 url: String::new(),
             })),
             ..crate::NewTicket::default()
-        }),
+        })),
         Action::SendReview {
             review: 87.into(),
             comment: "Looks good".into(),

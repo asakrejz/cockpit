@@ -685,7 +685,10 @@ fn old_create_and_select_actions_read_as_the_provider_neutral_ones() {
         ("Login fails", "Steps")
     );
     assert_eq!(jira.issue_type.as_deref(), Some("Task"));
-    assert_eq!(jira.iteration.map(|s| s.id), Some("31".to_string()));
+    assert_eq!(
+        jira.iteration.as_ref().map(|s| s.id.clone()),
+        Some("31".to_string())
+    );
     assert_eq!(jira.priority, Some(cockpit_core::Priority::High));
     assert_eq!(jira.fields.len(), 1);
     assert!(matches!(
@@ -707,7 +710,7 @@ fn old_create_and_select_actions_read_as_the_provider_neutral_ones() {
     ));
     // Written again, only the new names appear.
     let again = serde_json::to_string(&[
-        Action::CreateTicket(jira_again()),
+        Action::CreateTicket(Box::new(jira_again())),
         Action::SelectProject { project: None },
     ])
     .unwrap();

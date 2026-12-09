@@ -315,25 +315,25 @@ pub(super) fn every_action() -> Vec<Action> {
             field_id: "F_prio".into(),
             value: Some(FieldInput::Select("o_high".into())),
         },
-        Action::CreateTicket(cockpit_core::NewTicket {
+        Action::CreateTicket(Box::new(cockpit_core::NewTicket {
             provider: Some(cockpit_core::TicketProvider::GitHubProjects),
             project: "PVT_1".into(),
             repo: Some("a/x".into()),
             title: "Title".into(),
             ..Default::default()
-        }),
+        })),
         Action::ConvertDraft {
             item: draft(),
             repo: "a/x".into(),
             created: None,
         },
-        Action::CreateTicket(cockpit_core::NewTicket {
+        Action::CreateTicket(Box::new(cockpit_core::NewTicket {
             provider: Some(cockpit_core::TicketProvider::Jira),
             project: "BAU".into(),
             issue_type: Some("Task".into()),
             title: "Title".into(),
             ..Default::default()
-        }),
+        })),
         // Review
         Action::Decide {
             review: pr(),

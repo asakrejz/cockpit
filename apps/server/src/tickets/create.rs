@@ -25,7 +25,7 @@ impl AppState {
         &self,
         action: Action,
     ) -> Result<ActionResponse, ActionFailure> {
-        let Action::CreateTicket(mut new) = action else {
+        let Action::CreateTicket(new) = action else {
             return Err(ActionFailure::Internal);
         };
         let inner = &self.inner;
@@ -35,13 +35,14 @@ impl AppState {
         let Some(tickets) = services.tickets.as_ref().filter(|t| t.provider() == wanted) else {
             return Err(ActionFailure::Plan(not_set_up(wanted)));
         };
+        let mut new = *new;
         new.provider = Some(wanted);
         new.created = None;
         let before = inner.live.copy();
         let trial = new.with_trial_answer().ok_or(ActionFailure::Internal)?;
         before
             .clone()
-            .apply(Action::CreateTicket(trial), Actor::User, now_ms())
+            .apply(Action::CreateTicket(Box::new(trial)), Actor::User, now_ms())
             .map_err(ActionFailure::Rule)?;
 
         let made = tickets.create(&new, &before).await.map_err(|e| {
@@ -62,7 +63,7 @@ impl AppState {
             ..new
         };
         let mut answer = match self
-            .local_apply(Action::CreateTicket(done), Actor::User)
+            .local_apply(Action::CreateTicket(Box::new(done)), Actor::User)
             .await
         {
             Ok(answer) => answer,
