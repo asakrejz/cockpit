@@ -63,3 +63,11 @@ fn an_entry_has_the_features_of_its_source() {
         assert_eq!(item.capabilities(), Capabilities::of(item.source));
     }
 }
+
+#[test]
+fn a_provider_has_the_features_of_its_source() {
+    for provider in crate::TicketProvider::ALL {
+        assert_eq!(provider.capabilities(), Capabilities::of(provider.source()));
+        assert!(provider.capabilities().create.is_some());
+    }
+}

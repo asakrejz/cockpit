@@ -6,6 +6,7 @@
 //! with the caller: labels and closing need an issue (not a draft item), converting needs a draft
 //! item.
 
+use crate::TicketProvider;
 use crate::model::{Item, Source};
 
 /// Whose list of people a ticket can be assigned to.
@@ -135,6 +136,16 @@ impl Capabilities {
     /// Can a ticket move between sprints and the backlog (sprint row, planning view)?
     pub fn moves_between_sprints(&self) -> bool {
         self.iteration == Some(IterationKind::Sprint)
+    }
+}
+
+impl TicketProvider {
+    /// What this provider can do, the same as [`Capabilities::of`] its source.
+    pub const fn capabilities(self) -> Capabilities {
+        match self {
+            TicketProvider::Jira => Capabilities::of(Source::Jira),
+            TicketProvider::GitHubProjects => Capabilities::of(Source::GitHubProject),
+        }
     }
 }
 
