@@ -29,7 +29,12 @@ fn every_source_offers_exactly_its_features() {
     assert_eq!(has(|c| c.plans_in_iterations()), [Y, N, N, Y]);
 
     assert_eq!(
-        [jira.assign, project.assign, pulls.assign, open_project.assign],
+        [
+            jira.assign,
+            project.assign,
+            pulls.assign,
+            open_project.assign
+        ],
         [
             Some(AssigneesOf::Project),
             Some(AssigneesOf::Repository),

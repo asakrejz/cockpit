@@ -21,10 +21,16 @@ fn steps_walk_forward_and_back() {
 fn steps_are_numbered_among_the_shown_ones() {
     use crate::TicketProvider;
     assert_eq!(Step::count(TicketProvider::Jira), Step::ALL.len() - 2);
-    assert_eq!(Step::count(TicketProvider::OpenProject), Step::ALL.len() - 2);
+    assert_eq!(
+        Step::count(TicketProvider::OpenProject),
+        Step::ALL.len() - 2
+    );
     assert_eq!(Step::Projects.number(TicketProvider::Jira), None);
     assert_eq!(Step::OpenProject.number(TicketProvider::Jira), None);
-    assert_eq!(Step::OpenProject.number(TicketProvider::OpenProject), Some(3));
+    assert_eq!(
+        Step::OpenProject.number(TicketProvider::OpenProject),
+        Some(3)
+    );
     assert_eq!(Step::Jira.number(TicketProvider::OpenProject), None);
     assert_eq!(Step::Model.number(TicketProvider::Jira), Some(5));
     assert_eq!(Step::Jira.number(TicketProvider::GitHubProjects), None);

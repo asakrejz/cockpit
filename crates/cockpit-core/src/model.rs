@@ -465,6 +465,15 @@ impl Item {
     }
 }
 
+/// Is this a usable project name for the planning view: a Jira key or an OpenProject identifier
+/// (`demo-project`)? A letter first, then letters, digits, `_` or `-`.
+pub fn is_project_id(id: &str) -> bool {
+    id.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
 /// Is this a valid Jira project key? A letter first, then letters, digits
 /// or `_`. This way nothing slips into a JQL query.
 pub fn is_project_key(key: &str) -> bool {
