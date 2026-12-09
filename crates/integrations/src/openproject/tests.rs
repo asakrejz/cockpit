@@ -72,7 +72,12 @@ fn a_version_is_closed_planned_or_active() {
     assert_eq!(state("open", Some("soon")), SprintState::Active);
     let s = version_to_sprint(&version("open", Some("2024-05-01")), TODAY);
     assert_eq!(
-        (s.id.as_str(), s.name.as_str(), s.start.as_str(), s.end.as_str()),
+        (
+            s.id.as_str(),
+            s.name.as_str(),
+            s.start.as_str(),
+            s.end.as_str()
+        ),
         ("7", "Release 1.0", "2024-05-01", "2024-06-30")
     );
     assert_eq!(s.jira_id(), Some(7), "the number is what a move will need");
@@ -98,10 +103,14 @@ fn data() -> Data {
     Data {
         statuses: json::<Collection<Status>>(include_str!("../../tests/fixtures/op_statuses.json"))
             .into_elements(),
-        projects: json::<Collection<Project>>(include_str!("../../tests/fixtures/op_projects.json"))
-            .into_elements(),
-        versions: json::<Collection<Version>>(include_str!("../../tests/fixtures/op_versions.json"))
-            .into_elements(),
+        projects: json::<Collection<Project>>(include_str!(
+            "../../tests/fixtures/op_projects.json"
+        ))
+        .into_elements(),
+        versions: json::<Collection<Version>>(include_str!(
+            "../../tests/fixtures/op_versions.json"
+        ))
+        .into_elements(),
         packages: json::<Collection<WorkPackage>>(include_str!(
             "../../tests/fixtures/op_work_packages_demo.json"
         ))
@@ -130,7 +139,10 @@ fn a_work_package_assigned_to_me_is_mine_with_everything_mapped() {
     assert_eq!(item.title, "Login page shows a blank screen");
     assert_eq!(item.description, "Steps:\n\n1. Open `/login`\n2. Wait");
     assert!(item.description_rich.is_none());
-    assert_eq!((item.scope, item.reason), (Scope::Mine, ReasonKind::Assigned));
+    assert_eq!(
+        (item.scope, item.reason),
+        (Scope::Mine, ReasonKind::Assigned)
+    );
     assert!(item.owner.me);
     assert_eq!(item.status, TicketStatus::InProgress);
     assert_eq!(item.priority, Priority::High);
@@ -159,7 +171,10 @@ fn a_work_package_assigned_to_me_is_mine_with_everything_mapped() {
 fn an_unassigned_work_package_is_the_teams_and_my_own_authorship_is_marked() {
     let d = data();
     let item = work_package_to_item(&d.packages[1], &look(&d));
-    assert_eq!((item.scope, item.reason), (Scope::Team, ReasonKind::Comment));
+    assert_eq!(
+        (item.scope, item.reason),
+        (Scope::Team, ReasonKind::Comment)
+    );
     assert!(item.owner.nobody);
     assert_eq!(item.status, TicketStatus::Open);
     assert_eq!(item.priority, Priority::Medium);
@@ -176,7 +191,10 @@ fn a_status_the_list_lacks_still_maps_by_its_title_and_an_unknown_project_by_its
     d.versions.clear();
     let item = work_package_to_item(&d.packages[0], &look(&d));
     assert_eq!(item.status, TicketStatus::InProgress);
-    assert!(item.sprint.is_none(), "a version nobody listed is no section");
+    assert!(
+        item.sprint.is_none(),
+        "a version nobody listed is no section"
+    );
     let project = item.open_project.as_ref().unwrap();
     assert_eq!(
         (project.id.as_str(), project.name.as_str()),
@@ -204,7 +222,11 @@ fn comments_skip_entries_without_text_and_mark_my_own() {
         json::<Collection<Activity>>(include_str!("../../tests/fixtures/op_activities_101.json"))
             .into_elements();
     let comments = comments_to_core(&list, 5);
-    assert_eq!(comments.len(), 2, "the change without a comment is left out");
+    assert_eq!(
+        comments.len(),
+        2,
+        "the change without a comment is left out"
+    );
     assert_eq!(comments[0].text, "I can reproduce this on **Firefox**.");
     assert_eq!(comments[0].author.name, "Bob Builder");
     assert!(!comments[0].own);

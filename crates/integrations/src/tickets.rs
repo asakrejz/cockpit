@@ -302,8 +302,6 @@ pub(crate) async fn execute(
         (TicketCall::OpenProject(c), Some(TicketService::OpenProject(o))) => o.execute(c).await,
         (TicketCall::Jira(_), _) => Err(Error::Coded(msg!(IntegrationsJiraNotSetUp))),
         (TicketCall::GitHubProjects(_), _) => Err(Error::Coded(msg!(IntegrationsPlanProjectsOff))),
-        (TicketCall::OpenProject(_), _) => {
-            Err(Error::Coded(msg!(IntegrationsOpenprojectNotSetUp)))
-        }
+        (TicketCall::OpenProject(_), _) => Err(Error::Coded(msg!(IntegrationsOpenprojectNotSetUp))),
     }
 }

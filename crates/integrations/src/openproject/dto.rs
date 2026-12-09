@@ -52,7 +52,10 @@ impl Link {
 
     /// The title, if there is a link at all.
     pub fn title(&self) -> Option<&str> {
-        self.title.as_deref().map(str::trim).filter(|t| !t.is_empty())
+        self.title
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
     }
 }
 

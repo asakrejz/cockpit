@@ -102,7 +102,10 @@ pub fn work_package_to_item(wp: &WorkPackage, look: &Lookups<'_>) -> Item {
     } else {
         (ReasonKind::Comment, msg!(ReasonInProject), Scope::Team)
     };
-    let status = l.status.id().and_then(|id| look.statuses.iter().find(|s| s.id == id));
+    let status = l
+        .status
+        .id()
+        .and_then(|id| look.statuses.iter().find(|s| s.id == id));
     let key = item_key(wp.id);
     Item {
         id: text::id_from(&[&key]),
@@ -186,7 +189,11 @@ pub fn comments_to_core(activities: &[Activity], me: u64) -> Vec<Comment> {
             let own = a.links.user.id() == Some(me);
             let name = a.links.user.title().unwrap_or_default();
             Some(Comment {
-                author: if own { Person::me() } else { text::person(name) },
+                author: if own {
+                    Person::me()
+                } else {
+                    text::person(name)
+                },
                 time: String::new(),
                 created_ms: time::parse_iso(&a.created_at).map(|s| s.max(0) as u64 * 1000),
                 text: raw.to_string(),
