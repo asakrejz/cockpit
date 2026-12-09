@@ -139,7 +139,6 @@ pub(super) fn detail(
         }
     });
 
-    let ticket_key = item.key.clone();
     // The Jira project of a ticket that can move between the sprints of its board and the backlog.
     let sprint_project = item
         .project()
@@ -183,7 +182,7 @@ pub(super) fn detail(
             <li>
                 <div class="ui-list__row ui-flex-wrap">
                     <span class="ui-list__title">{t!(InboxDetailAssignedTo)}</span>
-                    <AssigneeField store=store item=id.get_value() key=ticket_key />
+                    <AssigneeField store=store item=id.get_value() />
                 </div>
             </li>
         }

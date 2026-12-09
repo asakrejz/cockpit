@@ -9,23 +9,35 @@
 use std::time::Duration;
 
 use super::*;
-use cockpit_core::{AssigneesOf, is_project_key, people_search};
+use cockpit_core::{AssigneesOf, people_search};
 use leptos::task::spawn_local;
 
-/// Pause in typing before Jira is asked.
+/// Pause in typing before the provider is asked.
 const DEBOUNCE: Duration = Duration::from_millis(250);
 const ME: &str = "me";
 const NOBODY: &str = "unassigned";
 /// The quick choice that stands for no choice.
 const DEFAULT: &str = "default";
 
-/// Whom to ask for suggestions.
+/// Whom to ask for suggestions: what [`AssigneesOf`] says the provider lists people of.
 #[derive(Clone)]
 pub(super) enum Ask {
-    /// The Jira project (its key).
-    Jira(String),
-    /// The repo of the issue.
-    GitHub(String),
+    /// The project (its key).
+    Project(String),
+    /// The repository of the issue (`owner/name`).
+    Repository(String),
+}
+
+impl Ask {
+    /// The question for a provider that lists the people `of`, if the project or repository
+    /// it needs is known.
+    pub(super) fn of(of: AssigneesOf, project: &str, repo: &str) -> Option<Ask> {
+        let (project, repo) = (project.trim(), repo.trim());
+        match of {
+            AssigneesOf::Project => (!project.is_empty()).then(|| Ask::Project(project.into())),
+            AssigneesOf::Repository => (!repo.is_empty()).then(|| Ask::Repository(repo.into())),
+        }
+    }
 }
 
 /// The text a chosen person shows in the field.
@@ -37,24 +49,19 @@ pub(super) fn person_label(person: &Person) -> String {
     }
 }
 
-/// The person picker for one ticket (`item` is the id, `key` e.g. `BAU-142`).
+/// The person picker for one ticket (`item` is the id). The suggestions come from where the
+/// provider of the ticket lists its people: the project of the ticket or the repository of the
+/// issue.
 #[component]
-pub(super) fn AssigneeField(store: Store, item: String, key: String) -> impl IntoView {
-    // Where the suggestions come from: the Jira project of the key, or for an issue of a GitHub
-    // project the people the issue's repo lets you assign.
-    let github_repo = store.ws.with_untracked(|w| {
-        w.item(&item)
-            .filter(|i| i.capabilities().assign == Some(AssigneesOf::Repository))
-            .and_then(|i| i.repo.clone())
+pub(super) fn AssigneeField(store: Store, item: String) -> impl IntoView {
+    let ask = store.ws.with_untracked(|w| {
+        let item = w.item(&item)?;
+        Ask::of(
+            item.capabilities().assign?,
+            item.project().unwrap_or_default(),
+            item.repo.as_deref().unwrap_or_default(),
+        )
     });
-    let ask = match github_repo {
-        Some(repo) => Some(Ask::GitHub(repo)),
-        None => key
-            .split('-')
-            .next()
-            .filter(|p| is_project_key(p))
-            .map(|p| Ask::Jira(p.to_string())),
-    };
     let id = StoredValue::new(item);
 
     // The current assignee as the text of the field.
@@ -129,16 +136,18 @@ pub(super) fn PersonSearch(
                 busy.set(true);
                 spawn_local(async move {
                     let answer = match &ask {
-                        Ask::Jira(project) => {
+                        Ask::Project(project) => {
                             server::fetch_ticket_assignable(project, "", &text).await
                         }
-                        Ask::GitHub(repo) => server::fetch_ticket_assignable("", repo, &text).await,
+                        Ask::Repository(repo) => {
+                            server::fetch_ticket_assignable("", repo, &text).await
+                        }
                     };
                     if generation.try_get_value() != Some(n) {
                         return;
                     }
                     busy.set(false);
-                    // Without Jira or on an error the local search is all there is.
+                    // Without a provider or on an error the local search is all there is.
                     if let Ok(found) = answer {
                         remote.set(found.people);
                     }

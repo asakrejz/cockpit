@@ -1,5 +1,5 @@
-//! Opening the dialog "New Jira ticket" with fields filled in. A page asks with
-//! [`NewTicketRequest::open`]; the [`super::NewJiraTicket`] mounted on that page takes the
+//! Opening the dialog "New ticket" with fields filled in. A page asks with
+//! [`NewTicketRequest::open`]; the [`super::NewTicketDialog`] mounted on that page takes the
 //! request and opens.
 
 use cockpit_core::Sprint;
@@ -9,11 +9,12 @@ use leptos::prelude::*;
 /// What the dialog starts with. A `None` leaves that part of the dialog as it is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NewTicketPreset {
-    /// The key of the Jira project.
+    /// The project, as the provider names it (Jira: the key; GitHub Projects: the node ID).
     pub project: Option<String>,
     /// Title and description.
     pub text: Option<TicketText>,
-    /// The sprint, taken only together with `project`; `None` is the backlog.
+    /// The sprint, taken only together with `project` and only where the provider plans in
+    /// sprints; `None` is the backlog.
     pub sprint: Option<Sprint>,
 }
 

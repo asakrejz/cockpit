@@ -58,7 +58,7 @@ fn App() -> impl IntoView {
     let store = Store::new();
     provide_context(store);
     provide_context(sidebar::PageMenu::new());
-    // Lets a page open the dialog "New Jira ticket" with fields filled in.
+    // Lets a page open the dialog "New ticket" with fields filled in.
     provide_context(NewTicketRequest::default());
     // The language follows the workspace (browser language until one is chosen).
     language::follow_workspace();

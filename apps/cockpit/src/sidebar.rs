@@ -190,11 +190,16 @@ pub fn ConnectionItem(
     view! { <SidebarItem href=Route::Setup.hash() label=label trailing=status.into_any() /> }
 }
 
-/// The three connections.
+/// The three connections: the ticket provider that is chosen, GitHub and the agent.
 #[component]
 pub fn Connections() -> impl IntoView {
+    let store = use_store();
+    let provider = move || {
+        let name = store.ticket_provider().unwrap_or_default().source().label();
+        view! { <ConnectionItem label=name on=Store::tickets_connected text=Key::NavConnected /> }
+    };
     view! {
-        <ConnectionItem label="Jira" on=Store::jira_connected text=Key::NavConnected />
+        {provider}
         <ConnectionItem label="GitHub" on=Store::github_connected text=Key::NavConnected />
         <ConnectionItem label=t!(NavAgent) on=Store::agent_ready text=Key::NavReady />
     }

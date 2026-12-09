@@ -10,7 +10,7 @@ use leptos::prelude::*;
 
 use crate::{
     access_hint::{AccessHint, problem_of, use_github_access},
-    pages::inbox::new_ticket::NewJiraTicket,
+    pages::inbox::new_ticket::NewTicketDialog,
     route::Route,
     server,
     store::{Store, use_store},
@@ -154,7 +154,7 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
                 }
             }}
         </SplitView>
-        <NewJiraTicket store=store button=false />
+        <NewTicketDialog store=store button=false />
     }
 }
 

@@ -1,12 +1,15 @@
-//! The dialog for a new Jira ticket: project, issue type, summary, description and the optional
-//! fields of [`fields`]. Projects, issue types and sprints come from Jira (read only) when the
-//! dialog opens; only the click on "Create" sends `Action::CreateTicket`, which Jira answers
-//! before anything is booked.
+//! The dialog for a new ticket, the same for every ticket provider: which fields it shows is
+//! what [`Capabilities`] of the chosen provider say a new ticket is made of (project, issue
+//! type, repository, start column, sprint, assignee, priority, required fields). Projects, issue
+//! types and the other lists come from the provider (read only) when the dialog opens; only the
+//! click on "Create" sends `Action::CreateTicket`, which the provider answers before anything is
+//! booked.
 
 use cockpit_core::api::TicketProject;
-use cockpit_core::{NewTicket, TicketProvider};
+use cockpit_core::{Creation, NewTicket, TicketStatus};
 use leptos::task::spawn_local;
 
+use super::draft::{DraftFields, DraftSection};
 use super::*;
 use fields::{ChoiceFields, Choices};
 
@@ -25,15 +28,36 @@ fn project_label(p: &TicketProject) -> String {
     }
 }
 
-/// The button "New Jira ticket" with its dialog; no button without a Jira connection, or with
-/// `button` off, where only [`preset::NewTicketRequest`] opens the dialog.
+/// The projects to choose from: those the provider lists, plus the known ones it left out, by
+/// name.
+fn offered(known: Vec<(String, String)>, remote: &[TicketProject]) -> Vec<(String, String)> {
+    let mut list: Vec<(String, String)> = remote
+        .iter()
+        .map(|p| (p.key.clone(), project_label(p)))
+        .collect();
+    for known in known {
+        if !list.iter().any(|(k, _)| *k == known.0) {
+            list.push(known);
+        }
+    }
+    list.sort_by_key(|a| a.1.to_lowercase());
+    list
+}
+
+/// The button "New ticket" with its dialog; no button unless the ticket provider is connected
+/// and takes new tickets, or with `button` off, where only [`preset::NewTicketRequest`] opens
+/// the dialog.
 #[component]
-pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl IntoView {
+pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> impl IntoView {
     let open = RwSignal::new(false);
+    let caps = Memo::new(move |_| store.ticket_capabilities());
+    let creation = Memo::new(move |_| caps.get().create.unwrap_or(NO_CREATION));
     let projects = RwSignal::new(Vec::<(String, String)>::new());
     let types = RwSignal::new(Vec::<(String, String)>::new());
     let project = RwSignal::new(String::new());
     let issue_type = RwSignal::new(String::new());
+    let repo = RwSignal::new(String::new());
+    let status = RwSignal::new(String::new());
     let summary = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
     let choices = Choices::new();
@@ -53,41 +77,31 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         open.set(true);
     });
 
-    // The projects load the first time the dialog opens; the projects of the tickets already
-    // there fill in if Jira's list fails.
+    // The projects load the first time the dialog opens; the projects the workspace already
+    // knows fill in if the provider's list fails.
     Effect::new(move |_| {
+        let Some(provider) = store.ticket_provider() else {
+            return;
+        };
         if !open.get() || !projects.with_untracked(Vec::is_empty) {
             return;
         }
-        let known: Vec<(String, String)> = store
+        let known = store
             .ws
-            .with_untracked(|w| w.projects())
-            .into_iter()
-            .map(|k| (k.clone(), k))
-            .collect();
-        projects.set(known);
+            .with_untracked(|w| w.known_ticket_projects(provider));
         if project.get_untracked().is_empty() {
-            let start = store.ws.with_untracked(|w| w.plan_project());
+            let start = store
+                .ws
+                .with_untracked(|w| w.default_ticket_project(provider))
+                .or_else(|| known.first().map(|(id, _)| id.clone()));
             project.set(start.unwrap_or_default());
         }
+        projects.set(known.clone());
         spawn_local(async move {
             match server::fetch_ticket_projects().await {
-                Ok(r) if r.active => {
-                    let mut list: Vec<(String, String)> = r
-                        .projects
-                        .iter()
-                        .map(|p| (p.key.clone(), project_label(p)))
-                        .collect();
-                    for known in projects.get_untracked() {
-                        if !list.iter().any(|(k, _)| *k == known.0) {
-                            list.push(known);
-                        }
-                    }
-                    list.sort_by_key(|a| a.1.to_lowercase());
-                    projects.set(list);
-                }
+                Ok(r) if r.active => projects.set(offered(known, &r.projects)),
                 Ok(_) | Err(CallError::Unreachable) => {}
-                Err(e) => store.notify(t!(InboxJiraProjectsFailed, message = e.message())),
+                Err(e) => store.notify(t!(InboxNewTicketProjectsFailed, message = e.message())),
             }
             if project.get_untracked().is_empty()
                 && let Some((key, _)) = projects.get_untracked().first()
@@ -97,10 +111,21 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         });
     });
 
+    // The repository starts at the first one the workspace knows.
+    Effect::new(move |_| {
+        if open.get() && creation.with(|c| c.repository) && repo.with_untracked(String::is_empty) {
+            repo.set(
+                store
+                    .ws
+                    .with_untracked(|w| w.item_repos().into_iter().next().unwrap_or_default()),
+            );
+        }
+    });
+
     // The issue types follow the chosen project.
     Effect::new(move |_| {
         let p = project.get();
-        if !open.get() || p.is_empty() {
+        if !open.get() || p.is_empty() || !creation.with(|c| c.issue_types) {
             return;
         }
         types.set(Vec::new());
@@ -124,26 +149,66 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         });
     });
 
+    // The columns a ticket can start in follow the chosen project; a column the new project
+    // lacks is dropped.
+    let columns = Memo::new(move |_| {
+        store.ws.with(|w| {
+            w.project_start_statuses(&project.get())
+                .into_iter()
+                .map(|s| (s.id().to_string(), labels::ticket_status(s)))
+                .collect::<Vec<_>>()
+        })
+    });
+    Effect::new(move |_| {
+        let chosen = status.get_untracked();
+        if !chosen.is_empty() && columns.with(|c| !c.iter().any(|(id, _)| *id == chosen)) {
+            status.set(String::new());
+        }
+    });
+
     let ready = move || {
+        let c = creation.get();
         !project.with(String::is_empty)
-            && !issue_type.with(String::is_empty)
             && !summary.with(|s| s.trim().is_empty())
-            && required.ready()
+            && (!c.issue_types || !issue_type.with(String::is_empty))
+            && (!c.repository || !repo.with(|r| r.trim().is_empty()))
+            && (!c.required_fields || required.ready())
     };
     let create = move |_| {
-        if !ready() {
+        let (Some(provider), true) = (store.ticket_provider(), ready()) else {
             return;
-        }
+        };
+        let (c, can) = (creation.get_untracked(), caps.get_untracked());
         let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
-            provider: Some(TicketProvider::Jira),
+            provider: Some(provider),
             project: project.get_untracked(),
-            issue_type: Some(issue_type.get_untracked()),
+            issue_type: c.issue_types.then(|| issue_type.get_untracked()),
             title: summary.get_untracked(),
             description: description.get_untracked(),
-            iteration: choices.sprint.get_untracked(),
-            assignee: choices.assignee.get_untracked(),
-            priority: choices.priority.get_untracked(),
-            fields: required.fields(),
+            status: c
+                .initial_status
+                .then(|| TicketStatus::from_id(&status.get_untracked()))
+                .flatten(),
+            iteration: choices
+                .sprint
+                .get_untracked()
+                .filter(|_| can.moves_between_sprints()),
+            assignee: choices
+                .assignee
+                .get_untracked()
+                .filter(|_| can.assign.is_some()),
+            priority: choices
+                .priority
+                .get_untracked()
+                .filter(|_| can.set_priority),
+            fields: if c.required_fields {
+                required.fields()
+            } else {
+                Vec::new()
+            },
+            repo: c
+                .repository
+                .then(|| repo.get_untracked().trim().to_string()),
             ..NewTicket::default()
         })));
         required.clear();
@@ -152,8 +217,12 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         choices.reset();
         open.set(false);
     };
+    let markdown = Memo::new(move |_| caps.with(|c| c.markdown));
+    let provider_name = move || store.ticket_provider().unwrap_or_default().source().label();
+    let has_choices =
+        move || caps.with(|c| c.moves_between_sprints() || c.assign.is_some() || c.set_priority);
     view! {
-        <Show when=move || button && store.jira_connected()>
+        <Show when=move || button && store.can_create_ticket()>
             <Button size=ControlSize::Small on_click=move |_| open.set(true)>
                 {t!(InboxNewTicketButton)}
             </Button>
@@ -175,33 +244,113 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
             }
         >
             <div class="ui-vstack ui-gap-12">
-                <p class="t-footnote t-secondary">{t!(InboxNewTicketHint)}</p>
+                <p class="t-footnote t-secondary">
+                    {move || t!(InboxNewTicketHint, provider = provider_name())}
+                    {move || has_choices().then(|| format!(" {}", t!(InboxNewTicketHintOptional)))}
+                </p>
                 <Select
                     options=Signal::derive(move || projects.get())
                     value=project
                     label=t!(InboxNewTicketProject)
                     on_change=move |v: String| project.set(v)
                 />
-                <Select
-                    options=Signal::derive(move || types.get())
-                    value=issue_type
-                    label=t!(InboxNewTicketType)
-                    on_change=move |v: String| issue_type.set(v)
-                    disabled=Signal::derive(move || types.with(Vec::is_empty))
-                />
-                <draft::JiraDraft
-                    store=store
-                    project=project
-                    types=types
-                    issue_type=issue_type
-                    summary=summary
-                    description=description
-                />
+                <Show when=move || creation.with(|c| c.issue_types)>
+                    <Select
+                        options=Signal::derive(move || types.get())
+                        value=issue_type
+                        label=t!(InboxNewTicketType)
+                        on_change=move |v: String| issue_type.set(v)
+                        disabled=Signal::derive(move || types.with(Vec::is_empty))
+                    />
+                </Show>
+                <Show when=move || creation.with(|c| c.repository)>
+                    <TextField
+                        label=t!(InboxNewTicketRepo)
+                        value=repo
+                        placeholder="acme/app"
+                        hint=t!(InboxNewTicketRepoHint)
+                        autocomplete="off"
+                    />
+                </Show>
+                {move || {
+                    view! {
+                        <DraftSection
+                            store=store
+                            creation=creation.get()
+                            fields=DraftFields {
+                                project,
+                                repo,
+                                types,
+                                issue_type,
+                                title: summary,
+                                description,
+                            }
+                        />
+                    }
+                }}
                 <TextField label=t!(InboxNewTicketSummary) value=summary />
-                <Textarea value=description label=t!(InboxNewTicketDescription) />
-                <ChoiceFields store=store project=project choices=choices />
-                <RequiredFields required=required />
+                {move || {
+                    let label = if markdown.get() {
+                        t!(InboxNewTicketDescriptionMarkdown)
+                    } else {
+                        t!(InboxNewTicketDescription)
+                    };
+                    view! { <Textarea value=description label=label /> }
+                }}
+                <Show when=move || creation.with(|c| c.initial_status)>
+                    <Select
+                        options=Signal::derive(move || {
+                            std::iter::once((String::new(), t!(InboxNewTicketDefault)))
+                                .chain(columns.get())
+                                .collect::<Vec<_>>()
+                        })
+                        value=status
+                        label=t!(InboxNewTicketColumn)
+                        on_change=move |v: String| status.set(v)
+                    />
+                </Show>
+                <ChoiceFields store=store caps=caps project=project repo=repo choices=choices />
+                <Show when=move || creation.with(|c| c.required_fields)>
+                    <RequiredFields required=required />
+                </Show>
             </div>
         </Dialog>
+    }
+}
+
+/// A provider that takes no new tickets: nothing is shown.
+const NO_CREATION: Creation = Creation {
+    issue_types: false,
+    required_fields: false,
+    repository: false,
+    initial_status: false,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project(key: &str, name: &str) -> TicketProject {
+        TicketProject {
+            key: key.into(),
+            name: name.into(),
+        }
+    }
+
+    #[test]
+    fn the_providers_projects_come_with_the_known_ones_it_left_out() {
+        let known = vec![("OLD".to_string(), "OLD".to_string())];
+        let remote = [project("WEB", "Web"), project("BAU", "")];
+        let list = offered(known, &remote);
+        let keys: Vec<&str> = list.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["BAU", "OLD", "WEB"]);
+        assert_eq!(list[2].1, "WEB · Web");
+    }
+
+    #[test]
+    fn a_known_project_the_provider_lists_keeps_the_providers_name() {
+        let known = vec![("WEB".to_string(), "WEB".to_string())];
+        let list = offered(known, &[project("WEB", "Web")]);
+        assert_eq!(list, [("WEB".to_string(), "WEB · Web".to_string())]);
     }
 }

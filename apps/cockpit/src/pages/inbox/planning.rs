@@ -160,8 +160,9 @@ pub(super) fn list(
     }
 }
 
-/// The head of a section: its checkbox, the sprint, the number of tickets and, with Jira
-/// connected, "New ticket" in the planning project and the sprint of the section.
+/// The head of a section: its checkbox, the sprint, the number of tickets and, where the
+/// provider takes new tickets in a sprint, "New ticket" in the planning project and the sprint of
+/// the section.
 fn head(
     store: Store,
     plan: Plan,
@@ -198,7 +199,7 @@ fn head(
                 <span class="t-footnote t-secondary ui-text-nowrap">{t!(InboxPlanCount, n = n)}</span>
             </span>
             <span class="ui-flex-none">
-                <Show when=move || store.jira_connected()>
+                <Show when=move || store.can_create_ticket_in_sprint()>
                     <Button variant=ButtonStyle::Borderless size=ControlSize::Small on_click=create>
                         {t!(TicketPresetSection)}
                     </Button>
