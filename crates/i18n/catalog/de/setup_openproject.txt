@@ -1,8 +1,8 @@
-# Schritt: OpenProject verbinden (vorerst nur lesen).
+# Schritt: OpenProject verbinden.
 setup_openproject.title = OpenProject verbinden
 setup_openproject.intro = Damit kann Cockpit dir die Arbeitspakete aus deinem OpenProject zeigen. Du brauchst die Adresse deines OpenProject und einen API-Schlüssel aus deinem Konto.
 setup_openproject.good_to_know = Gut zu wissen:
-setup_openproject.good_to_know_text = Cockpit liest vorerst nur aus OpenProject: Du siehst deine Arbeitspakete, nach Version geplant, aber dort wird nichts verändert. Der Schlüssel hat die Rechte deines Kontos, ein Konto, das die Projekte sehen darf, genügt also.
+setup_openproject.good_to_know_text = Cockpit zeigt deine Arbeitspakete, nach Version geplant, und ändert sie nur, wenn du klickst: Status, Zuweisung, Priorität, Version, Titel, Beschreibung und Kommentare, und legt neue Arbeitspakete an. Der Schlüssel hat die Rechte deines Kontos: OpenProject entscheidet, was erlaubt ist, und sagt es, wenn etwas nicht geht.
 setup_openproject.address_title = 1. Adresse deines OpenProject
 setup_openproject.address_label = Adresse von OpenProject
 setup_openproject.address_hint = So beginnt die Adresse, wenn du OpenProject im Browser öffnest, mit https:// davor.
@@ -19,7 +19,7 @@ setup_openproject.projects_title = 3. Welche Projekte? (optional)
 setup_openproject.projects_label = Projekte
 setup_openproject.projects_hint = Kennungen, durch Kommas getrennt, zum Beispiel web-site, mobile-app. Die Kennung findest du in der Adresse eines Projekts. Leer lassen: Cockpit zeigt dann die offenen Arbeitspakete aller Projekte, die du sehen darfst.
 setup_openproject.check_title = 4. Verbindung prüfen
-setup_openproject.check_text = Cockpit speichert die Adresse und die Projekte und fragt OpenProject, wer du bist. Es wird nur gelesen, nichts wird verändert.
+setup_openproject.check_text = Cockpit speichert die Adresse und die Projekte und fragt OpenProject, wer du bist. Es wird nur gelesen, in OpenProject wird nichts verändert.
 setup_openproject.check_button = Verbindung prüfen
 setup_openproject.connected = Verbunden
 setup_openproject.not_checked = Noch nicht geprüft

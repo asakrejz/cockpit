@@ -99,12 +99,18 @@ pub(super) fn kind(call: &Outbound) -> &'static str {
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field { .. })) => "ProjectField",
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::DraftEdit { .. })) => "DraftEdit",
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue { .. })) => "Issue",
-        // No value exists: OpenProject sends nothing yet.
-        Outbound::Ticket(TicketCall::OpenProject(call)) => match *call {},
+        Outbound::Ticket(TicketCall::OpenProject(call)) => match call {
+            OpenProjectCall::Comment { .. } => "OpenProjectComment",
+            OpenProjectCall::Status { .. } => "OpenProjectStatus",
+            OpenProjectCall::Version { .. } => "OpenProjectVersion",
+            OpenProjectCall::Assign { .. } => "OpenProjectAssign",
+            OpenProjectCall::Priority { .. } => "OpenProjectPriority",
+            OpenProjectCall::Fields { .. } => "OpenProjectFields",
+        },
     }
 }
 
-pub(super) const KINDS: [&str; 12] = [
+pub(super) const KINDS: [&str; 18] = [
     "JiraComment",
     "JiraStatus",
     "JiraSprint",
@@ -117,6 +123,12 @@ pub(super) const KINDS: [&str; 12] = [
     "ProjectField",
     "DraftEdit",
     "Issue",
+    "OpenProjectComment",
+    "OpenProjectStatus",
+    "OpenProjectVersion",
+    "OpenProjectAssign",
+    "OpenProjectPriority",
+    "OpenProjectFields",
 ];
 
 /// A Jira ticket, a pull request with its ticket, and an issue and a draft of a GitHub project,
@@ -176,6 +188,19 @@ pub(super) fn ws_with_project() -> Workspace {
         status_field: None,
     };
     let mut remote = remote();
+    let mut work_package = item("op-op-7", "OP-7", Source::OpenProject);
+    work_package.kind = Kind::Ticket;
+    work_package.open_project = Some(cockpit_core::OpenProjectRef {
+        id: "demo-project".into(),
+        name: "Demo project".into(),
+    });
+    remote.sources.push(SourceData {
+        source: Source::OpenProject,
+        outcome: Outcome::Loaded(Loaded {
+            items: vec![work_package],
+            ..Loaded::default()
+        }),
+    });
     remote.sources.push(SourceData {
         source: Source::GitHubProject,
         outcome: Outcome::Loaded(Loaded {
@@ -202,6 +227,7 @@ pub(super) fn every_action() -> Vec<Action> {
     let pull = || "gh-a-x-7".to_string();
     let issue = || "ghi-a-x-12".to_string();
     let draft = || "ghd-1".to_string();
+    let work_package = || "op-op-7".to_string();
     let pr = || PrKey::from(7);
     let options = AgentOptions::default;
     vec![
@@ -215,6 +241,10 @@ pub(super) fn every_action() -> Vec<Action> {
             item: issue(),
             status: TicketStatus::Review,
         },
+        Action::SetStatus {
+            item: work_package(),
+            status: TicketStatus::Review,
+        },
         Action::CreateBranch { item: jira() },
         Action::Reply {
             item: jira(),
@@ -226,6 +256,10 @@ pub(super) fn every_action() -> Vec<Action> {
         },
         Action::Reply {
             item: issue(),
+            text: "Hello".into(),
+        },
+        Action::Reply {
+            item: work_package(),
             text: "Hello".into(),
         },
         Action::Snooze {
@@ -254,12 +288,21 @@ pub(super) fn every_action() -> Vec<Action> {
             title: "Title".into(),
             description: "Text".into(),
         },
+        Action::EditTicket {
+            item: work_package(),
+            title: "Title".into(),
+            description: "Text".into(),
+        },
         Action::AssignTicket {
             item: jira(),
             person: Person::me(),
         },
         Action::AssignTicket {
             item: issue(),
+            person: Person::me(),
+        },
+        Action::AssignTicket {
+            item: work_package(),
             person: Person::me(),
         },
         Action::SetPriority {
@@ -268,6 +311,10 @@ pub(super) fn every_action() -> Vec<Action> {
         },
         Action::SetPriority {
             item: issue(),
+            priority: Priority::High,
+        },
+        Action::SetPriority {
+            item: work_package(),
             priority: Priority::High,
         },
         Action::MoveToSprint {
@@ -275,6 +322,16 @@ pub(super) fn every_action() -> Vec<Action> {
             sprint: Some(cockpit_core::Sprint {
                 id: "27".into(),
                 name: "Next".into(),
+                state: cockpit_core::SprintState::Future,
+                start: String::new(),
+                end: String::new(),
+            }),
+        },
+        Action::MoveToSprint {
+            item: work_package(),
+            sprint: Some(cockpit_core::Sprint {
+                id: "5".into(),
+                name: "Release 2".into(),
                 state: cockpit_core::SprintState::Future,
                 start: String::new(),
                 end: String::new(),

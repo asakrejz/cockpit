@@ -161,7 +161,7 @@ fn work_package(id: u32, project: &str, version: Option<Sprint>) -> Item {
 }
 
 #[test]
-fn open_project_versions_group_the_planning_view_but_nothing_can_move() {
+fn open_project_versions_group_the_planning_view_and_work_packages_move_between_them() {
     let mut w = Workspace {
         items: vec![
             work_package(
@@ -186,10 +186,18 @@ fn open_project_versions_group_the_planning_view_but_nothing_can_move() {
     // With the project chosen in the filter the view has its project.
     w.inbox_filter.project = Some("demo-project".into());
     assert_eq!(w.plan_project().as_deref(), Some("demo-project"));
-    // Moving between versions is a write, which the provider does not offer yet.
+    // Work packages move between versions, and out of them, like tickets between sprints.
     let ids = ["op1".to_string(), "op2".to_string()];
-    assert!(
-        w.sprint_moves(&ids, Some(&sprint("9", "x", SprintState::Active)))
-            .is_empty()
-    );
+    let target = sprint("9", "x", SprintState::Active);
+    let moves = w.sprint_moves(&ids, Some(&target));
+    let moved: Vec<&str> = moves
+        .iter()
+        .map(|a| match a {
+            Action::MoveToSprint { item, .. } => item.as_str(),
+            other => panic!("not a move: {other:?}"),
+        })
+        .collect();
+    assert_eq!(moved, ["op1", "op2"]);
+    let to_backlog = w.sprint_moves(&ids, None);
+    assert_eq!(to_backlog.len(), 1, "op2 is in no version already");
 }

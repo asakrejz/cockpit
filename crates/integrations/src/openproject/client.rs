@@ -1,4 +1,5 @@
-//! Client for OpenProject (API v3): the connection and the read calls. Nothing here writes.
+//! Client for OpenProject (API v3): the connection, the read calls, and the writes of the
+//! ticket module (`write.rs`, `create.rs`).
 
 use serde::de::DeserializeOwned;
 
@@ -14,6 +15,9 @@ const PAGE_SIZE: usize = 100;
 
 /// Most pages of a list that is not a work package list (projects, versions, statuses).
 const MAX_PAGES: usize = 20;
+
+mod create;
+mod write;
 
 pub struct OpenProjectClient {
     http: reqwest::Client,
@@ -55,11 +59,15 @@ impl OpenProjectClient {
         &self.site
     }
 
-    fn get(&self, path: &str) -> reqwest::RequestBuilder {
+    fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         self.http
-            .get(format!("{}/api/v3{path}", self.site))
+            .request(method, format!("{}/api/v3{path}", self.site))
             .basic_auth("apikey", Some(self.key.expose()))
             .header("Accept", "application/json")
+    }
+
+    fn get(&self, path: &str) -> reqwest::RequestBuilder {
+        self.request(reqwest::Method::GET, path)
     }
 
     async fn read_json<T: DeserializeOwned>(

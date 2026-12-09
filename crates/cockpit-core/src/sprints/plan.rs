@@ -74,7 +74,7 @@ pub fn plan_targets(sections: &[PlanSection]) -> Vec<Sprint> {
 /// Is the entry a Jira ticket of `project` (without regard to case)?
 fn in_project(item: &Item, project: &str) -> bool {
     item.is_ticket()
-        && item.capabilities().plans_in_iterations()
+        && item.capabilities().moves_between_sprints()
         && item
             .project()
             .is_some_and(|p| p.eq_ignore_ascii_case(project))

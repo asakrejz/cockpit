@@ -275,9 +275,10 @@ key) it is Jira. Pull requests come from GitHub with either choice.
 - `[openproject]` holds `url` (required, no trailing slash needed; `https://`, or `http://127.0.0.1`/`http://localhost` for
   tests) and `projects` (identifiers: letters, digits, `-` and `_`, starting with a letter). It counts only with `provider =
   "openproject"`. The credential is the API key `OPENPROJECT_API_KEY`, see below.
-- OpenProject is read only: the tickets show in the inbox and in the planning view (a version is a section), and Cockpit
-  offers no control that changes a work package. A work package gets the key `OP-<id>`; a pull request that names `OP-123`
-  links to it.
+- The tickets of OpenProject show in the inbox and in the planning view (a version is a section). Cockpit changes a work
+  package only when you click (status, assignee, priority, version, title, description, comment) and creates new ones;
+  what the key's account may do is up to OpenProject, see [setup-guide.md](setup-guide.md#openproject-tickets-without-jira).
+  A work package gets the key `OP-<id>`; a pull request that names `OP-123` links to it.
 
 The credential for GitHub Projects is the GitHub one (token or sign-in), see the
 [rights table](setup-guide.md#github-projects-tickets-without-jira). A project that GitHub does not show to the credential

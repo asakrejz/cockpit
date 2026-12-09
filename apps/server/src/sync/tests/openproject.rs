@@ -27,7 +27,7 @@ fn openproject_sources(url: &str) -> Sources {
     }
 }
 
-fn openproject_state(url: &str, with_key: bool) -> AppState {
+pub(super) fn openproject_state(url: &str, with_key: bool) -> AppState {
     let secrets = Arc::new(MemoryStore::new());
     if with_key {
         secrets
@@ -42,7 +42,7 @@ fn openproject_state(url: &str, with_key: bool) -> AppState {
     )
 }
 
-async fn instance() -> MockServer {
+pub(super) async fn instance() -> MockServer {
     let s = MockServer::start().await;
     for (p, text) in [
         ("/api/v3/users/me", fixture!("op_me.json")),

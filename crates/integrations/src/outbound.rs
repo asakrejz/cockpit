@@ -18,7 +18,9 @@ mod plan;
 mod request;
 mod review;
 
-pub use crate::tickets::{JiraCall, ProjectsCall, TicketCall};
+pub use crate::tickets::{
+    JiraCall, OpenProjectAssignee, OpenProjectCall, ProjectsCall, TicketCall,
+};
 pub use jira_edit::{
     JiraAssignee, JiraEdit, NoAccount, choose_account, choose_priority, jira_assignee_request,
     jira_fields_request, jira_priority_request,

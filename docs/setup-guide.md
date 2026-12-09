@@ -146,11 +146,11 @@ Which pull requests the Reviews page shows is not set up here: it finds everythi
 credential can see, and the "Filter" button of the page narrows the list (see
 [using-cockpit.md](using-cockpit.md#reviews-filter)).
 
-## OpenProject (tickets without Jira, read only)
+## OpenProject (tickets without Jira)
 
-Cockpit can read your work packages from an OpenProject instance (API v3) instead of Jira. Choose "OpenProject" in the step
-"Tickets"; the step "OpenProject" then appears after it. **Cockpit only reads from OpenProject for now:** there are no
-buttons to change a work package, comment on it or create one.
+Cockpit can work with the work packages of an OpenProject instance (API v3) instead of Jira. Choose "OpenProject" in the step
+"Tickets"; the step "OpenProject" then appears after it. Cockpit changes a work package or creates one only when you click, and
+only as far as the account of the key may.
 
 1. **Address.** The address you open OpenProject at, with `https://` (for a test server on your own computer `http://127.0.0.1:<port>`
    or `http://localhost:<port>` also works). It is saved as `[openproject] url`.
@@ -165,7 +165,24 @@ buttons to change a work package, comment on it or create one.
 
 | Service | Key | Rights |
 |---------|-----|--------|
-| OpenProject | *API key* of a user account (sent as basic auth, user `apikey`) | the account needs to be a member of the projects with a role that has "View work packages" (the versions of those projects are read with the same access). Cockpit sends only `GET` requests; a role without any write permission is enough |
+| OpenProject | *API key* of a user account (sent as basic auth, user `apikey`) | the account needs to be a member of the projects with a role that has "View work packages" (the versions of those projects are read with the same access) and, for each thing Cockpit writes, the right in the table below |
+
+**Rights for writing.** Cockpit sends a change as the account of the key, so OpenProject decides. Without the right OpenProject
+refuses, Cockpit shows OpenProject's own message and changes nothing on your screen. Set these in the role of the account
+(Administration › Roles and permissions):
+
+| What you do in Cockpit | Permission of the role |
+|------------------------|------------------------|
+| Change the status | "Edit work packages" (and a workflow that allows the move from the current status for the role; Cockpit offers only statuses the workflow allows) |
+| Assign, change the priority, the title or the description | "Edit work packages" |
+| Move into a version or out of it | "Edit work packages"; the version has to be open (a locked or closed version takes no more work packages) |
+| Write a comment | "Add notes" (or "Edit work packages") |
+| Create a work package | "Add work packages"; the type has to be active in the project |
+| See who can be assigned | the persons are members of the project with a role that "Is assignable"; reading the list needs "View work packages" |
+
+Creating also asks the project for its form (`POST …/work_packages/form`, which validates and stores nothing) to find the fields
+the project requires; that needs the same right as creating. A required field of a kind Cockpit cannot fill in (a date, a user, a
+list with several choices) is named in the dialog and blocks creating: create that work package in OpenProject itself.
 
 **What is read.** Only open work packages (a status that is not "closed"), the newest 200 in all (by update time), with subject,
 description (Markdown), status, priority, assignee, author, type, version, project, update time and the comments from the

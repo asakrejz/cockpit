@@ -1,0 +1,45 @@
+{
+  "_type": "Form",
+  "_embedded": {
+    "payload": {
+      "subject": "Login page shows a blank screen",
+      "lockVersion": 3,
+      "_links": {
+        "status": { "href": "/api/v3/statuses/7", "title": "In progress" },
+        "priority": { "href": "/api/v3/priorities/9", "title": "High" }
+      }
+    },
+    "schema": {
+      "_type": "Schema",
+      "lockVersion": { "type": "Integer", "name": "Lock version", "required": true, "writable": false },
+      "status": {
+        "type": "Status",
+        "name": "Status",
+        "required": true,
+        "writable": true,
+        "_links": {
+          "allowedValues": [
+            { "href": "/api/v3/statuses/7", "title": "In progress" },
+            { "href": "/api/v3/statuses/9", "title": "In testing" },
+            { "href": "/api/v3/statuses/12", "title": "Closed" }
+          ]
+        }
+      },
+      "priority": {
+        "type": "Priority",
+        "name": "Priority",
+        "required": true,
+        "writable": true,
+        "_embedded": {
+          "allowedValues": [
+            { "_type": "Priority", "id": 8, "name": "Low", "_links": { "self": { "href": "/api/v3/priorities/8", "title": "Low" } } },
+            { "_type": "Priority", "id": 10, "name": "Normal", "_links": { "self": { "href": "/api/v3/priorities/10", "title": "Normal" } } },
+            { "_type": "Priority", "id": 9, "name": "High", "_links": { "self": { "href": "/api/v3/priorities/9", "title": "High" } } },
+            { "_type": "Priority", "id": 11, "name": "Immediate", "_links": { "self": { "href": "/api/v3/priorities/11", "title": "Immediate" } } }
+          ]
+        }
+      }
+    },
+    "validationErrors": {}
+  }
+}

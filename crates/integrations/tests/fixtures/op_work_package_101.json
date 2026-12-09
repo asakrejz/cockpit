@@ -1,0 +1,13 @@
+{
+  "_type": "WorkPackage",
+  "id": 101,
+  "lockVersion": 4,
+  "subject": "Login page shows a blank screen",
+  "description": { "format": "markdown", "raw": "Steps", "html": "<p>Steps</p>" },
+  "updatedAt": "2024-05-14T09:30:00.000Z",
+  "_links": {
+    "self": { "href": "/api/v3/work_packages/101", "title": "Login page shows a blank screen" },
+    "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+    "status": { "href": "/api/v3/statuses/7", "title": "In progress" }
+  }
+}

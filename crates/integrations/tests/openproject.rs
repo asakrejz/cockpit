@@ -5,6 +5,7 @@ use cockpit_core::{
     Action, Outcome, Problem, Remote, Scope, Source, SprintState, TicketStatus, Workspace, sync,
 };
 use cockpit_integrations::openproject::OpenProjectClient;
+use cockpit_integrations::outbound::{OpenProjectAssignee, OpenProjectCall, Outbound, TicketCall};
 use cockpit_integrations::tickets::TicketProvider;
 use cockpit_integrations::{Error, OpenProjectService, Secret, Services, TicketService};
 use serde_json::json;
@@ -424,7 +425,7 @@ async fn the_pickers_list_the_configured_projects_and_the_versions_of_one() {
 }
 
 #[tokio::test]
-async fn nothing_that_changes_a_work_package_becomes_a_call_it_is_refused() {
+async fn the_actions_on_a_work_package_become_the_calls_of_the_module_and_are_sent() {
     let s = instance().await;
     let svc = services(&s, &["demo-project"]);
     let loaded = fetch(&svc, &Workspace::default()).await;
@@ -441,40 +442,115 @@ async fn nothing_that_changes_a_work_package_becomes_a_call_it_is_refused() {
         ..Workspace::default()
     };
     let targets = svc.targets(None);
-    for action in [
-        Action::SetStatus {
-            item: "op-101".into(),
-            status: TicketStatus::Done,
-        },
-        Action::Reply {
-            item: "op-101".into(),
-            text: "Hello".into(),
-        },
-        Action::SetPriority {
-            item: "op-101".into(),
-            priority: cockpit_core::Priority::High,
-        },
-        Action::EditTicket {
-            item: "op-101".into(),
+    let plan = |action: Action| {
+        cockpit_integrations::outbound::plan_call(&ws, &ws, &action, &targets)
+            .expect("planned")
+            .map(|o| match o {
+                Outbound::Ticket(TicketCall::OpenProject(call)) => call,
+                other => panic!("not an OpenProject call: {other:?}"),
+            })
+    };
+    let item = || "op-101".to_string();
+    assert_eq!(
+        plan(Action::SetStatus {
+            item: item(),
+            status: TicketStatus::Done
+        }),
+        Some(OpenProjectCall::Status {
+            id: 101,
+            status: TicketStatus::Done
+        })
+    );
+    let reply = plan(Action::Reply {
+        item: item(),
+        text: " Hello ".into(),
+    });
+    assert_eq!(
+        reply,
+        Some(OpenProjectCall::Comment {
+            id: 101,
+            text: "Hello".into()
+        })
+    );
+    assert_eq!(
+        plan(Action::SetPriority {
+            item: item(),
+            priority: cockpit_core::Priority::High
+        }),
+        Some(OpenProjectCall::Priority {
+            id: 101,
+            priority: cockpit_core::Priority::High
+        })
+    );
+    // Only what changed goes out.
+    assert_eq!(
+        plan(Action::EditTicket {
+            item: item(),
             title: "New".into(),
-            description: String::new(),
-        },
-    ] {
-        let err = cockpit_integrations::outbound::plan_call(&ws, &ws, &action, &targets)
-            .expect_err("refused");
-        assert!(
-            err.0
-                .render(cockpit_i18n::Lang::En)
-                .contains("only reads OpenProject"),
-            "{action:?}"
-        );
-    }
-    // Local actions on the same ticket stay local.
-    let mark = Action::MarkDone {
-        item: "op-101".into(),
+            description: ws.item(&item()).unwrap().description.clone(),
+        }),
+        Some(OpenProjectCall::Fields {
+            id: 101,
+            subject: Some("New".into()),
+            description: None
+        })
+    );
+    assert_eq!(
+        plan(Action::AssignTicket {
+            item: item(),
+            person: cockpit_core::Person::new("Bob Builder", "BB"),
+        }),
+        Some(OpenProjectCall::Assign {
+            id: 101,
+            who: OpenProjectAssignee::Named {
+                name: "Bob Builder".into(),
+                project: "demo-project".into()
+            }
+        })
+    );
+    let version = cockpit_core::Sprint {
+        id: "8".into(),
+        name: "Release 2.0".into(),
+        state: SprintState::Future,
+        start: String::new(),
+        end: String::new(),
     };
     assert_eq!(
-        cockpit_integrations::outbound::plan_call(&ws, &ws, &mark, &targets),
-        Ok(None)
+        plan(Action::MoveToSprint {
+            item: item(),
+            sprint: Some(version)
+        }),
+        Some(OpenProjectCall::Version {
+            id: 101,
+            version: Some(8)
+        })
     );
+    assert_eq!(
+        plan(Action::MoveToSprint {
+            item: item(),
+            sprint: None
+        }),
+        Some(OpenProjectCall::Version {
+            id: 101,
+            version: None
+        })
+    );
+    // Local actions on the same ticket stay local.
+    assert_eq!(plan(Action::MarkDone { item: item() }), None);
+
+    // The way out is `Services::execute`; the comment reaches the activities.
+    Mock::given(method("POST"))
+        .and(path("/api/v3/work_packages/101/activities"))
+        .and(wiremock::matchers::body_json(
+            json!({"comment": {"raw": "Hello"}}),
+        ))
+        .respond_with(ResponseTemplate::new(201).set_body_raw("{}", "application/hal+json"))
+        .expect(1)
+        .mount(&s)
+        .await;
+    let call = Outbound::Ticket(TicketCall::OpenProject(reply.unwrap()));
+    svc.execute(&call).await.unwrap();
+    // A service that is not the connected one refuses it.
+    let off = Services::default();
+    assert!(matches!(off.execute(&call).await, Err(Error::Coded(_))));
 }

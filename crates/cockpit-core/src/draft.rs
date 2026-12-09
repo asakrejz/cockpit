@@ -45,8 +45,9 @@ impl DraftKind {
 /// What the draft is meant for.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum DraftTarget {
-    /// A new ticket of the Jira project `project` (its key). The agent picks one of
-    /// `issue_types` (names as Jira lists them).
+    /// A new ticket of the project `project` (a Jira key or an OpenProject identifier) of a
+    /// provider with issue types. The agent picks one of `issue_types` (names as the provider
+    /// lists them).
     Jira {
         project: String,
         #[serde(default)]
@@ -89,7 +90,7 @@ impl DraftTarget {
                         types.push(name.to_string());
                     }
                 }
-                let ok = crate::is_project_key(project)
+                let ok = crate::is_project_id(project)
                     && !types.is_empty()
                     && types.len() <= MAX_ISSUE_TYPES;
                 ok.then(|| DraftTarget::Jira {

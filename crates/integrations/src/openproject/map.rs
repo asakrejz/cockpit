@@ -29,6 +29,13 @@ pub fn item_key(id: u64) -> String {
     format!("OP-{id}")
 }
 
+/// The number of the work package a key names (`OP-123` → 123); the inverse of [`item_key`].
+pub fn work_package_id(key: &str) -> Option<u64> {
+    key.strip_prefix("OP-")
+        .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|n| n.parse().ok())
+}
+
 /// **The one rule** that maps a status of OpenProject onto the status of a ticket. OpenProject
 /// has no status categories, only the flag `isClosed`: a closed status is `Done`, whatever it is
 /// called. The open ones are told apart by their name: waiting for a review or a test is

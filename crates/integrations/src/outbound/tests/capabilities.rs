@@ -32,7 +32,14 @@ fn allowed(call: &TicketCall, can: &Capabilities) -> bool {
                 IssueWrite::Label { .. } => can.edit_labels,
             },
         },
-        TicketCall::OpenProject(call) => match *call {},
+        TicketCall::OpenProject(call) => match call {
+            OpenProjectCall::Comment { .. } => can.comment,
+            OpenProjectCall::Status { .. } => can.change_status,
+            OpenProjectCall::Version { .. } => can.moves_between_sprints(),
+            OpenProjectCall::Assign { .. } => can.assign == Some(AssigneesOf::Project),
+            OpenProjectCall::Priority { .. } => can.set_priority,
+            OpenProjectCall::Fields { .. } => can.edit_text,
+        },
     }
 }
 

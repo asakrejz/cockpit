@@ -13,9 +13,9 @@ const PRIORITIES = ["highest", "high", "medium", "low", "lowest"];
 /** What a draft run is for. `problem` is the user's description: data, not instructions. */
 export interface DraftInput {
   kind: "jira" | "project";
-  /** Key of the Jira project, or title of the GitHub project. */
+  /** Key of the Jira project or identifier of the OpenProject project, or title of the GitHub project. */
   project: string;
-  /** Names of the issue types of a Jira project; empty for a GitHub project. */
+  /** Names of the issue types of the project (Jira, OpenProject); empty for a GitHub project. */
   issue_types: string[];
   problem: string;
 }
@@ -116,7 +116,7 @@ export function draftTaskText(a: Job): string {
   if (!d) return "";
   const where =
     d.kind === "jira"
-      ? `a new Jira ticket in the project ${d.project}`
+      ? `a new ticket in the project ${d.project}`
       : `a new GitHub issue${a.repo ? ` in the repository ${a.repo}` : ""}${d.project ? `, for the project “${d.project}”` : ""}`;
   const z = [
     `Write the draft for ${where}.`,

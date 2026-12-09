@@ -1,0 +1,14 @@
+{
+  "_type": "WorkPackage",
+  "id": 205,
+  "lockVersion": 0,
+  "subject": "Add an export button",
+  "description": { "format": "markdown", "raw": "Users want a CSV export.", "html": "<p>Users want a CSV export.</p>" },
+  "updatedAt": "2024-05-14T12:00:00.000Z",
+  "_links": {
+    "self": { "href": "/api/v3/work_packages/205", "title": "Add an export button" },
+    "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+    "status": { "href": "/api/v3/statuses/1", "title": "New" },
+    "type": { "href": "/api/v3/types/1", "title": "Task" }
+  }
+}

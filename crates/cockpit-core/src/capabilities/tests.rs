@@ -15,18 +15,17 @@ fn every_source_offers_exactly_its_features() {
     .map(Capabilities::of);
     let [jira, project, pulls, open_project] = all;
     let has = |feature: fn(Capabilities) -> bool| all.map(feature);
-    assert_eq!(has(|c| c.comment), [Y, Y, N, N]);
-    assert_eq!(has(|c| c.change_status), [Y, Y, N, N]);
-    assert_eq!(has(|c| c.set_priority), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.comment), [Y, Y, N, Y]);
+    assert_eq!(has(|c| c.change_status), [Y, Y, N, Y]);
+    assert_eq!(has(|c| c.set_priority), [Y, Y, N, Y]);
     assert_eq!(has(|c| c.edit_labels), [N, Y, N, N]);
     assert_eq!(has(|c| c.close_reopen), [N, Y, N, N]);
-    assert_eq!(has(|c| c.edit_text), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.edit_text), [Y, Y, N, Y]);
     assert_eq!(has(|c| c.draft_items), [N, Y, N, N]);
     assert_eq!(has(|c| c.project_fields), [N, Y, N, N]);
     assert_eq!(has(|c| c.attachments), [Y, N, N, N]);
     assert_eq!(has(|c| c.markdown), [N, Y, N, Y]);
-    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N, N]);
-    assert_eq!(has(|c| c.plans_in_iterations()), [Y, N, N, Y]);
+    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N, Y]);
 
     assert_eq!(
         [
@@ -39,7 +38,7 @@ fn every_source_offers_exactly_its_features() {
             Some(AssigneesOf::Project),
             Some(AssigneesOf::Repository),
             None,
-            None
+            Some(AssigneesOf::Project)
         ]
     );
     assert_eq!(
@@ -71,7 +70,12 @@ fn every_source_offers_exactly_its_features() {
             pulls.create,
             open_project.create
         ],
-        [creation(Y, Y, N, N), creation(N, N, Y, Y), None, None]
+        [
+            creation(Y, Y, N, N),
+            creation(N, N, Y, Y),
+            None,
+            creation(Y, Y, N, N)
+        ]
     );
 }
 
@@ -96,16 +100,11 @@ fn a_provider_has_the_features_of_its_source() {
 }
 
 #[test]
-fn open_project_reads_only_until_its_module_learns_to_write() {
+fn open_project_writes_what_its_module_sends() {
     let c = Capabilities::of(Source::OpenProject);
-    assert_eq!(
-        c,
-        Capabilities {
-            iteration: Some(IterationKind::Version),
-            markdown: true,
-            ..Capabilities::NONE
-        }
-    );
-    assert!(c.plans_in_iterations());
-    assert!(!c.moves_between_sprints());
+    assert_eq!(c.iteration, Some(IterationKind::Version));
+    assert!(c.moves_between_sprints());
+    // Versions are not sprints of a board, labels and issue states are GitHub's.
+    assert!(!c.edit_labels && !c.close_reopen && !c.draft_items && !c.project_fields);
+    assert!(!c.attachments && c.markdown);
 }
