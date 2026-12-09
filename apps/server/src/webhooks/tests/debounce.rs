@@ -60,3 +60,22 @@ fn poll_interval_follows_the_webhooks() {
     assert!(poll_due(true, Some(s(241)), Some(s(120)), base, fallback));
     assert!(!poll_due(true, Some(s(240)), Some(s(120)), base, fallback));
 }
+
+#[tokio::test]
+async fn pull_requests_and_every_ticket_provider_are_polled_by_the_tick() {
+    use cockpit_core::Source;
+    let state = crate::app::AppState::new(
+        crate::db::open_in_memory().unwrap(),
+        std::sync::Arc::new(crate::secrets::MemoryStore::new()),
+    );
+    let mut due = state.sources_due();
+    due.sort_by_key(|s| s.label());
+    let mut expected = vec![
+        Source::GitHub,
+        Source::GitHubProject,
+        Source::Jira,
+        Source::OpenProject,
+    ];
+    expected.sort_by_key(|s| s.label());
+    assert_eq!(due, expected);
+}

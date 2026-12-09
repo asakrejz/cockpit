@@ -693,3 +693,57 @@ fn every_save_leaves_out_the_projects_key_of_an_agent_repo() {
     assert!(updated.contains("base_branch = \"develop\""), "{updated}");
     assert_eq!(c.agent_repos.len(), 2);
 }
+
+#[test]
+fn openproject_is_written_in_place_checked_and_removed_when_emptied() {
+    use cockpit_core::TicketProvider;
+    use cockpit_core::api::OpenProjectInput;
+    let input = |url: Option<&str>, projects: Option<&[&str]>| ConfigChange {
+        openproject: Some(OpenProjectInput {
+            url: url.map(str::to_string),
+            projects: projects.map(|p| p.iter().map(|e| e.to_string()).collect()),
+        }),
+        ..Default::default()
+    };
+    let (text, config) = change(
+        "# mine\n",
+        &input(
+            Some(" https://op.acme.example/ "),
+            Some(&["demo, web", "demo"]),
+        ),
+    )
+    .unwrap();
+    assert!(
+        text.contains("[openproject]\nurl = \"https://op.acme.example\""),
+        "{text}"
+    );
+    let o = config.openproject.unwrap();
+    assert_eq!(
+        (o.url.as_str(), o.projects.as_slice()),
+        (
+            "https://op.acme.example",
+            ["demo".to_string(), "web".to_string()].as_slice()
+        )
+    );
+    // Choosing the provider only changes the choice.
+    let (text, config) = change(
+        &text,
+        &ConfigChange {
+            ticket_provider: Some(TicketProvider::OpenProject),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(config.ticket_provider, TicketProvider::OpenProject);
+    assert!(text.contains("provider = \"openproject\""), "{text}");
+    // A bad address or id is refused and nothing is written.
+    assert!(change(&text, &input(Some("http://op.acme.example"), None)).is_err());
+    assert!(change(&text, &input(None, Some(&["bad id"]))).is_err());
+    // Without url and projects the section is gone.
+    let (text, _) = change(
+        "[openproject]\nurl = \"https://op.acme.example\"\n",
+        &input(Some(""), None),
+    )
+    .unwrap();
+    assert!(!text.contains("[openproject]"), "{text}");
+}

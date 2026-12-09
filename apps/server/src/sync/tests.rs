@@ -13,7 +13,7 @@ use cockpit_integrations::Secret;
 use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;
-use wiremock::matchers::{method, path, query_param};
+use wiremock::matchers::{method, path, path_regex, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::*;
@@ -549,6 +549,7 @@ mod errors;
 mod jira_create;
 mod jira_create_fields;
 mod jira_edits;
+mod openproject;
 mod projects;
 mod sprints;
 mod switch;

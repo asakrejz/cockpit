@@ -846,3 +846,48 @@ fn the_old_source_key_stops_the_start_and_names_its_successor() {
     }
     assert_eq!(e.to_string(), e.msg().render(Lang::En));
 }
+
+#[test]
+fn openproject_is_read_validated_and_chosen_as_provider() {
+    use cockpit_core::TicketProvider;
+    let c = Config::parse(
+        Some(
+            "[tickets]\nprovider = \"openproject\"\n[openproject]\nurl = \"https://op.acme.example/\"\nprojects = [\"demo\", \"demo\", \"web-site\"]\n",
+        ),
+        no_env,
+    )
+    .unwrap();
+    assert_eq!(c.ticket_provider, TicketProvider::OpenProject);
+    let o = c.openproject.unwrap();
+    assert_eq!(o.url, "https://op.acme.example");
+    assert_eq!(o.projects, ["demo", "web-site"]);
+    // A local address may use http; any other address needs https.
+    assert!(
+        Config::parse(
+            Some("[openproject]\nurl = \"http://127.0.0.1:18080\"\n"),
+            no_env
+        )
+        .is_ok()
+    );
+    for bad in [
+        "url = \"http://op.acme.example\"",
+        "url = \"op.acme.example\"",
+        "url = \"https://op acme\"",
+        "url = \"https://op.acme.example\"\nprojects = [\"bad id\"]",
+    ] {
+        let text = format!("[openproject]\n{bad}\n");
+        assert!(
+            matches!(
+                Config::parse(Some(&text), no_env),
+                Err(ConfigError::InvalidValue(_))
+            ),
+            "{text}"
+        );
+    }
+    // The url is required and unknown keys stop the start.
+    assert!(Config::parse(Some("[openproject]\nprojects = [\"demo\"]\n"), no_env).is_err());
+    assert_eq!(
+        unknown_key("[openproject]\nurl = \"https://op.acme.example\"\nsite = \"x\"\n"),
+        ("openproject".into(), "site".into())
+    );
+}
