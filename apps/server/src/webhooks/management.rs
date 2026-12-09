@@ -2,10 +2,10 @@
 
 use super::*;
 
-pub(super) fn source_from(text: &str) -> Option<Source> {
+pub(super) fn source_from(text: &str) -> Option<Hook> {
     match text {
-        "github" => Some(Source::GitHub),
-        "jira" => Some(Source::Jira),
+        "github" => Some(Hook::GitHub),
+        "jira" => Some(Hook::Jira),
         _ => None,
     }
 }
@@ -17,7 +17,7 @@ pub async fn secret_new(
     State(state): State<AppState>,
     UrlPath(source): UrlPath<String>,
 ) -> Response {
-    let Some(source) = source_from(&source) else {
+    let Some(hook) = source_from(&source) else {
         return error_msg(StatusCode::NOT_FOUND, msg!(ServerMiscUnknownSource));
     };
     let secret = match secret_generate() {
@@ -26,13 +26,13 @@ pub async fn secret_new(
     };
     let store = state.inner.secrets.clone();
     let value = Secret::new(secret.clone());
-    match tokio::task::spawn_blocking(move || store.set(secret_name(source), &value)).await {
+    match tokio::task::spawn_blocking(move || store.set(secret_name(hook), &value)).await {
         Ok(Ok(())) => {
-            tracing::info!("Webhook secret for {} generated", name(source));
+            tracing::info!("Webhook secret for {} generated", name(hook));
             Json(WebhookSecretResponse { secret }).into_response()
         }
         Ok(Err(e)) => {
-            tracing::warn!("Webhook secret for {} not stored: {e}", name(source));
+            tracing::warn!("Webhook secret for {} not stored: {e}", name(hook));
             error_msg(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 msg!(ServerSetupEnvNotWritable),
@@ -45,10 +45,10 @@ pub async fn secret_new(
 /// `POST /api/setup/webhook-test/{source}`: sends a signed test request to this server over
 /// loopback and reports what came back. Calls no external service.
 pub async fn test(State(state): State<AppState>, UrlPath(source): UrlPath<String>) -> Response {
-    let Some(source) = source_from(&source) else {
+    let Some(hook) = source_from(&source) else {
         return error_msg(StatusCode::NOT_FOUND, msg!(ServerMiscUnknownSource));
     };
-    Json(state.webhook_test(source).await).into_response()
+    Json(state.webhook_test(hook).await).into_response()
 }
 
 pub(super) fn test_answer(ok: bool, message: Msg) -> WebhookTestResponse {
@@ -56,12 +56,12 @@ pub(super) fn test_answer(ok: bool, message: Msg) -> WebhookTestResponse {
 }
 
 impl AppState {
-    pub(super) async fn webhook_test(&self, source: Source) -> WebhookTestResponse {
+    pub(super) async fn webhook_test(&self, hook: Hook) -> WebhookTestResponse {
         if !self.inner.webhooks.settings().enabled {
             return test_answer(false, msg!(ServerMiscWebhookNotEnabled));
         }
         let s = self.clone();
-        let secret = tokio::task::spawn_blocking(move || s.token(secret_name(source)))
+        let secret = tokio::task::spawn_blocking(move || s.token(secret_name(hook)))
             .await
             .ok()
             .flatten();
@@ -70,22 +70,22 @@ impl AppState {
         };
         // The body differs every time so that the replay check does not swallow a second test.
         let nonce = format!("{}-{}", now_ms(), std::process::id());
-        let (path, body, headers) = match source {
-            Source::GitHub | Source::GitHubProject => (
+        let (path, body, headers) = match hook {
+            Hook::GitHub => (
                 GITHUB_PATH,
                 format!(r#"{{"zen":"cockpit local test","nonce":"{nonce}"}}"#),
                 "X-GitHub-Event: ping\r\n",
             ),
-            Source::Jira => (
+            Hook::Jira => (
                 JIRA_PATH,
                 format!(r#"{{"webhookEvent":"cockpit:test","nonce":"{nonce}"}}"#),
                 "",
             ),
         };
         let signature = signature_header(secret.expose().as_bytes(), body.as_bytes());
-        let signature_name = match source {
-            Source::GitHub | Source::GitHubProject => "X-Hub-Signature-256",
-            Source::Jira => "X-Hub-Signature",
+        let signature_name = match hook {
+            Hook::GitHub => "X-Hub-Signature-256",
+            Hook::Jira => "X-Hub-Signature",
         };
         let port = self.inner.port;
         let request = format!(

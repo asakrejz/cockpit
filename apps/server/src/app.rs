@@ -98,6 +98,10 @@ pub fn router(state: AppState, dist: PathBuf) -> Router {
         .route("/api/review/commit", get(crate::review_panel::commit))
         .route("/api/agent/check/container", get(endpoint_check_container))
         .route("/api/jira/check", post(crate::setup::jira_check))
+        .route(
+            "/api/openproject/check",
+            post(crate::setup::openproject_check_route),
+        )
         .route("/api/github/repos/check", post(crate::setup::repos_check))
         .route("/api/github/repos", get(crate::setup::repos_list))
         .route("/api/github/check", post(crate::setup::github_check_route))

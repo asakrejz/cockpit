@@ -55,6 +55,15 @@ pub struct GitHubProjectsConfig {
     pub team_field: Option<String>,
 }
 
+/// `[openproject]`: which OpenProject delivers the tickets. The API key is in the .env file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenProjectConfig {
+    /// The address people open in the browser (`https://openproject.example.com`).
+    pub url: String,
+    /// Project identifiers (`demo-project`); empty = every project the key can see.
+    pub projects: Vec<String>,
+}
+
 /// The GitHub App for the sign-in. The client secret is in the .env file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OAuthConfig {

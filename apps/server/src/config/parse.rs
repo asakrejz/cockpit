@@ -138,6 +138,36 @@ impl Config {
             });
         }
 
+        if let Some(o) = d.openproject {
+            let url = o.url.trim().trim_end_matches('/').to_string();
+            if !(url.starts_with("https://") || is_local_http(&url))
+                || url.contains(char::is_whitespace)
+            {
+                return Err(ConfigError::InvalidValue(msg!(
+                    ServerConfigOpenprojectUrl,
+                    url = url
+                )));
+            }
+            let mut projects: Vec<String> = Vec::new();
+            for p in o
+                .projects
+                .iter()
+                .map(|p| p.trim())
+                .filter(|p| !p.is_empty())
+            {
+                if !cockpit_core::is_project_id(p) {
+                    return Err(ConfigError::InvalidValue(msg!(
+                        ServerConfigOpenprojectProjectInvalid,
+                        project = p
+                    )));
+                }
+                if !projects.iter().any(|q| q == p) {
+                    projects.push(p.to_string());
+                }
+            }
+            c.openproject = Some(OpenProjectConfig { url, projects });
+        }
+
         if let Some(text) = d.seed {
             c.seed = Seed::from_text(&text)?;
         }
@@ -341,6 +371,11 @@ impl Config {
 }
 
 /// Trims a list of names and drops the empty ones.
+/// An address the clients accept without TLS: this computer, for tests and local trials.
+fn is_local_http(url: &str) -> bool {
+    url.starts_with("http://127.0.0.1") || url.starts_with("http://localhost")
+}
+
 fn clean_list(list: Vec<String>) -> Vec<String> {
     list.into_iter()
         .map(|s| s.trim().to_string())

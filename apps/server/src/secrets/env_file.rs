@@ -27,7 +27,7 @@ use cockpit_integrations::Secret;
 
 use super::{
     AGENT_KEY, ATLASSIAN_OAUTH, ATLASSIAN_OAUTH_TOKENS, GITHUB, GITHUB_OAUTH, GITHUB_OAUTH_TOKENS,
-    GITHUB_WEBHOOK, JIRA, JIRA_WEBHOOK, SecretError, SecretStore,
+    GITHUB_WEBHOOK, JIRA, JIRA_WEBHOOK, OPENPROJECT, SecretError, SecretStore,
 };
 
 /// Variable that points the server to a different file (tests, operation).
@@ -40,6 +40,7 @@ pub const DEFAULT_FILE_NAME: &str = ".env";
 pub const VARIABLES: &[(&str, &str)] = &[
     (GITHUB, "GITHUB_TOKEN"),
     (JIRA, "JIRA_TOKEN"),
+    (OPENPROJECT, "OPENPROJECT_API_KEY"),
     (GITHUB_OAUTH, "GITHUB_OAUTH_CLIENT_SECRET"),
     (ATLASSIAN_OAUTH, "ATLASSIAN_OAUTH_CLIENT_SECRET"),
     (AGENT_KEY, "AGENT_KEY"),

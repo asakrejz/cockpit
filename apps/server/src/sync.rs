@@ -15,15 +15,18 @@ use cockpit_i18n::{Msg, msg};
 use cockpit_integrations::github::{GitHubClient, PrLimits};
 use cockpit_integrations::jira::{JiraClient, jql_for_selection};
 use cockpit_integrations::oauth::{Endpoints, Service};
+use cockpit_integrations::openproject::OpenProjectClient;
 use cockpit_integrations::outbound::plan_call;
-use cockpit_integrations::{GitHubService, JiraService, ProjectsService, Services, TicketService};
+use cockpit_integrations::{
+    GitHubService, JiraService, OpenProjectService, ProjectsService, Services, TicketService,
+};
 
 use cockpit_core::{AuthChoice, AuthKind};
 
 use crate::app::{AppState, now_ms};
 use crate::config::{
     AtlassianConfig, Config, DEFAULT_INTERVAL_S, GitHubConfig, GitHubProjectsConfig, JiraConfig,
-    OAuthConfig,
+    OAuthConfig, OpenProjectConfig,
 };
 use crate::live::Error as LiveError;
 use crate::secrets;

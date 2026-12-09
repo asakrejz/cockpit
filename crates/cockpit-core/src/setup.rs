@@ -298,7 +298,10 @@ pub fn key_name_allowed(name: &str) -> bool {
 /// Whether `name` is a key that may be deleted from the .env file again: the tokens and the client
 /// secrets of the OAuth apps. The model key does not belong to it.
 pub fn key_deletable(name: &str) -> bool {
-    matches!(name, "jira" | "github" | "atlassian-oauth" | "github-oauth")
+    matches!(
+        name,
+        "jira" | "openproject" | "github" | "atlassian-oauth" | "github-oauth"
+    )
 }
 
 #[cfg(test)]

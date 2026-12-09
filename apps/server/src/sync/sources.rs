@@ -1,6 +1,6 @@
 use super::*;
 
-/// Jira and GitHub as configured.
+/// The services as configured.
 #[derive(Clone, Debug)]
 pub struct Sources {
     pub github: Option<GitHubConfig>,
@@ -9,6 +9,8 @@ pub struct Sources {
     pub ticket_provider: cockpit_core::TicketProvider,
     /// The projects and fields of GitHub Projects.
     pub github_projects: Option<GitHubProjectsConfig>,
+    /// The instance and projects of OpenProject.
+    pub openproject: Option<OpenProjectConfig>,
     /// The picked sign-in method per service (`None`: OAuth first, then token).
     pub github_auth: Option<cockpit_core::AuthChoice>,
     pub jira_auth: Option<cockpit_core::AuthChoice>,
@@ -29,6 +31,7 @@ impl Default for Sources {
             jira: None,
             ticket_provider: Default::default(),
             github_projects: None,
+            openproject: None,
             github_auth: None,
             jira_auth: None,
             github_oauth: None,
@@ -47,6 +50,7 @@ impl Sources {
             jira: config.jira.clone(),
             ticket_provider: config.ticket_provider,
             github_projects: config.github_projects.clone(),
+            openproject: config.openproject.clone(),
             github_auth: config.github_auth,
             jira_auth: config.jira_auth,
             github_oauth: config.github_oauth.clone(),

@@ -4,7 +4,7 @@
 //! actions of their own on the new ticket.
 
 use cockpit_core::api::ActionResponse;
-use cockpit_core::{Action, ActionError, Actor, NewTicket, TicketProvider};
+use cockpit_core::{Action, ActionError, Actor, Capabilities, NewTicket, TicketProvider};
 use cockpit_i18n::{ArgValue, Msg, msg};
 use cockpit_integrations::Services;
 use cockpit_integrations::outbound::plan_call;
@@ -39,6 +39,10 @@ impl AppState {
         new.provider = Some(wanted);
         new.created = None;
         let before = inner.live.copy();
+        // A provider that creates nothing answers the rules' refusal, not an internal error.
+        if Capabilities::of(wanted.source()).create.is_none() {
+            return Err(ActionFailure::Rule(ActionError::NotOffered));
+        }
         let trial = new.with_trial_answer().ok_or(ActionFailure::Internal)?;
         before
             .clone()
@@ -168,6 +172,7 @@ fn not_set_up(provider: TicketProvider) -> Msg {
     match provider {
         TicketProvider::Jira => msg!(IntegrationsJiraNotSetUp),
         TicketProvider::GitHubProjects => msg!(IntegrationsPlanProjectsOff),
+        TicketProvider::OpenProject => msg!(IntegrationsOpenprojectNotSetUp),
     }
 }
 

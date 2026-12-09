@@ -15,7 +15,7 @@ use axum::response::{IntoResponse, Response};
 use cockpit_core::AuthChoice;
 use cockpit_core::api::{
     AgentReposInput, ConfigChange, ConfigResponse, JiraCause, JiraCheck, KeyInput, KeyResponse,
-    RepoCheck, RepoCheckRequest, RepoCheckResponse, RepoState, Setup,
+    OpenProjectCheck, RepoCheck, RepoCheckRequest, RepoCheckResponse, RepoState, Setup,
 };
 use cockpit_core::setup::{
     KEY_NAMES, client_id_read, endpoint_url_read, jira_site_read, key_deletable, key_name_allowed,
@@ -24,6 +24,7 @@ use cockpit_core::setup::{
 use cockpit_i18n::{Msg, msg};
 use cockpit_integrations::jira::JiraClient;
 use cockpit_integrations::oauth::Service;
+use cockpit_integrations::openproject::OpenProjectClient;
 use cockpit_integrations::{Error, Secret};
 use toml_edit::{Array, DocumentMut, Item, Table, value};
 
@@ -178,6 +179,14 @@ impl AppState {
                     projects: p.projects.iter().map(ToString::to_string).collect(),
                     status_field: p.status_field.clone(),
                     team_field: p.team_field.clone(),
+                })
+                .unwrap_or_default(),
+            openproject: q
+                .openproject
+                .as_ref()
+                .map(|o| cockpit_core::api::OpenProjectSetup {
+                    url: o.url.clone(),
+                    projects: o.projects.clone(),
                 })
                 .unwrap_or_default(),
             keys: KEY_NAMES

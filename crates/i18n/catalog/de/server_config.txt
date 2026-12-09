@@ -39,3 +39,5 @@ server_config.gateway_unknown = [agent.endpoint] gateway „{gateway}“ ist unb
 server_config.gateway_needs_url = [agent.endpoint] gateway braucht eine url, die Adresse der Gateway-Route.
 server_config.key_header_needs_kong = [agent.endpoint] key_header funktioniert nur mit gateway = "kong".
 server_config.key_header_invalid = [agent.endpoint] key_header ist kein gültiger Header-Name (Buchstaben, Ziffern und ! # $ % & ' * + - . ^ _ ` | ~, höchstens 100).
+server_config.openproject_url = [openproject] url „{url}“ muss eine Adresse sein, die mit https:// beginnt und keine Leerzeichen hat.
+server_config.openproject_project_invalid = Das OpenProject-Projekt „{project}“ ist keine gültige Kennung (Buchstaben, Ziffern, - und _, am Anfang ein Buchstabe).
