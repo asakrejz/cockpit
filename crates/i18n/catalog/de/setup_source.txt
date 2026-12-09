@@ -16,3 +16,5 @@ setup_source.feature_close = Öffnen und schließen
 setup_source.feature_fields = Projektfelder und Spalten
 setup_source.feature_attachments = Anhänge
 setup_source.feature_markdown = Markdown-Texte
+setup_source.openproject = OpenProject
+setup_source.openproject_hint = Danach: der OpenProject-Schritt (Adresse, API-Schlüssel, Projekte). Cockpit liest vorerst nur aus OpenProject.

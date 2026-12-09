@@ -24,6 +24,8 @@ pub use health::*;
 
 mod jira;
 pub use jira::*;
+mod openproject;
+pub use openproject::*;
 
 mod panel;
 pub use panel::*;

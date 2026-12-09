@@ -1,0 +1,25 @@
+# Setup step: connect OpenProject (read only for now).
+setup_openproject.title = Connect OpenProject
+setup_openproject.intro = This lets Cockpit show you the work packages of your OpenProject. You need the address of your OpenProject and an API key from your account.
+setup_openproject.good_to_know = Good to know:
+setup_openproject.good_to_know_text = For now Cockpit only reads from OpenProject: you can see your work packages, planned by version, but nothing is changed there. The key has the rights of your account, so an account that can see the projects is enough.
+setup_openproject.address_title = 1. Address of your OpenProject
+setup_openproject.address_label = OpenProject address
+setup_openproject.address_hint = This is how the address starts when you open OpenProject in the browser, with https:// in front.
+setup_openproject.address_placeholder = https://openproject.company.example
+setup_openproject.address_missing = First enter the address of your OpenProject.
+setup_openproject.address_saved = Address saved.
+setup_openproject.key_title = 2. Create an API key
+setup_openproject.key_step1 = Open OpenProject, click your picture at the top right and choose “My account”.
+setup_openproject.key_step2 = Choose “Access tokens” on the left. Under “API” click “+ API token”.
+setup_openproject.key_step3 = Enter a name, for example “Cockpit”, and create the token. The key is only shown now. Paste it right below.
+setup_openproject.key_label = API key
+setup_openproject.key_hint = Secret like a password. It is only saved in the file config/.env in the project folder on this computer and never shown again.
+setup_openproject.projects_title = 3. Which projects? (optional)
+setup_openproject.projects_label = Projects
+setup_openproject.projects_hint = Identifiers separated by commas, for example web-site, mobile-app. You find an identifier in the address of a project. Leave empty: Cockpit then shows the open work packages of all projects you can see.
+setup_openproject.check_title = 4. Check the connection
+setup_openproject.check_text = Cockpit saves the address and the projects and asks OpenProject who you are. It only reads, nothing is changed.
+setup_openproject.check_button = Check connection
+setup_openproject.connected = Connected
+setup_openproject.not_checked = Not checked yet

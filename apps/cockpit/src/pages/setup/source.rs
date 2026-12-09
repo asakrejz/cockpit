@@ -49,10 +49,12 @@ pub fn SourceStep(ctx: Context) -> impl IntoView {
     let hint = move || match current.get() {
         TicketProvider::Jira => t!(SetupSourceJiraHint),
         TicketProvider::GitHubProjects => t!(SetupSourceProjectsHint),
+        TicketProvider::OpenProject => t!(SetupSourceOpenprojectHint),
     };
     let choices = [
         (TicketProvider::Jira, t!(SetupSourceJira)),
         (TicketProvider::GitHubProjects, t!(SetupSourceProjects)),
+        (TicketProvider::OpenProject, t!(SetupSourceOpenproject)),
     ];
     let buttons = choices
         .into_iter()

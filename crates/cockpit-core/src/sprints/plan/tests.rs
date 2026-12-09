@@ -162,17 +162,18 @@ fn work_package(id: u32, project: &str, version: Option<Sprint>) -> Item {
 
 #[test]
 fn open_project_versions_group_the_planning_view_but_nothing_can_move() {
-    let mut w = Workspace::default();
-    w.items = vec![
-        work_package(
-            1,
-            "demo-project",
-            Some(sprint("7", "1.0", SprintState::Active)),
-        ),
-        work_package(2, "demo-project", None),
-        work_package(3, "other", Some(sprint("8", "2.0", SprintState::Future))),
-    ];
-    w.sync = crate::sync::SyncState::default();
+    let mut w = Workspace {
+        items: vec![
+            work_package(
+                1,
+                "demo-project",
+                Some(sprint("7", "1.0", SprintState::Active)),
+            ),
+            work_package(2, "demo-project", None),
+            work_package(3, "other", Some(sprint("8", "2.0", SprintState::Future))),
+        ],
+        ..Workspace::default()
+    };
     let items: Vec<&Item> = w.items.iter().collect();
     // A project identifier with a hyphen is a project of the planning view.
     assert_eq!(
