@@ -53,3 +53,6 @@ integrations.plan_no_column = The status field of the project has no column for 
 integrations.plan_no_priority = The project has no Priority field with a choice for this priority
 integrations.endpoint_no_list = {who} offers no model list. It answers and accepts the key. Enter the model name by hand; Cockpit cannot check it.
 integrations.jira_no_sprint_field = This Jira site has no sprint field (no Jira Software)
+integrations.openproject_read_only = Cockpit only reads OpenProject so far, so this change is not possible. Change the work package in OpenProject.
+integrations.openproject_not_set_up = OpenProject is not set up
+integrations.openproject_bad_project = "{project}" is not an OpenProject project identifier
