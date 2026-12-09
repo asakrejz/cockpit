@@ -1,8 +1,8 @@
-# Setup step: connect OpenProject (read only for now).
+# Setup step: connect OpenProject.
 setup_openproject.title = Connect OpenProject
 setup_openproject.intro = This lets Cockpit show you the work packages of your OpenProject. You need the address of your OpenProject and an API key from your account.
 setup_openproject.good_to_know = Good to know:
-setup_openproject.good_to_know_text = For now Cockpit only reads from OpenProject: you can see your work packages, planned by version, but nothing is changed there. The key has the rights of your account, so an account that can see the projects is enough.
+setup_openproject.good_to_know_text = Cockpit shows your work packages, planned by version, and changes them only when you click: status, assignee, priority, version, title, description and comments, and new work packages. The key has the rights of your account, so OpenProject decides what is allowed and says so when something is not.
 setup_openproject.address_title = 1. Address of your OpenProject
 setup_openproject.address_label = OpenProject address
 setup_openproject.address_hint = This is how the address starts when you open OpenProject in the browser, with https:// in front.
@@ -19,7 +19,7 @@ setup_openproject.projects_title = 3. Which projects? (optional)
 setup_openproject.projects_label = Projects
 setup_openproject.projects_hint = Identifiers separated by commas, for example web-site, mobile-app. You find an identifier in the address of a project. Leave empty: Cockpit then shows the open work packages of all projects you can see.
 setup_openproject.check_title = 4. Check the connection
-setup_openproject.check_text = Cockpit saves the address and the projects and asks OpenProject who you are. It only reads, nothing is changed.
+setup_openproject.check_text = Cockpit saves the address and the projects and asks OpenProject who you are. It only reads, nothing is changed in OpenProject.
 setup_openproject.check_button = Check connection
 setup_openproject.connected = Connected
 setup_openproject.not_checked = Not checked yet
