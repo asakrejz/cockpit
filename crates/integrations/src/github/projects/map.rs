@@ -379,5 +379,6 @@ pub fn map_item(
         }),
         co_assignees,
         milestone,
+        open_project: None,
     })
 }

@@ -1,0 +1,15 @@
+{
+  "_type": "Collection",
+  "total": 4,
+  "count": 4,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      { "_type": "Status", "id": 1, "name": "New", "isClosed": false, "isDefault": true, "position": 1 },
+      { "_type": "Status", "id": 7, "name": "In progress", "isClosed": false, "isDefault": false, "position": 7 },
+      { "_type": "Status", "id": 9, "name": "In testing", "isClosed": false, "isDefault": false, "position": 9 },
+      { "_type": "Status", "id": 12, "name": "Closed", "isClosed": true, "isDefault": false, "position": 12 }
+    ]
+  }
+}

@@ -15,10 +15,12 @@ use crate::tickets::{JiraService, ProjectsService, TicketService};
 
 mod load_github;
 mod load_jira;
+mod load_openproject;
 mod load_projects;
 
 pub use load_github::github_load;
 pub use load_jira::jira_load;
+pub use load_openproject::openproject_load;
 pub use load_projects::projects_load;
 
 pub struct GitHubService {
@@ -44,7 +46,7 @@ impl Services {
     pub fn jira(&self) -> Option<&JiraService> {
         match &self.tickets {
             Some(TicketService::Jira(j)) => Some(j),
-            Some(TicketService::GitHubProjects(_)) | None => None,
+            Some(TicketService::GitHubProjects(_) | TicketService::OpenProject(_)) | None => None,
         }
     }
 
@@ -52,7 +54,7 @@ impl Services {
     pub fn projects(&self) -> Option<&ProjectsService> {
         match &self.tickets {
             Some(TicketService::GitHubProjects(p)) => Some(p),
-            Some(TicketService::Jira(_)) | None => None,
+            Some(TicketService::Jira(_) | TicketService::OpenProject(_)) | None => None,
         }
     }
 

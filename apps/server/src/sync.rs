@@ -15,15 +15,18 @@ use cockpit_i18n::{Msg, msg};
 use cockpit_integrations::github::{GitHubClient, PrLimits};
 use cockpit_integrations::jira::{JiraClient, jql_for_selection};
 use cockpit_integrations::oauth::{Endpoints, Service};
+use cockpit_integrations::openproject::OpenProjectClient;
 use cockpit_integrations::outbound::plan_call;
-use cockpit_integrations::{GitHubService, JiraService, ProjectsService, Services, TicketService};
+use cockpit_integrations::{
+    GitHubService, JiraService, OpenProjectService, ProjectsService, Services, TicketService,
+};
 
 use cockpit_core::{AuthChoice, AuthKind};
 
 use crate::app::{AppState, now_ms};
 use crate::config::{
     AtlassianConfig, Config, DEFAULT_INTERVAL_S, GitHubConfig, GitHubProjectsConfig, JiraConfig,
-    OAuthConfig,
+    OAuthConfig, OpenProjectConfig,
 };
 use crate::live::Error as LiveError;
 use crate::secrets;
@@ -42,6 +45,12 @@ pub enum ActionFailure {
     Service(Msg),
     Save(String),
     Internal,
+}
+
+/// The sources a full sync asks: pull requests and every ticket provider.
+pub(crate) fn synced_sources() -> [Source; 4] {
+    let [jira, projects, openproject] = cockpit_core::TicketProvider::ALL.map(|p| p.source());
+    [Source::GitHub, jira, projects, openproject]
 }
 
 impl AppState {
@@ -167,8 +176,7 @@ impl AppState {
     /// quota limit. Was something written in the meantime? Then the fetch is
     /// outdated and is repeated.
     pub async fn sync(&self) -> Result<SyncResponse, ActionFailure> {
-        self.sync_sources(&[Source::GitHub, Source::Jira, Source::GitHubProject])
-            .await
+        self.sync_sources(&synced_sources()).await
     }
 
     /// Like [`AppState::sync`], but only asks the given sources (a webhook names one; the
@@ -200,7 +208,7 @@ impl AppState {
             let snapshot = inner.written.load(std::sync::atomic::Ordering::SeqCst);
             let now = now_ms();
             let known = inner.live.copy();
-            let paused: Vec<Source> = [Source::GitHub, Source::Jira, Source::GitHubProject]
+            let paused: Vec<Source> = synced_sources()
                 .into_iter()
                 .filter(|s| !only.contains(s) || known.sync.paused_until(*s, now).is_some())
                 .collect();

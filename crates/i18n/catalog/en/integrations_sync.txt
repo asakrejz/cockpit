@@ -23,3 +23,5 @@ integrations_sync.project_truncated = {project}: only the first {n} items loaded
 integrations_sync.project_details_failed = {project}: comments and linked pull requests could not be loaded ({error})
 integrations_sync.project_no_status = {project}: no single-select field "{field}" – every item counts as open
 integrations_sync.project_no_extras = Issue type, parent and sub-issues are not available on this server
+integrations_sync.openproject_truncated = Only the {n} most recently changed work packages were loaded. Name the projects in the configuration to see the rest.
+integrations_sync.openproject_list_failed = A list of OpenProject could not be read, so tickets show less: {error}

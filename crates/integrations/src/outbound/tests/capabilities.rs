@@ -32,6 +32,7 @@ fn allowed(call: &TicketCall, can: &Capabilities) -> bool {
                 IssueWrite::Label { .. } => can.edit_labels,
             },
         },
+        TicketCall::OpenProject(call) => match *call {},
     }
 }
 

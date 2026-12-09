@@ -92,13 +92,16 @@ impl PerSource {
 /// Everything the webhooks need to remember, in memory only.
 pub struct Hub {
     settings: RwLock<WebhookSettings>,
-    sources: Mutex<[PerSource; 2]>,
+    sources: Mutex<[PerSource; 4]>,
 }
 
 pub(super) fn idx(source: Source) -> usize {
     match source {
-        Source::GitHub | Source::GitHubProject => 0,
+        Source::GitHub => 0,
         Source::Jira => 1,
+        // Polled only: no webhook ever arrives, so every tick is due.
+        Source::GitHubProject => 2,
+        Source::OpenProject => 3,
     }
 }
 
@@ -220,7 +223,8 @@ impl AppState {
     pub(crate) fn sources_due(&self) -> Vec<Source> {
         let base = self.sources().interval;
         let now = Instant::now();
-        [Source::GitHub, Source::Jira]
+        // Pull requests and every ticket provider; a provider without webhooks is always due.
+        crate::sync::synced_sources()
             .into_iter()
             .filter(|s| self.inner.webhooks.poll_due(*s, now, base))
             .collect()
@@ -230,11 +234,11 @@ impl AppState {
     pub(crate) fn webhooks_info(&self) -> WebhooksInfo {
         let hub = &self.inner.webhooks;
         let s = hub.settings();
-        let info = |source: Source, path: &str| {
-            let last = hub.last_received(source);
+        let info = |hook: Hook, path: &str| {
+            let last = hub.last_received(hook.source());
             WebhookSourceInfo {
                 path: path.to_string(),
-                secret_set: self.token(secret_name(source)).is_some(),
+                secret_set: self.token(secret_name(hook)).is_some(),
                 last_received_ms: last.as_ref().map(|l| l.0),
                 last_event: last.map(|l| l.1),
             }
@@ -243,8 +247,8 @@ impl AppState {
             enabled: s.enabled,
             public_url: s.public_url,
             fallback_interval_s: s.fallback_s,
-            github: info(Source::GitHub, GITHUB_PATH),
-            jira: info(Source::Jira, JIRA_PATH),
+            github: info(Hook::GitHub, GITHUB_PATH),
+            jira: info(Hook::Jira, JIRA_PATH),
         }
     }
 }

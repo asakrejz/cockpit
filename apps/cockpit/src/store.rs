@@ -246,6 +246,12 @@ impl Store {
         self.tickets_connected() && self.ticket_capabilities().create.is_some()
     }
 
+    /// Can the tickets of the chosen provider be moved between sprints (the checkboxes and the
+    /// bar of the planning view)?
+    pub fn can_move_between_sprints(&self) -> bool {
+        self.ticket_capabilities().moves_between_sprints()
+    }
+
     /// Can a new ticket be created in a sprint (the sections of the planning view)?
     pub fn can_create_ticket_in_sprint(&self) -> bool {
         self.can_create_ticket() && self.ticket_capabilities().moves_between_sprints()

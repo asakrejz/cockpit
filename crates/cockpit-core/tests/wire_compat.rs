@@ -724,3 +724,37 @@ fn jira_again() -> cockpit_core::NewTicket {
         ..Default::default()
     }
 }
+
+#[test]
+fn an_open_project_ticket_round_trips_and_older_entries_have_no_project_field() {
+    use cockpit_core::{OpenProjectRef, TicketProvider};
+    let mut ws = demo::workspace();
+    let mut item = ws.items[0].clone();
+    item.id = "op12".into();
+    item.key = "OP-12".into();
+    item.source = Source::OpenProject;
+    item.open_project = Some(OpenProjectRef {
+        id: "demo-project".into(),
+        name: "Demo project".into(),
+    });
+    ws.items.push(item);
+
+    let saved = persist::save_with_revision(&ws, 1);
+    assert!(saved.contains("\"OpenProject\"") && saved.contains("demo-project"));
+    let (loaded, _) = persist::load_with_revision(&saved).expect("the new entry reads");
+    let op = loaded.item("op12").expect("kept");
+    assert_eq!(op.source, Source::OpenProject);
+    assert_eq!(op.project(), Some("demo-project"));
+    // The other entries do not write the field, so older snapshots stay byte-identical.
+    assert_eq!(saved.matches("open_project").count(), 1);
+
+    // The provider has its own, stable name in config and JSON.
+    assert_eq!(
+        serde_json::to_string(&TicketProvider::OpenProject).unwrap(),
+        "\"openproject\""
+    );
+    assert_eq!(
+        serde_json::to_string(&Source::OpenProject).unwrap(),
+        "\"OpenProject\""
+    );
+}

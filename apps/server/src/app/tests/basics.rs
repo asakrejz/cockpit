@@ -40,7 +40,8 @@ async fn key_without_connection_counts_not() {
         h.connections,
         Connections {
             github: false,
-            jira: false
+            jira: false,
+            openproject: false
         }
     );
 }

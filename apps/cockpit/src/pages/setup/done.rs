@@ -75,6 +75,8 @@ pub fn DoneStep(ctx: Context, to_step: Callback<Step>) -> impl IntoView {
             setup: ctx.setup.get(),
             jira: health.sign_in.jira.clone(),
             github: health.sign_in.github.clone(),
+            openproject: health.tickets.provider == cockpit_core::TicketProvider::OpenProject
+                && health.tickets.connected,
             endpoint: health.endpoint.clone(),
             container: health.container.clone(),
             agent: health.agent.clone(),

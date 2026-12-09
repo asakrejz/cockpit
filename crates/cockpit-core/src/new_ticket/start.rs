@@ -14,6 +14,7 @@ pub fn ticket_project_label(provider: TicketProvider, key: &str, name: &str) -> 
         _ if name.is_empty() => key.to_string(),
         TicketProvider::Jira => format!("{key} · {name}"),
         TicketProvider::GitHubProjects => name.to_string(),
+        TicketProvider::OpenProject => name.to_string(),
     }
 }
 
@@ -34,6 +35,7 @@ impl Workspace {
                 .iter()
                 .map(|m| (m.id.clone(), m.title.clone()))
                 .collect(),
+            TicketProvider::OpenProject => self.open_projects(),
         };
         list.sort_by_key(|(_, name)| name.to_lowercase());
         list
@@ -44,7 +46,7 @@ impl Workspace {
     pub fn default_ticket_project(&self, provider: TicketProvider) -> Option<String> {
         match provider {
             TicketProvider::Jira => self.plan_project(),
-            TicketProvider::GitHubProjects => None,
+            TicketProvider::GitHubProjects | TicketProvider::OpenProject => None,
         }
     }
 

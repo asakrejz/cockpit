@@ -65,7 +65,7 @@ async fn main() -> ExitCode {
         ["health"] => health(),
         ["token", action, name] => token(action, name),
         _ => Err(
-            "Usage: cockpit-server [health] | [token set|delete <github|jira|github-oauth|atlassian-oauth|agent-key>]"
+            "Usage: cockpit-server [health] | [token set|delete <github|jira|openproject|github-oauth|atlassian-oauth|agent-key>]"
                 .into(),
         ),
     };
@@ -116,6 +116,7 @@ fn health() -> Result<(), String> {
 const NAMES: &[&str] = &[
     secrets::GITHUB,
     secrets::JIRA,
+    secrets::OPENPROJECT,
     secrets::GITHUB_OAUTH,
     secrets::ATLASSIAN_OAUTH,
     secrets::AGENT_KEY,

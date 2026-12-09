@@ -217,5 +217,6 @@ fn fresh_item(source: Source, id: &str, key: &str, new: &NewTicket, url: &str, a
         project: None,
         co_assignees: Vec::new(),
         milestone: None,
+        open_project: None,
     }
 }

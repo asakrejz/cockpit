@@ -8,6 +8,7 @@ use super::*;
 pub struct Connections {
     pub github: bool,
     pub jira: bool,
+    pub openproject: bool,
 }
 
 /// Kind and state of the sign-in per service – for "Sign in with …" and "Disconnect".
@@ -18,7 +19,7 @@ pub struct SignIn {
 }
 
 /// The ticket provider that is chosen and whether it can be used: Jira needs its address and key,
-/// GitHub Projects a GitHub sign-in and at least one project.
+/// GitHub Projects a GitHub sign-in and at least one project, OpenProject its address and key.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Tickets {
     pub provider: cockpit_core::TicketProvider,
@@ -34,6 +35,8 @@ pub struct SyncState {
     pub jira: String,
     /// GitHub Projects as the source of tickets.
     pub github_projects: String,
+    /// OpenProject as the source of tickets.
+    pub openproject: String,
     pub interval_s: u64,
     /// Per source that was fetched at least once: what went wrong and since when. Contains
     /// no key and no service message, only the kind of problem and times.
@@ -123,9 +126,12 @@ impl AppState {
             Service::Atlassian,
             jira_configured && has_token(secrets::JIRA),
         );
+        let openproject_set =
+            self.sources().openproject.is_some() && has_token(secrets::OPENPROJECT);
         let connections = Connections {
             github: github.connected,
             jira: jira.connected,
+            openproject: openproject_set,
         };
         let has_key = |name: &str| self.inner.secrets.has(name).unwrap_or(false);
         let ws = self.inner.live.copy();
@@ -157,9 +163,12 @@ impl AppState {
                 .as_ref()
                 .is_some_and(|p| !p.projects.is_empty())
             && github.connected;
+        let openproject_on = q.ticket_provider == cockpit_core::TicketProvider::OpenProject
+            && q.openproject.is_some()
+            && has_token(secrets::OPENPROJECT);
         let tickets = Tickets {
             provider: q.ticket_provider,
-            connected: jira_on || projects_on,
+            connected: jira_on || projects_on || openproject_on,
         };
         Health {
             status: "ok",
@@ -168,6 +177,7 @@ impl AppState {
                 github: state(github.connected, cockpit_core::Source::GitHub),
                 jira: state(jira_on, cockpit_core::Source::Jira),
                 github_projects: state(projects_on, cockpit_core::Source::GitHubProject),
+                openproject: state(openproject_on, cockpit_core::Source::OpenProject),
                 interval_s: q.interval.as_secs(),
                 details: ws
                     .sync
@@ -178,6 +188,7 @@ impl AppState {
                             cockpit_core::Source::Jira => "jira",
                             cockpit_core::Source::GitHub => "github",
                             cockpit_core::Source::GitHubProject => "github_projects",
+                            cockpit_core::Source::OpenProject => "openproject",
                         },
                         status: st.id().to_string(),
                         since_ms: st.since_ms,

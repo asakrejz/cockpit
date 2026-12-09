@@ -13,6 +13,7 @@ pub(super) struct File {
     pub(super) jira: Option<FileJira>,
     pub(super) tickets: Option<FileTickets>,
     pub(super) github_projects: Option<FileGitHubProjects>,
+    pub(super) openproject: Option<FileOpenProject>,
     pub(super) github_oauth: Option<FileOAuth>,
     pub(super) atlassian: Option<FileAtlassian>,
     pub(super) seed: Option<String>,
@@ -25,7 +26,7 @@ pub(super) struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct FileTickets {
-    /// `jira` or `github_projects`; missing = `jira`.
+    /// `jira`, `github_projects` or `openproject`; missing = `jira`.
     #[serde(default)]
     pub(super) provider: Option<String>,
 }
@@ -40,6 +41,16 @@ pub(super) struct FileGitHubProjects {
     pub(super) status_field: Option<String>,
     #[serde(default)]
     pub(super) team_field: Option<String>,
+}
+
+/// `[openproject]`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct FileOpenProject {
+    pub(super) url: String,
+    /// Project identifiers; empty = every project the key can see.
+    #[serde(default)]
+    pub(super) projects: Vec<String>,
 }
 
 #[derive(Deserialize)]

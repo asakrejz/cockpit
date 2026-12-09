@@ -46,6 +46,8 @@ pub struct Config {
     pub ticket_provider: cockpit_core::TicketProvider,
     /// `[github_projects]`: the projects and fields, used when they deliver the tickets.
     pub github_projects: Option<GitHubProjectsConfig>,
+    /// `[openproject]`: the instance and its projects, used when it delivers the tickets.
+    pub openproject: Option<OpenProjectConfig>,
     /// `[github] auth`: the sign-in method the user picked (`None`: OAuth first, then token).
     pub github_auth: Option<cockpit_core::AuthChoice>,
     /// `[jira] auth`, as `github_auth`.
@@ -148,6 +150,7 @@ impl Config {
             jira: None,
             ticket_provider: Default::default(),
             github_projects: None,
+            openproject: None,
             github_auth: None,
             jira_auth: None,
             github_oauth: None,

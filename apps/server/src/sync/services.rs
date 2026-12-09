@@ -25,6 +25,9 @@ impl AppState {
             TicketProvider::GitHubProjects => self
                 .projects_service(&sources)
                 .map(TicketService::GitHubProjects),
+            TicketProvider::OpenProject => self
+                .openproject_service(&sources)
+                .map(TicketService::OpenProject),
         };
         services
     }
@@ -45,6 +48,22 @@ impl AppState {
             }),
             Err(e) => {
                 tracing::warn!("GitHub Projects: {e}");
+                None
+            }
+        }
+    }
+
+    /// OpenProject, if its address is configured and its API key is in the .env file. Blocking.
+    fn openproject_service(&self, sources: &Sources) -> Option<OpenProjectService> {
+        let o = sources.openproject.as_ref()?;
+        let key = self.token(secrets::OPENPROJECT)?;
+        match OpenProjectClient::new(&o.url, key) {
+            Ok(client) => Some(OpenProjectService {
+                client,
+                projects: o.projects.clone(),
+            }),
+            Err(e) => {
+                tracing::warn!("OpenProject: {e}");
                 None
             }
         }

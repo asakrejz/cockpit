@@ -1,4 +1,4 @@
-//! Clients for GitHub and Jira Cloud, the model endpoint and OAuth, and the mapping of their
+//! Clients for GitHub, Jira Cloud and OpenProject, the model endpoint and OAuth, and the mapping of their
 //! responses onto the types from `cockpit-core`.
 //!
 //! Writing happens only through the actions from [`outbound`].
@@ -16,8 +16,9 @@ pub mod time;
 pub mod endpoint;
 pub mod github;
 pub mod jira;
+pub mod openproject;
 
 pub use error::{Cause, Error};
 pub use secret::Secret;
 pub use sync::{GitHubService, Services};
-pub use tickets::{JiraService, ProjectsService, TicketService};
+pub use tickets::{JiraService, OpenProjectService, ProjectsService, TicketService};

@@ -1,6 +1,6 @@
 use super::*;
 use crate::demo;
-use crate::model::SprintState;
+use crate::model::{Source, SprintState};
 
 fn sprint(id: &str, name: &str, state: SprintState) -> Sprint {
     Sprint {
@@ -145,4 +145,51 @@ fn the_plan_project_is_the_chosen_one_or_the_only_one() {
     assert_eq!(w.plan_project(), None, "several projects, none chosen");
     w.items.retain(|i| i.project().is_none_or(|p| p == "BAU"));
     assert_eq!(w.plan_project().as_deref(), Some("BAU"));
+}
+
+fn work_package(id: u32, project: &str, version: Option<Sprint>) -> Item {
+    let mut item = ws().items[0].clone();
+    item.id = format!("op{id}");
+    item.key = format!("OP-{id}");
+    item.source = Source::OpenProject;
+    item.sprint = version;
+    item.open_project = Some(crate::OpenProjectRef {
+        id: project.into(),
+        name: project.into(),
+    });
+    item
+}
+
+#[test]
+fn open_project_versions_group_the_planning_view_but_nothing_can_move() {
+    let mut w = Workspace {
+        items: vec![
+            work_package(
+                1,
+                "demo-project",
+                Some(sprint("7", "1.0", SprintState::Active)),
+            ),
+            work_package(2, "demo-project", None),
+            work_package(3, "other", Some(sprint("8", "2.0", SprintState::Future))),
+        ],
+        ..Workspace::default()
+    };
+    let items: Vec<&Item> = w.items.iter().collect();
+    // A project identifier with a hyphen is a project of the planning view.
+    assert_eq!(
+        shape(&plan_sections(&items, "demo-project", &[])),
+        [
+            ("1.0".to_string(), vec!["op1".to_string()]),
+            ("-".to_string(), vec!["op2".to_string()]),
+        ]
+    );
+    // With the project chosen in the filter the view has its project.
+    w.inbox_filter.project = Some("demo-project".into());
+    assert_eq!(w.plan_project().as_deref(), Some("demo-project"));
+    // Moving between versions is a write, which the provider does not offer yet.
+    let ids = ["op1".to_string(), "op2".to_string()];
+    assert!(
+        w.sprint_moves(&ids, Some(&sprint("9", "x", SprintState::Active)))
+            .is_empty()
+    );
 }

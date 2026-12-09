@@ -159,6 +159,23 @@ fn unknown_names_are_refused() {
     assert!(!dir.path().join(".env").exists());
 }
 
+#[test]
+fn the_openproject_key_lives_under_its_own_variable() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = store_in(dir.path());
+    s.set(crate::secrets::OPENPROJECT, &Secret::new("dummy-key"))
+        .unwrap();
+    let text = std::fs::read_to_string(dir.path().join(".env")).unwrap();
+    assert!(text.contains("OPENPROJECT_API_KEY=dummy-key"), "{text}");
+    assert_eq!(
+        s.get(crate::secrets::OPENPROJECT)
+            .unwrap()
+            .unwrap()
+            .expose(),
+        "dummy-key"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn file_is_created_and_kept_with_mode_600() {

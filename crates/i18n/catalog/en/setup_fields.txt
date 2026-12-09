@@ -18,3 +18,4 @@ setup_fields.step_intro_projects = Connect the GitHub project that holds your ti
 setup_fields.step_intro_model = Choose the AI model the agent works with.
 setup_fields.step_intro_live = Optionally let Jira and GitHub report changes right away.
 setup_fields.step_intro_done = See what works and what is still open.
+setup_fields.step_intro_openproject = Connect Cockpit to OpenProject so it can show your work packages.

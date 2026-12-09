@@ -18,6 +18,8 @@ use cockpit_integrations::Secret;
 /// Names of the keys that the backend knows.
 pub const GITHUB: &str = "github";
 pub const JIRA: &str = "jira";
+/// The API key of OpenProject (`OPENPROJECT_API_KEY`).
+pub const OPENPROJECT: &str = "openproject";
 /// Client secrets of the OAuth apps (`token set github-oauth|atlassian-oauth`).
 pub const GITHUB_OAUTH: &str = "github-oauth";
 pub const ATLASSIAN_OAUTH: &str = "atlassian-oauth";

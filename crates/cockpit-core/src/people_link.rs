@@ -32,12 +32,13 @@ impl PeopleSource {
         }
     }
 
-    /// Does the filter let entries of this source through?
+    /// Does the filter let entries of this source through? The "Jira" side is the ticket
+    /// tracker, whichever provider it is.
     pub fn allows(self, source: Source) -> bool {
         match self {
             PeopleSource::All => true,
-            PeopleSource::Jira => source == Source::Jira,
-            PeopleSource::GitHub => source != Source::Jira,
+            PeopleSource::Jira => matches!(source, Source::Jira | Source::OpenProject),
+            PeopleSource::GitHub => !matches!(source, Source::Jira | Source::OpenProject),
         }
     }
 }

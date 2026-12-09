@@ -62,6 +62,7 @@ fn choice_label(id: &str, value: &str, fallback: &str) -> String {
         ("source", "jira") => cockpit_core::Source::Jira.label().to_string(),
         ("source", "github") => cockpit_core::Source::GitHub.label().to_string(),
         ("source", "project") => cockpit_core::Source::GitHubProject.label().to_string(),
+        ("source", "openproject") => cockpit_core::Source::OpenProject.label().to_string(),
         ("sprint", "current") => t!(InboxFiltersOptSprintCurrent),
         ("sprint", "open") => t!(InboxFiltersOptSprintOpen),
         ("sprint", "recent") => t!(InboxFiltersOptSprintRecent),

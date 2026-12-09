@@ -41,9 +41,9 @@ its "✕" removes only that filter.
 
 | ID | Label | Choices (default first) |
 |----|-------|-------------------------|
-| `source` | Source | All · Jira · GitHub (covers pull requests and GitHub Projects tickets) |
+| `source` | Source | All · Jira · GitHub (covers pull requests and GitHub Projects tickets) · GitHub Projects · OpenProject (each shown for the provider in use) |
 | `sprint` | Sprint (tickets only) | Current sprint · All open · Recently updated (14 days) · Backlog (no sprint) · Planning (by sprint) |
-| `project` | Ticket project | all · each Jira project (a pull request counts to the project of the ticket key in its branch name or title) · No ticket (pull requests without a key) |
+| `project` | Ticket project | all · each Jira project or OpenProject project identifier (a pull request counts to the project of the ticket key in its branch name or title) · No ticket (pull requests without a key) |
 | `repo` | Repo | all · each repo (pull requests only) |
 | `person` | Assignee | Everyone · Me · Unassigned · each person of the tickets (a Jira ticket without assignee has no owner) |
 | `reporter`, `watched`, `type`, `priority`, `status`, `label` | Reporter, Watched by me, Type, Priority, Status, Label | all … |
@@ -169,6 +169,28 @@ comment; priority and every other project field have their own control (empty cl
 issue" with the repo to create it in; and "New ticket" next to the filters (see "New ticket" above) creates an issue in a project
 (optionally in a column) and adds it to the project. "Status follows the pull request" brings the status of a linked ticket in line on your
 screen when the pull request moves; it does not write to GitHub by itself.
+
+## Tickets from OpenProject
+
+With `[openproject]` set up (see [setup-guide.md](setup-guide.md#openproject-tickets-without-jira-read-only)) the open work
+packages appear as tickets with the badge "OpenProject". **This is read only for now:** Cockpit shows and plans, but changes
+nothing in OpenProject, so the status buttons, the comment box, "Edit", the assignee, priority and sprint controls and "New
+ticket" are not shown (they follow the provider's capabilities).
+
+- **Key.** `OP-<id>` (`OP-123` is the work package number); the number links to `<url>/work_packages/<id>`. A pull request that
+  names `OP-123` in its branch, title or description is linked to it like a Jira ticket.
+- **Status.** A status that OpenProject marks as closed is "Done"; for the others the name decides: "review", "test" or
+  "developed" is Review, "progress", "develop", "doing", "started" or "implement" is In progress, everything else Open. The
+  priority is taken from the name in the same way ("Immediate", "Urgent", "High", "Normal", "Low").
+- **Description and comments.** The description is shown as Markdown; the comments come from the activity list of the work package.
+- **Versions.** A version of the project is the work package's sprint. An open version that has begun (or has no start date)
+  counts as active, one that starts later as planned, a closed one as closed. "Current sprint" shows the active versions;
+  "Planning (by sprint)" groups the open work packages of one project by version, then the ones without a version, with the
+  number per section. The planning view has no checkboxes to move work packages and no "New ticket" button because the
+  provider cannot write.
+- **What is loaded.** Open work packages only, the newest 200 by update time; when there are more, the sync card says so. Set
+  `[openproject] projects` to narrow it down.
+- **Lists.** "All / Me / Team": a work package is yours if you are its assignee; the others count to "Team".
 
 ## Ticket drafts
 

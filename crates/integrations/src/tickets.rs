@@ -16,9 +16,11 @@ use crate::outbound::PlanError;
 
 mod github_projects;
 mod jira;
+mod openproject;
 
 pub use github_projects::{ProjectsCall, ProjectsService};
 pub use jira::{JiraCall, JiraService};
+pub use openproject::{OpenProjectCall, OpenProjectService};
 
 /// The surface of a ticket module. The implementing type is the module with its connection;
 /// planning needs none.
@@ -127,6 +129,7 @@ pub struct PlanInput<'a> {
 pub enum TicketCall {
     Jira(JiraCall),
     GitHubProjects(ProjectsCall),
+    OpenProject(OpenProjectCall),
 }
 
 impl TicketCall {
@@ -135,6 +138,7 @@ impl TicketCall {
         match self {
             TicketCall::Jira(_) => JiraService::ID,
             TicketCall::GitHubProjects(_) => ProjectsService::ID,
+            TicketCall::OpenProject(_) => OpenProjectService::ID,
         }
     }
 }
@@ -143,6 +147,7 @@ impl TicketCall {
 pub enum TicketService {
     Jira(JiraService),
     GitHubProjects(ProjectsService),
+    OpenProject(OpenProjectService),
 }
 
 impl TicketService {
@@ -150,6 +155,7 @@ impl TicketService {
         match self {
             TicketService::Jira(_) => JiraService::ID,
             TicketService::GitHubProjects(_) => ProjectsService::ID,
+            TicketService::OpenProject(_) => OpenProjectService::ID,
         }
     }
 
@@ -158,6 +164,7 @@ impl TicketService {
         match self {
             TicketService::Jira(_) => "Jira",
             TicketService::GitHubProjects(_) => "GitHub",
+            TicketService::OpenProject(_) => "OpenProject",
         }
     }
 
@@ -166,6 +173,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.load(known, now_ms).await,
             TicketService::GitHubProjects(p) => p.load(known, now_ms).await,
+            TicketService::OpenProject(o) => o.load(known, now_ms).await,
         }
     }
 
@@ -174,6 +182,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.projects(known).await,
             TicketService::GitHubProjects(p) => p.projects(known).await,
+            TicketService::OpenProject(o) => o.projects(known).await,
         }
     }
 
@@ -182,6 +191,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.issue_types(project).await,
             TicketService::GitHubProjects(p) => p.issue_types(project).await,
+            TicketService::OpenProject(o) => o.issue_types(project).await,
         }
     }
 
@@ -194,6 +204,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.required_fields(project, issue_type).await,
             TicketService::GitHubProjects(p) => p.required_fields(project, issue_type).await,
+            TicketService::OpenProject(o) => o.required_fields(project, issue_type).await,
         }
     }
 
@@ -202,6 +213,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.iterations(project, known).await,
             TicketService::GitHubProjects(p) => p.iterations(project, known).await,
+            TicketService::OpenProject(o) => o.iterations(project, known).await,
         }
     }
 
@@ -214,6 +226,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.assignable(scope, query).await,
             TicketService::GitHubProjects(p) => p.assignable(scope, query).await,
+            TicketService::OpenProject(o) => o.assignable(scope, query).await,
         }
     }
 
@@ -222,6 +235,7 @@ impl TicketService {
         match self {
             TicketService::Jira(j) => j.create(new, known).await,
             TicketService::GitHubProjects(p) => p.create(new, known).await,
+            TicketService::OpenProject(o) => o.create(new, known).await,
         }
     }
 }
@@ -268,6 +282,9 @@ pub(crate) fn plan(
         cockpit_core::TicketProvider::GitHubProjects => {
             ProjectsService::plan(&input).map(|c| c.map(TicketCall::GitHubProjects))
         }
+        cockpit_core::TicketProvider::OpenProject => {
+            OpenProjectService::plan(&input).map(|c| c.map(TicketCall::OpenProject))
+        }
     })
 }
 
@@ -282,7 +299,9 @@ pub(crate) async fn execute(
         (TicketCall::GitHubProjects(c), Some(TicketService::GitHubProjects(p))) => {
             p.execute(c).await
         }
+        (TicketCall::OpenProject(c), Some(TicketService::OpenProject(o))) => o.execute(c).await,
         (TicketCall::Jira(_), _) => Err(Error::Coded(msg!(IntegrationsJiraNotSetUp))),
         (TicketCall::GitHubProjects(_), _) => Err(Error::Coded(msg!(IntegrationsPlanProjectsOff))),
+        (TicketCall::OpenProject(_), _) => Err(Error::Coded(msg!(IntegrationsOpenprojectNotSetUp))),
     }
 }

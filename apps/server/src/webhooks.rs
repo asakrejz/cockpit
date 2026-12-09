@@ -151,31 +151,50 @@ fn query_token(query: Option<&str>) -> Option<&str> {
         .filter(|t| !t.is_empty())
 }
 
+/// The services that send webhooks. The other sources (GitHub Projects, OpenProject) are only
+/// polled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Hook {
+    GitHub,
+    Jira,
+}
+
+impl Hook {
+    /// The source whose sync a webhook of this service triggers.
+    pub(crate) fn source(self) -> Source {
+        match self {
+            Hook::GitHub => Source::GitHub,
+            Hook::Jira => Source::Jira,
+        }
+    }
+}
+
 /// `POST /api/webhooks/github`.
 pub async fn github(State(state): State<AppState>, req: Request) -> Response {
-    receive(state, Source::GitHub, req).await
+    receive(state, Hook::GitHub, req).await
 }
 
 /// `POST /api/webhooks/jira`.
 pub async fn jira(State(state): State<AppState>, req: Request) -> Response {
-    receive(state, Source::Jira, req).await
+    receive(state, Hook::Jira, req).await
 }
 
-fn name(source: Source) -> &'static str {
-    match source {
-        Source::GitHub | Source::GitHubProject => "GitHub",
-        Source::Jira => "Jira",
+fn name(hook: Hook) -> &'static str {
+    match hook {
+        Hook::GitHub => "GitHub",
+        Hook::Jira => "Jira",
     }
 }
 
-fn secret_name(source: Source) -> &'static str {
-    match source {
-        Source::GitHub | Source::GitHubProject => secrets::GITHUB_WEBHOOK,
-        Source::Jira => secrets::JIRA_WEBHOOK,
+fn secret_name(hook: Hook) -> &'static str {
+    match hook {
+        Hook::GitHub => secrets::GITHUB_WEBHOOK,
+        Hook::Jira => secrets::JIRA_WEBHOOK,
     }
 }
 
-async fn receive(state: AppState, source: Source, req: Request) -> Response {
+async fn receive(state: AppState, hook: Hook, req: Request) -> Response {
+    let source = hook.source();
     let hub = &state.inner.webhooks;
     // Off (or not yet set up): the route does not exist.
     if !hub.settings().enabled {
@@ -205,14 +224,14 @@ async fn receive(state: AppState, source: Source, req: Request) -> Response {
     }
     // Without a secret nothing is accepted. Same answer as "off" so the outside learns nothing.
     let s = state.clone();
-    let secret: Option<Secret> = tokio::task::spawn_blocking(move || s.token(secret_name(source)))
+    let secret: Option<Secret> = tokio::task::spawn_blocking(move || s.token(secret_name(hook)))
         .await
         .ok()
         .flatten();
     let Some(secret) = secret else {
         tracing::warn!(
             "Webhook for {}: no secret in the .env file, ignored",
-            name(source)
+            name(hook)
         );
         return status(StatusCode::NOT_FOUND);
     };
@@ -228,31 +247,29 @@ async fn receive(state: AppState, source: Source, req: Request) -> Response {
 
     // Authentication. GitHub: X-Hub-Signature-256. Jira: X-Hub-Signature, otherwise (senders
     // that cannot sign) the secret as ?token=.
-    let signed = match source {
-        Source::GitHub | Source::GitHubProject => {
-            header_text(&parts.headers, "x-hub-signature-256")
-        }
-        Source::Jira => header_text(&parts.headers, "x-hub-signature"),
+    let signed = match hook {
+        Hook::GitHub => header_text(&parts.headers, "x-hub-signature-256"),
+        Hook::Jira => header_text(&parts.headers, "x-hub-signature"),
     };
-    let authentic = match (signed, source) {
-        (Some(_), _) | (None, Source::GitHub | Source::GitHubProject) => {
+    let authentic = match (signed, hook) {
+        (Some(_), _) | (None, Hook::GitHub) => {
             signature_valid(secret.expose().as_bytes(), &body, signed)
         }
-        (None, Source::Jira) => query_token(parts.uri.query())
+        (None, Hook::Jira) => query_token(parts.uri.query())
             .is_some_and(|t| equal_constant_time(t.as_bytes(), secret.expose().as_bytes())),
     };
     if !authentic {
-        tracing::warn!("Webhook for {}: authentication failed", name(source));
+        tracing::warn!("Webhook for {}: authentication failed", name(hook));
         return status(StatusCode::UNAUTHORIZED);
     }
 
     // The event type is all we take from the request.
     let test = parts.headers.contains_key("x-cockpit-test");
-    let event = match source {
-        Source::GitHub | Source::GitHubProject => header_text(&parts.headers, "x-github-event")
+    let event = match hook {
+        Hook::GitHub => header_text(&parts.headers, "x-github-event")
             .filter(|e| event_name_ok(e))
             .map(str::to_string),
-        Source::Jira => serde_json::from_slice::<serde_json::Value>(&body)
+        Hook::Jira => serde_json::from_slice::<serde_json::Value>(&body)
             .ok()
             .and_then(|v| {
                 v.get("webhookEvent")
@@ -268,22 +285,22 @@ async fn receive(state: AppState, source: Source, req: Request) -> Response {
 
     // Replay: the same delivery ID, or the same body again, within ten minutes.
     let mut keys = vec![format!("body:{}", hex(&Sha256::digest(&body)))];
-    let delivery = match source {
-        Source::GitHub | Source::GitHubProject => header_text(&parts.headers, "x-github-delivery"),
-        Source::Jira => header_text(&parts.headers, "x-atlassian-webhook-identifier"),
+    let delivery = match hook {
+        Hook::GitHub => header_text(&parts.headers, "x-github-delivery"),
+        Hook::Jira => header_text(&parts.headers, "x-atlassian-webhook-identifier"),
     };
     if let Some(d) = delivery.filter(|d| d.len() <= 100 && !d.is_empty()) {
         keys.push(format!("id:{d}"));
     }
     if !test && hub.seen_before(source, now, &keys) {
-        tracing::info!("Webhook for {}: duplicate delivery ignored", name(source));
+        tracing::info!("Webhook for {}: duplicate delivery ignored", name(hook));
         return status(StatusCode::ACCEPTED);
     }
 
     let is_ping = test || event == "ping" || event == "cockpit:test";
-    let relevant = match source {
-        Source::GitHub | Source::GitHubProject => GITHUB_EVENTS.contains(&event.as_str()),
-        Source::Jira => JIRA_EVENTS.contains(&event.as_str()),
+    let relevant = match hook {
+        Hook::GitHub => GITHUB_EVENTS.contains(&event.as_str()),
+        Hook::Jira => JIRA_EVENTS.contains(&event.as_str()),
     };
     let shown = if test { TEST_EVENT } else { &event };
     hub.received(
@@ -292,7 +309,7 @@ async fn receive(state: AppState, source: Source, req: Request) -> Response {
         shown,
         (relevant && !is_ping).then_some(now),
     );
-    tracing::info!("Webhook for {}: event {shown}", name(source));
+    tracing::info!("Webhook for {}: event {shown}", name(hook));
     if is_ping {
         return Json(serde_json::json!({ "ok": true })).into_response();
     }

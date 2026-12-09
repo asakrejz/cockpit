@@ -5,36 +5,55 @@ use crate::demo;
 fn every_source_offers_exactly_its_features() {
     const Y: bool = true;
     const N: bool = false;
-    // The columns: Jira, GitHub Projects, GitHub pull requests.
-    let all = [Source::Jira, Source::GitHubProject, Source::GitHub].map(Capabilities::of);
-    let [jira, project, pulls] = all;
+    // The columns: Jira, GitHub Projects, GitHub pull requests, OpenProject.
+    let all = [
+        Source::Jira,
+        Source::GitHubProject,
+        Source::GitHub,
+        Source::OpenProject,
+    ]
+    .map(Capabilities::of);
+    let [jira, project, pulls, open_project] = all;
     let has = |feature: fn(Capabilities) -> bool| all.map(feature);
-    assert_eq!(has(|c| c.comment), [Y, Y, N]);
-    assert_eq!(has(|c| c.change_status), [Y, Y, N]);
-    assert_eq!(has(|c| c.set_priority), [Y, Y, N]);
-    assert_eq!(has(|c| c.edit_labels), [N, Y, N]);
-    assert_eq!(has(|c| c.close_reopen), [N, Y, N]);
-    assert_eq!(has(|c| c.edit_text), [Y, Y, N]);
-    assert_eq!(has(|c| c.draft_items), [N, Y, N]);
-    assert_eq!(has(|c| c.project_fields), [N, Y, N]);
-    assert_eq!(has(|c| c.attachments), [Y, N, N]);
-    assert_eq!(has(|c| c.markdown), [N, Y, N]);
-    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N]);
+    assert_eq!(has(|c| c.comment), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.change_status), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.set_priority), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.edit_labels), [N, Y, N, N]);
+    assert_eq!(has(|c| c.close_reopen), [N, Y, N, N]);
+    assert_eq!(has(|c| c.edit_text), [Y, Y, N, N]);
+    assert_eq!(has(|c| c.draft_items), [N, Y, N, N]);
+    assert_eq!(has(|c| c.project_fields), [N, Y, N, N]);
+    assert_eq!(has(|c| c.attachments), [Y, N, N, N]);
+    assert_eq!(has(|c| c.markdown), [N, Y, N, Y]);
+    assert_eq!(has(|c| c.moves_between_sprints()), [Y, N, N, N]);
+    assert_eq!(has(|c| c.plans_in_iterations()), [Y, N, N, Y]);
 
     assert_eq!(
-        [jira.assign, project.assign, pulls.assign],
+        [
+            jira.assign,
+            project.assign,
+            pulls.assign,
+            open_project.assign
+        ],
         [
             Some(AssigneesOf::Project),
             Some(AssigneesOf::Repository),
+            None,
             None
         ]
     );
     assert_eq!(
-        [jira.iteration, project.iteration, pulls.iteration],
+        [
+            jira.iteration,
+            project.iteration,
+            pulls.iteration,
+            open_project.iteration
+        ],
         [
             Some(IterationKind::Sprint),
             Some(IterationKind::ProjectField),
-            None
+            None,
+            Some(IterationKind::Version)
         ]
     );
     let creation = |issue_types, required_fields, repository, initial_status| {
@@ -46,8 +65,13 @@ fn every_source_offers_exactly_its_features() {
         })
     };
     assert_eq!(
-        [jira.create, project.create, pulls.create],
-        [creation(Y, Y, N, N), creation(N, N, Y, Y), None]
+        [
+            jira.create,
+            project.create,
+            pulls.create,
+            open_project.create
+        ],
+        [creation(Y, Y, N, N), creation(N, N, Y, Y), None, None]
     );
 }
 
@@ -68,6 +92,20 @@ fn an_entry_has_the_features_of_its_source() {
 fn a_provider_has_the_features_of_its_source() {
     for provider in crate::TicketProvider::ALL {
         assert_eq!(provider.capabilities(), Capabilities::of(provider.source()));
-        assert!(provider.capabilities().create.is_some());
     }
+}
+
+#[test]
+fn open_project_reads_only_until_its_module_learns_to_write() {
+    let c = Capabilities::of(Source::OpenProject);
+    assert_eq!(
+        c,
+        Capabilities {
+            iteration: Some(IterationKind::Version),
+            markdown: true,
+            ..Capabilities::NONE
+        }
+    );
+    assert!(c.plans_in_iterations());
+    assert!(!c.moves_between_sprints());
 }

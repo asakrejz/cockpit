@@ -99,6 +99,8 @@ pub(super) fn kind(call: &Outbound) -> &'static str {
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field { .. })) => "ProjectField",
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::DraftEdit { .. })) => "DraftEdit",
         Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue { .. })) => "Issue",
+        // No value exists: OpenProject sends nothing yet.
+        Outbound::Ticket(TicketCall::OpenProject(call)) => match *call {},
     }
 }
 
@@ -186,7 +188,7 @@ pub(super) fn ws_with_project() -> Workspace {
 }
 
 /// Everything connected, once with each ticket provider.
-pub(super) fn with_each_provider() -> [Targets; 2] {
+pub(super) fn with_each_provider() -> [Targets; 3] {
     TicketProvider::ALL.map(|p| Targets {
         tickets: Some(p),
         ..all()

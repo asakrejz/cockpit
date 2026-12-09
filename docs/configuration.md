@@ -39,7 +39,7 @@ interval_s = 120                  # sync interval in seconds, default 120, at le
 # auth = "token"                  # "token" or "oauth": the sign-in the server uses (see below)
 
 [tickets]
-provider = "github_projects"      # "jira" (default) or "github_projects", see "Source of tickets"
+provider = "github_projects"      # "jira" (default), "github_projects" or "openproject", see "Source of tickets"
 
 [jira]
 site = "https://acme.atlassian.net"   # name ("acme") or address
@@ -62,6 +62,10 @@ client_id = "dummyAtlassianClientId"
 projects = ["acme/3", "acme/1"]   # owner/number, as in the project's address
 status_field = "Status"           # optional: the single-select field that is the ticket status
 team_field = "Team"               # optional: the field that holds the team
+
+[openproject]                     # used with provider = "openproject"
+url = "https://openproject.acme.example"   # required; https, or http on your own computer for tests
+# projects = ["web-site", "mobile"]        # optional: project identifiers; default all projects the key can see
 
 [agent]
 provider = "claude-agent-sdk"     # or "claude-code" or "codex"
@@ -257,16 +261,23 @@ The pattern is enforced by the backend, see [security.md](security.md#the-agent)
 
 ## Source of tickets
 
-`[tickets] provider` is `"jira"` or `"github_projects"`. Exactly one provider delivers tickets; without the section (or the
+`[tickets] provider` is `"jira"`, `"github_projects"` or `"openproject"`. Exactly one provider delivers tickets; without the section (or the
 key) it is Jira. Pull requests come from GitHub with either choice.
 
 - Only the chosen provider is asked. The settings and credentials of the other one stay in the files.
 - After a switch the next sync removes the tickets of the other provider from Cockpit, with their local state (read,
-  snoozed). Nothing changes at Jira or GitHub.
+  snoozed). Nothing changes at Jira, OpenProject or GitHub.
 - `[github_projects]` holds `projects`, `status_field` and `team_field` and counts only with `provider =
   "github_projects"`; the section alone does not choose the provider.
 - `[github_projects] tickets_from` is not a key: a file that has it stops the start, and the message names `[tickets]
   provider`.
+
+- `[openproject]` holds `url` (required, no trailing slash needed; `https://`, or `http://127.0.0.1`/`http://localhost` for
+  tests) and `projects` (identifiers: letters, digits, `-` and `_`, starting with a letter). It counts only with `provider =
+  "openproject"`. The credential is the API key `OPENPROJECT_API_KEY`, see below.
+- OpenProject is read only: the tickets show in the inbox and in the planning view (a version is a section), and Cockpit
+  offers no control that changes a work package. A work package gets the key `OP-<id>`; a pull request that names `OP-123`
+  links to it.
 
 The credential for GitHub Projects is the GitHub one (token or sign-in), see the
 [rights table](setup-guide.md#github-projects-tickets-without-jira). A project that GitHub does not show to the credential
@@ -282,7 +293,7 @@ you set it up. A sync adds the entries of Jira and GitHub next to the sample dat
 
 ## Credentials: the `.env` file
 
-All keys (Jira token, GitHub token, key of the agent endpoint, client secrets, sign-in tokens) live in the file
+All keys (Jira token, OpenProject key, GitHub token, key of the agent endpoint, client secrets, sign-in tokens) live in the file
 `config/.env`, next to `config.toml` and `cockpit.db`. They stay separate from `config.toml` on purpose. **The file is
 never committed**: `.gitignore` excludes `config/*` and `.env` / `.env.*` anywhere; no `.env*` file belongs in the repo.
 
@@ -300,6 +311,7 @@ never committed**: `.gitignore` excludes `config/*` and `.env` / `.env.*` anywhe
   | Name in the backend | Variable in `config/.env` |
   |---|---|
   | `jira` | `JIRA_TOKEN` |
+  | `openproject` | `OPENPROJECT_API_KEY` |
   | `github` | `GITHUB_TOKEN` |
   | `agent-key` | `AGENT_KEY` |
   | `github-oauth` | `GITHUB_OAUTH_CLIENT_SECRET` |
@@ -318,7 +330,7 @@ never committed**: `.gitignore` excludes `config/*` and `.env` / `.env.*` anywhe
 **Terminal commands.** The value always comes from standard input, never from the command line:
 
 ```bash
-echo "$TOKEN" | cargo run -p cockpit-server -- token set github     # or jira, github-oauth, atlassian-oauth, agent-key
+echo "$TOKEN" | cargo run -p cockpit-server -- token set github     # or jira, openproject, github-oauth, atlassian-oauth, agent-key
 cargo run -p cockpit-server -- token delete github                  # remove a key
 ```
 

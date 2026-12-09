@@ -18,3 +18,4 @@ setup_fields.step_intro_projects = Verbinde das GitHub-Projekt mit deinen Ticket
 setup_fields.step_intro_model = Wähle das KI-Modell, mit dem der Agent arbeitet.
 setup_fields.step_intro_live = Auf Wunsch melden Jira und GitHub Änderungen sofort.
 setup_fields.step_intro_done = Sieh, was funktioniert und was noch offen ist.
+setup_fields.step_intro_openproject = Verbinde Cockpit mit OpenProject, damit es deine Arbeitspakete zeigen kann.

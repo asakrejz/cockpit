@@ -23,3 +23,5 @@ integrations_sync.project_truncated = {project}: nur die ersten {n} Einträge ge
 integrations_sync.project_details_failed = {project}: Kommentare und verknüpfte Pull Requests konnten nicht geladen werden ({error})
 integrations_sync.project_no_status = {project}: kein Auswahlfeld „{field}“ – alle Einträge gelten als offen
 integrations_sync.project_no_extras = Issue-Typ, Eltern- und Unter-Issues gibt es auf diesem Server nicht
+integrations_sync.openproject_truncated = Es wurden nur die {n} zuletzt geänderten Arbeitspakete geladen. Nenne in der Konfiguration die Projekte, um den Rest zu sehen.
+integrations_sync.openproject_list_failed = Eine Liste von OpenProject konnte nicht gelesen werden, deshalb zeigen Tickets weniger: {error}

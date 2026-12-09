@@ -107,6 +107,7 @@ mod errors;
 mod github;
 mod jira;
 mod messages;
+mod openproject;
 mod repos;
 mod routes;
 

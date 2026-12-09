@@ -150,6 +150,38 @@ pub fn change(text: &str, a: &ConfigChange) -> Result<(String, Config), Msg> {
         }
         empty_remove(&mut doc, "jira");
     }
+    if let Some(o) = &a.openproject {
+        {
+            let t = table(&mut doc, "openproject")?;
+            if let Some(url) = &o.url {
+                let url = url.trim().trim_end_matches('/');
+                if url.is_empty() {
+                    t.remove("url");
+                } else {
+                    set(t, "url", value(url));
+                }
+            }
+            if let Some(p) = &o.projects {
+                let projects: Vec<String> = p
+                    .iter()
+                    .flat_map(|e| e.split([',', ';']))
+                    .map(str::trim)
+                    .filter(|e| !e.is_empty())
+                    .fold(Vec::new(), |mut all, e| {
+                        if !all.iter().any(|q| q == e) {
+                            all.push(e.to_string());
+                        }
+                        all
+                    });
+                if projects.is_empty() {
+                    t.remove("projects");
+                } else {
+                    set(t, "projects", list(&projects));
+                }
+            }
+        }
+        empty_remove(&mut doc, "openproject");
+    }
     if let Some(provider) = a.ticket_provider {
         set(
             table(&mut doc, "tickets")?,

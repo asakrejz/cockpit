@@ -3,7 +3,7 @@
 
 use super::{same_place, sprint_choices};
 use crate::action::Action;
-use crate::model::{Item, Sprint, is_project_key};
+use crate::model::{Item, Sprint, is_project_id};
 use crate::workspace::Workspace;
 
 /// One group of the planning view.
@@ -74,7 +74,7 @@ pub fn plan_targets(sections: &[PlanSection]) -> Vec<Sprint> {
 /// Is the entry a Jira ticket of `project` (without regard to case)?
 fn in_project(item: &Item, project: &str) -> bool {
     item.is_ticket()
-        && item.capabilities().moves_between_sprints()
+        && item.capabilities().plans_in_iterations()
         && item
             .project()
             .is_some_and(|p| p.eq_ignore_ascii_case(project))
@@ -90,7 +90,7 @@ fn same_sprint(a: &Sprint, b: &Sprint) -> bool {
 
 impl Workspace {
     /// The project the planning view shows: the chosen Jira project, else the project of the
-    /// inbox filter, else the only project the Jira tickets belong to. `None` when there is no
+    /// inbox filter, else the only project the tickets belong to. `None` when there is no
     /// single one.
     pub fn plan_project(&self) -> Option<String> {
         if let Some(p) = &self.jira_project {
@@ -100,7 +100,7 @@ impl Workspace {
             .inbox_filter
             .project
             .as_deref()
-            .filter(|p| is_project_key(p))
+            .filter(|p| is_project_id(p))
         {
             return Some(p.to_string());
         }

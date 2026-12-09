@@ -15,6 +15,7 @@ mod github;
 mod jira;
 mod live;
 mod model;
+mod openproject;
 mod optional;
 mod projects;
 mod repo_picker;
@@ -34,6 +35,7 @@ use github::GitHubStep;
 use jira::JiraStep;
 use live::LiveStep;
 use model::ModelStep;
+use openproject::OpenProjectStep;
 use projects::ProjectsStep;
 use source::SourceStep;
 
@@ -156,6 +158,8 @@ pub fn SetupPage() -> impl IntoView {
             setup: ctx.setup.get_untracked(),
             jira: health.sign_in.jira.clone(),
             github: health.sign_in.github.clone(),
+            openproject: health.tickets.provider == cockpit_core::TicketProvider::OpenProject
+                && health.tickets.connected,
             endpoint: health.endpoint.clone(),
             container: health.container.clone(),
             agent: health.agent.clone(),
@@ -214,6 +218,7 @@ pub fn SetupPage() -> impl IntoView {
                         Step::Container => view! { <ContainerStep ctx=ctx /> }.into_any(),
                         Step::Source => view! { <SourceStep ctx=ctx /> }.into_any(),
                         Step::Jira => view! { <JiraStep ctx=ctx /> }.into_any(),
+                        Step::OpenProject => view! { <OpenProjectStep ctx=ctx /> }.into_any(),
                         Step::GitHub => view! { <GitHubStep ctx=ctx /> }.into_any(),
                         Step::Projects => view! { <ProjectsStep ctx=ctx /> }.into_any(),
                         Step::Model => view! { <ModelStep ctx=ctx /> }.into_any(),

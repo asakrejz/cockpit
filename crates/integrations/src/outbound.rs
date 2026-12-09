@@ -105,6 +105,7 @@ impl Outbound {
     pub fn service(&self) -> &'static str {
         match self.route() {
             Route::Tickets(TicketProvider::Jira) => "Jira",
+            Route::Tickets(TicketProvider::OpenProject) => "OpenProject",
             Route::Tickets(TicketProvider::GitHubProjects) | Route::GitHub => "GitHub",
         }
     }

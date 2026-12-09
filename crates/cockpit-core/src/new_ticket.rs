@@ -81,6 +81,8 @@ impl NewTicket {
                 item_id: "PVTI_trial".into(),
                 url: String::new(),
             }),
+            // Creates nothing, so no answer can be made up either.
+            crate::TicketProvider::OpenProject => return None,
         };
         Some(NewTicket {
             created: Some(created),

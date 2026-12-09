@@ -39,3 +39,5 @@ server_config.gateway_unknown = [agent.endpoint] gateway "{gateway}" is unknown.
 server_config.gateway_needs_url = [agent.endpoint] gateway needs an url, the address of the gateway route.
 server_config.key_header_needs_kong = [agent.endpoint] key_header only works with gateway = "kong".
 server_config.key_header_invalid = [agent.endpoint] key_header is not a valid header name (letters, digits and ! # $ % & ' * + - . ^ _ ` | ~, at most 100).
+server_config.openproject_url = [openproject] url "{url}" must be an address that starts with https:// and has no spaces.
+server_config.openproject_project_invalid = OpenProject project "{project}" is not a valid identifier (letters, digits, - and _, starting with a letter).

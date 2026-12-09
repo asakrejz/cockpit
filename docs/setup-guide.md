@@ -1,7 +1,7 @@
 # Setup guide
 
 Step by step from a fresh clone to a working Cockpit. The easy way is the setup assistant: the page "Setup" (German
-"Einrichten") walks through the container, the ticket source (Jira or GitHub Projects), the steps of that source, GitHub,
+"Einrichten") walks through the container, the ticket source (Jira, GitHub Projects or OpenProject), the steps of that source, GitHub,
 model access and live updates. It writes client IDs, the Jira site and the endpoint into `config/config.toml` and keys
 into `config/.env`. The terminal route leads to the same result (see [configuration.md](configuration.md)); both can be
 mixed. The UI follows the browser language; this guide names the English labels.
@@ -58,6 +58,7 @@ step.
 | Container | `#/setup/container` | detects Docker or Podman; if neither exists it explains what a container is and points to Rancher Desktop (engine "dockerd (moby)") or Podman; "Check again" asks again; builds the agent image |
 | Tickets | `#/setup/source` | choice of the ticket source, see below |
 | Jira | `#/setup/jira` | site, sign-in method, projects |
+| OpenProject | `#/setup/openproject` | address, API key, projects, connection check |
 | GitHub | `#/setup/github` | token or GitHub App, repo list, connection check |
 | GitHub Projects | `#/setup/projects` | pick or create a project, field mapping, rights check |
 | Model | `#/setup/model` | provider, endpoint address, model, key and connection test |
@@ -70,8 +71,8 @@ over loopback to the server, which stores it in `config/.env` (guarantees: [secu
 
 ## Where your tickets come from
 
-Early in the assistant (step "Tickets", right after "Container") you choose the ticket source: **Jira** or **GitHub
-Projects**. Exactly one is active. The choice is saved at once as `[tickets] provider` (`"jira"` or `"github_projects"`;
+Early in the assistant (step "Tickets", right after "Container") you choose the ticket source: **Jira**, **GitHub
+Projects** or **OpenProject**. Exactly one is active. The choice is saved at once as `[tickets] provider` (`"jira"`, `"github_projects"` or `"openproject"`;
 without it Jira is the source). Under the choice the step lists what Cockpit can do with the provider (sprints, labels,
 project fields and so on), as the provider's capabilities say. The assistant then walks only through the steps of that
 choice:
@@ -80,12 +81,13 @@ choice:
 |--------|-----------------------|
 | Jira | Jira (site, sign-in method, projects) › GitHub › Model › Live |
 | GitHub Projects | GitHub › GitHub Projects (pick or create a project, field mapping, rights check) › Model › Live |
+| OpenProject | OpenProject (address, API key, projects, connection check) › GitHub › Model › Live |
 
 GitHub itself (the connection for pull requests) is its own step either way. The summary at the end and the progress bar
 show only the steps of the chosen source. You can change the choice at any time: open the last step and press "View" on the
 line "Tickets from", or click "Tickets" in the progress bar. The credentials and projects of the other source stay stored,
 but its tickets leave Cockpit with the next sync, together with what you marked on them as read or snoozed. Nothing changes
-at Jira or GitHub.
+at Jira, OpenProject or GitHub.
 
 ## Jira
 
@@ -143,6 +145,32 @@ Reviews page with "Watch repos" (see [using-cockpit.md](using-cockpit.md#reviews
 Which pull requests the Reviews page shows is not set up here: it finds everything that concerns you in every repo the
 credential can see, and the "Filter" button of the page narrows the list (see
 [using-cockpit.md](using-cockpit.md#reviews-filter)).
+
+## OpenProject (tickets without Jira, read only)
+
+Cockpit can read your work packages from an OpenProject instance (API v3) instead of Jira. Choose "OpenProject" in the step
+"Tickets"; the step "OpenProject" then appears after it. **Cockpit only reads from OpenProject for now:** there are no
+buttons to change a work package, comment on it or create one.
+
+1. **Address.** The address you open OpenProject at, with `https://` (for a test server on your own computer `http://127.0.0.1:<port>`
+   or `http://localhost:<port>` also works). It is saved as `[openproject] url`.
+2. **API key.** In OpenProject: your picture at the top right › "My account" › "Access tokens" › "API" › "+ API token". Paste the
+   key into the field; it is stored as `OPENPROJECT_API_KEY` in `config/.env`, or with `cockpit-server token set openproject`.
+   OpenProject shows a key only once. A key can be revoked in the same place at any time.
+3. **Projects (optional).** Project identifiers separated by commas (`[openproject] projects`); you find an identifier in the
+   address of a project. Without it Cockpit reads the open work packages of all projects the key's account can see.
+4. **Check.** "Check connection" saves address and projects and calls `GET /api/v3/users/me` (`POST /api/openproject/check`;
+   read only, never prints the key). A wrong address, a rejected key, a missing permission and an unreachable server are named
+   as such.
+
+| Service | Key | Rights |
+|---------|-----|--------|
+| OpenProject | *API key* of a user account (sent as basic auth, user `apikey`) | the account needs to be a member of the projects with a role that has "View work packages" (the versions of those projects are read with the same access). Cockpit sends only `GET` requests; a role without any write permission is enough |
+
+**What is read.** Only open work packages (a status that is not "closed"), the newest 200 in all (by update time), with subject,
+description (Markdown), status, priority, assignee, author, type, version, project, update time and the comments from the
+activity list. A hint in the sync card says when the 200 are reached. The version of a work package is shown as its sprint in the
+planning view; see [using-cockpit.md](using-cockpit.md#tickets-from-openproject).
 
 ## GitHub Projects (tickets without Jira)
 
