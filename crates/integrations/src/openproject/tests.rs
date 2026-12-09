@@ -243,3 +243,11 @@ fn the_key_names_the_work_package_like_a_jira_key() {
         ["OP-7", "BAU-1"]
     );
 }
+
+#[test]
+fn the_number_of_a_work_package_is_read_back_from_its_key() {
+    assert_eq!(work_package_id(&item_key(205)), Some(205));
+    for bad in ["", "OP-", "OP-x", "OP-1-2", "BAU-1", "op-1", "OP-+1", "205"] {
+        assert_eq!(work_package_id(bad), None, "{bad}");
+    }
+}

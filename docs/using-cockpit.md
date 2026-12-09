@@ -83,7 +83,7 @@ tickets. Pull requests are not shown. The project is the chosen Jira project, el
 the only project the tickets belong to; without one the list asks for it. Every ticket and every section head has a
 checkbox. With tickets chosen, a bar above the list moves all of them at once ("Move to …"): one move per ticket as in
 the ticket detail, tickets already there are skipped. The sync then fetches all open tickets of the project. With a
-ticket provider that plans in sprints (Jira) connected, every section head also has "New ticket", which opens the dialog
+ticket provider that plans in sprints or versions (Jira, OpenProject) connected, every section head also has "New ticket", which opens the dialog
 "New ticket" (below) with the planning project and the sprint of that section chosen ("Backlog" for the backlog); you can
 change both before you create it.
 
@@ -100,6 +100,12 @@ ticket", and the lists come from the provider (read only) when the dialog opens.
   inbox), the column it starts in (optional; the default is what the project sets), the optional assignee (the people the
   repo lets you assign) and priority (the project field `Priority`), and the description as Markdown. GitHub creates the
   issue, which is added to the project; a column that is chosen is set afterwards.
+- **OpenProject:** project, type (the work package types of the project), the version (open versions, or "Backlog" for none),
+  assignee (people and groups of the project; the same search as in the ticket detail) and priority, and the description as
+  Markdown. If the project requires further custom fields for the type, they appear below the description (text, long text,
+  numbers and single choices; any other kind is named and blocks creating, see below). OpenProject creates the work package
+  first, and it then shows up in the inbox with its key `OP-<id>`; version, assignee and priority are set afterwards, one by
+  one.
 
 If the provider refuses, the message names its reason and nothing is booked. After the ticket is created, the chosen sprint,
 assignee and priority are set one by one, as in the ticket detail; a field left at "Default" (or "Backlog") is not sent. If
@@ -172,10 +178,21 @@ screen when the pull request moves; it does not write to GitHub by itself.
 
 ## Tickets from OpenProject
 
-With `[openproject]` set up (see [setup-guide.md](setup-guide.md#openproject-tickets-without-jira-read-only)) the open work
-packages appear as tickets with the badge "OpenProject". **This is read only for now:** Cockpit shows and plans, but changes
-nothing in OpenProject, so the status buttons, the comment box, "Edit", the assignee, priority and sprint controls and "New
-ticket" are not shown (they follow the provider's capabilities).
+With `[openproject]` set up (see [setup-guide.md](setup-guide.md#openproject-tickets-without-jira)) the open work
+packages appear as tickets with the badge "OpenProject". Cockpit writes to OpenProject only on your click and only as far as
+the account of the API key may (rights per action: [setup-guide.md](setup-guide.md#openproject-tickets-without-jira)); the
+controls follow the provider's capabilities, like for Jira:
+
+- **Status.** The buttons move the work package to the status of its workflow that means Open, In progress, Review or Done
+  (the same rule as for reading). If the workflow offers no such status from where the work package is, nothing is sent and the
+  message says so.
+- **Assignee, priority, title, description, comment.** As for Jira; the description and the comments are Markdown, as
+  OpenProject stores them. Assigning takes a person or group of the project by exact name.
+- **Version.** The sprint row of the detail and the planning view move a work package into an open version or out of every
+  version ("Backlog").
+- **Conflicts.** If somebody changed the work package at the same moment, Cockpit reads it again and sends your change once
+  more; if OpenProject still refuses, its reason is shown and nothing changes on your screen.
+- **Not offered:** labels, closing apart from the status, attachments.
 
 - **Key.** `OP-<id>` (`OP-123` is the work package number); the number links to `<url>/work_packages/<id>`. A pull request that
   names `OP-123` in its branch, title or description is linked to it like a Jira ticket.
@@ -186,22 +203,21 @@ ticket" are not shown (they follow the provider's capabilities).
 - **Versions.** A version of the project is the work package's sprint. An open version that has begun (or has no start date)
   counts as active, one that starts later as planned, a closed one as closed. "Current sprint" shows the active versions;
   "Planning (by sprint)" groups the open work packages of one project by version, then the ones without a version, with the
-  number per section. The planning view has no checkboxes to move work packages and no "New ticket" button because the
-  provider cannot write.
+  number per section, and moves them like sprints.
 - **What is loaded.** Open work packages only, the newest 200 by update time; when there are more, the sync card says so. Set
   `[openproject] projects` to narrow it down.
 - **Lists.** "All / Me / Team": a work package is yours if you are its assignee; the others count to "Team".
 
 ## Ticket drafts
 
-When the agent is set up, the dialog "New ticket" has a section **Write with the agent**, the same for both providers.
+When the agent is set up, the dialog "New ticket" has a section **Write with the agent**, the same for every provider.
 Describe the problem and click "Write a draft". The agent reads the code (the default agent repo where the provider has
-issue types, as Jira has; the repo of the issue where it asks for a repo, as GitHub Projects does) and proposes a title, a description in Markdown with acceptance criteria where useful, an issue type
-(Jira) and a priority. An empty dialog is filled right away; if you have already typed a title or description, the draft
+issue types, as Jira and OpenProject have; the repo of the issue where it asks for a repo, as GitHub Projects does) and proposes a title, a description in Markdown with acceptance criteria where useful, an issue type
+(Jira, OpenProject) and a priority. An empty dialog is filled right away; if you have already typed a title or description, the draft
 waits until you click "Use draft". Check and edit the text. The priority is a suggestion shown next to the draft; it is
 not set on the ticket by itself.
 
-**Only your click on "Create ticket" reaches Jira or GitHub.** The agent works on a read-only copy of
+**Only your click on "Create ticket" reaches Jira, OpenProject or GitHub.** The agent works on a read-only copy of
 the repo, creates nothing and pushes nothing. There is one draft per dialog at a time; you can close the dialog while it
 is written and open it again later. "Cancel draft" stops it. A draft costs tokens like any agent run: it counts for the
 budgets, the time limit and the number of parallel runs in "Limits & rules". A draft that reaches a limit ends without a

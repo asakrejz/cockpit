@@ -146,10 +146,10 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `GET /api/events` | server-sent events: first the current revision, then one event per action with the new revision and new log entries, plus keep-alive |
 | `GET /api/jira/attachment/{id}`, `GET /api/jira/attachment/{id}/thumbnail` | the bytes of an attachment of a synced ticket, read with the server's own key; rules in [security.md](security.md#jira-attachments-get-apijiraattachmentid) |
 | `GET /api/tickets/projects` | The projects a ticket can go into, answered by the active ticket provider (Jira: `GET /rest/api/3/project/search`, the keys the sign-in may see; GitHub Projects: the projects the sync has read, by node ID; OpenProject: `GET /api/v3/projects`, by identifier): `{active, projects: [{key, name}]}`. Serves the filter dialog of the inbox and the dialogs for a new ticket. Without a provider: `active: false` (the same for every route below) |
-| `GET /api/tickets/issue-types?project=` | The issue types a new ticket of the project can have (Jira: read only, `GET /rest/api/3/project/{key}`, sub-tasks left out; empty for a provider without issue types): `{active, types: [{id, name}]}`. Serves the dialog "New ticket" |
-| `GET /api/tickets/create-fields?project=&issue_type=` | What a new ticket of the project with that issue type (its ID, digits only) requires beyond project, issue type, summary and description (Jira, read only, `GET /rest/api/3/issue/createmeta/{project}/issuetypes/{id}`, all pages): `{active, fields: [{id, name, kind}]}`, without the reporter and without fields that have a default. `kind` is `text`, `paragraph`, `number`, `{"choice": [{id, name}]}` or `{"unsupported": "<type>"}`. Empty for a provider without required fields. Serves the dialog "New ticket" |
+| `GET /api/tickets/issue-types?project=` | The issue types a new ticket of the project can have (Jira: read only, `GET /rest/api/3/project/{key}`, sub-tasks left out; OpenProject: `GET /api/v3/projects/{id}/types`; empty for a provider without issue types): `{active, types: [{id, name}]}`. Serves the dialog "New ticket" |
+| `GET /api/tickets/create-fields?project=&issue_type=` | What a new ticket of the project with that issue type (its ID, digits only) requires beyond project, issue type, summary and description (Jira, read only, `GET /rest/api/3/issue/createmeta/{project}/issuetypes/{id}`, all pages; OpenProject: the project's work package form, `POST /api/v3/projects/{id}/work_packages/form`, which persists nothing): `{active, fields: [{id, name, kind}]}`, without the reporter and without fields that have a default. `kind` is `text`, `paragraph`, `number`, `{"choice": [{id, name}]}` or `{"unsupported": "<type>"}`. Empty for a provider without required fields. Serves the dialog "New ticket" |
 | `GET /api/tickets/iterations?project=` | Where a ticket of the project can be planned into (read only): `{active, iterations: [{id, name, state, start, end}], complete}`. Jira: the active and planned sprints of the project's boards (`GET /rest/agile/1.0/board?projectKeyOrId=`, then `…/board/{id}/sprint?state=active,future`) merged with the open sprints of the synced tickets (`cockpit_core::sprints::sprint_choices`); boards that cannot be read leave the synced ones and `complete: false`. OpenProject: the versions of the project that are not closed (`GET /api/v3/projects/{id}/versions`, begun ones first), merged the same way; a version list that cannot be read leaves the synced ones and `complete: false`. Empty for GitHub Projects, whose iterations are fields of the ticket. Serves the sprint row of the ticket detail; the move itself is `Action::MoveToSprint` |
-| `GET /api/tickets/assignable?project=&repo=&query=` | People the active provider lets you assign tickets to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. The provider takes the part it asks people by: Jira the `project` (`GET /rest/api/3/user/assignable/search`), GitHub Projects the `repo` (`GET /repos/{repo}/assignees`). Serves the search field of the assignee in the ticket detail and in the dialogs for a new ticket |
+| `GET /api/tickets/assignable?project=&repo=&query=` | People the active provider lets you assign tickets to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. The provider takes the part it asks people by: Jira the `project` (`GET /rest/api/3/user/assignable/search`), OpenProject the `project` (`GET /api/v3/projects/{id}/available_assignees`, filtered by name here), GitHub Projects the `repo` (`GET /repos/{repo}/assignees`). Serves the search field of the assignee in the ticket detail and in the dialogs for a new ticket |
 | `POST /api/jira/check` | connection test for Jira with an API token, read only (`GET /rest/api/3/myself`): `{ok, cause, message, name}`; `cause` is `ok`, `details`, `address`, `token`, `permission`, `reachable` or `other`; never the token |
 | `GET /api/agent/image`, `POST /api/agent/image` | state of "build image" `{running, present, error, lines}`, or start the build in the background |
 | `GET /api/agent/check` | connection test to the endpoint: `{configured, reachable, key_ok, model_present, hint}` |
@@ -236,7 +236,7 @@ banner of a source with a problem and in the Sync card of the last setup step) a
   pull request names (`cockpit_core::link::PrTexts::ticket_keys`, described under *Status follows the pull request*):
   `#123`, `owner/repo#123` and `Fixes #123`; the timeline connects pull requests that never name the issue.
 - **OpenProject** (`Source::OpenProject`, `cockpit_integrations::openproject`, `tickets/openproject.rs`, `sync/load_openproject.rs`):
-  a source of its own for the same reason as GitHub Projects, and **read only**. REST API v3 (HAL+JSON, basic auth `apikey:<key>`):
+  a source of its own for the same reason as GitHub Projects. REST API v3 (HAL+JSON, basic auth `apikey:<key>`):
   `GET /api/v3/users/me` (who the key is: it decides "mine"), `/statuses` (which status is closed), `/projects`,
   `/projects/{id}/versions` and `/work_packages` (or `/projects/{id}/work_packages` per configured project) with the
   filter `status` = open, sorted by `updatedAt` descending, in pages of `pageSize` (`offset` counts pages), at most 200
@@ -245,12 +245,36 @@ banner of a source with a problem and in the Sync card of the last setup step) a
   like a Jira key, so `ticket_keys` links pull requests that name it), its link `<url>/work_packages/<id>`; the item keeps
   the project in `Item::open_project`. One rule decides the status (`map::status_of`: a closed status is Done, otherwise
   the name) and one the priority (`map::priority_of`); a version becomes a sprint (`map::version_to_sprint`: closed, active
-  or, with a start date after today, future). `Capabilities::of(Source::OpenProject)` has no write capability and the
-  iteration kind `Version`; `Capabilities::moves_between_sprints` (sprint or version) is what shows the planning view,
-  `moves_between_sprints` stays Sprint only. `OpenProjectCall` has no value: `plan` refuses every action that would write
-  (`IntegrationsOpenprojectReadOnly`, nothing changes locally) and `execute` has nothing to send. The webhooks do not
-  cover it (the tick always polls it). Errors: 401 `Cause::Token`, 403 `Cause::Permission`, 404 or a page that is not JSON
-  `Cause::NotFound`/`BadResponse`.
+  or, with a start date after today, future). The webhooks do not cover it (the tick always polls it). Errors on reads: 401
+  `Cause::Token`, 403 `Cause::Permission`, 404 or a page that is not JSON `Cause::NotFound`/`BadResponse`.
+- **Writing to OpenProject** (planned in `tickets/openproject.rs`, sent by `openproject/client/write.rs` and `create.rs`).
+  `Capabilities::of(Source::OpenProject)` offers comments, status, assignee (`AssigneesOf::Project`), priority, title and
+  description, versions as the iteration kind `Version` (`moves_between_sprints` is true for sprints and versions: a
+  work package moves between versions and out of them like a ticket between sprints) and creating with issue types (the
+  work package types of the project) and required fields; labels, closing, project fields and attachments stay off. Each action
+  on a synced work package becomes one `OpenProjectCall` (`Comment`, `Status`, `Version`, `Assign`, `Priority`, `Fields`) after
+  the rules of the workspace accepted it: a comment is `POST /api/v3/work_packages/{id}/activities` (`{"comment":{"raw"}}`);
+  every other change is `PATCH /api/v3/work_packages/{id}` with the `lockVersion` read just before (`requests::with_lock`).
+  A `409` means somebody changed the work package in between: it is read again and the change sent once more, a second
+  conflict ends with OpenProject's reason. Title and description go out as Markdown (`raw`). **Status** is chosen by one rule
+  (`schema::choose_status`): the first status of the allowed values of the work package's own form
+  (`POST /api/v3/work_packages/{id}/form`, which validates and persists nothing) that `map::status_of` maps onto the target;
+  none means the workflow does not allow it and nothing is sent. **Priority** the same way (`choose_priority`, the form's
+  allowed priorities), **assignee** `Me` is `users/me`, a name is looked up in `GET /api/v3/projects/{id}/available_assignees`
+  and must match exactly one person or group (`choose_principal`), **version** is the link `version` (`null` leaves every
+  version). A refusal (`400`, `409`, `422`, and `403` with a message) is `Error::Rejected` with OpenProject's own text: the
+  messages of the single violations when it lists them (`_embedded.errors`), so a missing right shows as OpenProject says it
+  and nothing is booked. Creating: `types(project)` (`GET …/projects/{id}/types`) are the issue types; the required fields come
+  from the project form for a type (`POST …/projects/{id}/work_packages/form`, again nothing is persisted): required and
+  writable attributes without a value in the form's payload (no default), minus subject, description, type and project. Only
+  custom fields (`customFieldN`) are filled in by Cockpit: a string is `text`, a long text (`Formattable`) `paragraph`,
+  `Integer`/`Float` `number`, a single-choice list `choice` (the option's id is its API address, which goes into `_links`);
+  every other type (a date, a user, a multi-select) and every standard attribute is named `unsupported`, which blocks creating.
+  The create call is `POST /api/v3/projects/{id}/work_packages` (subject, description, type and fields in one body); version,
+  assignee and priority follow as actions of their own on the new work package, as for Jira, so a step that fails keeps the work
+  package and names what is missing. The booked answer is `CreatedTicket::OpenProject` (entry ID by the rule of the sync, key
+  `OP-<id>`, link, project). Agent drafts use the Jira draft target (a project with issue types): `DraftTarget::Jira` carries an
+  OpenProject identifier as well.
 - **Writing to GitHub Projects** (planned in `tickets/github_projects.rs`, sent by `github::projects::write`): each action on a ticket of the source
   becomes one call, and only after the rules of the workspace accepted it (as on a copy): `SetStatus` → the option of the
   matching column (`option_for`) through `updateProjectV2ItemFieldValue`; `SetPriority` → the option of the field `Priority`;
@@ -669,7 +693,7 @@ Containerfile   the Cockpit image; compose.yaml and compose.agent.yaml start it
 | `sync` | `Services` (GitHub and the active ticket provider, `execute`, `fetch`); `load_github.rs`, `load_jira.rs`, `load_projects.rs`, `load_openproject.rs` (what one sync loads per source) |
 | `github` | `client.rs` (connection and `execute`) with `pulls.rs`, `checks.rs`, `repos.rs`, `types.rs`; `map`, `dto`, `followup`, `panel`, `patch`; `projects/` (GraphQL: `client.rs` with `read.rs`, `write.rs`, `map.rs` with `map/heavy.rs`, `queries.rs`, `dto.rs`) |
 | `jira` | `client.rs` (connection and `execute`) with `read.rs`, `agile.rs` (open sprints), `write.rs` (edits of a ticket), `create.rs` (a new ticket), `create_meta.rs` (the fields it requires); `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |
-| `openproject` | `client.rs` (connection, paging, the read calls), `dto.rs` (HAL answers), `map.rs` (work package → `Item`, version → `Sprint`, the status and priority rules) |
+| `openproject` | `client.rs` (connection, paging, the read calls) with `client/write.rs` (changes of a work package, comments) and `client/create.rs` (types, required fields, people, create), `dto.rs` (HAL answers), `map.rs` (work package → `Item`, version → `Sprint`, the status and priority rules), `schema.rs` (what a form allows, the rules that choose status, priority and person), `requests.rs` (the bodies) |
 | `oauth`, `endpoint` | sign-in flows of GitHub and Atlassian; connection test and model list of the model endpoint |
 
 Scripts in `scripts/`:
