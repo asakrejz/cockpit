@@ -294,8 +294,10 @@ async fn the_comments_of_a_work_package_that_did_not_change_are_not_asked_for_ag
     }
     assert_eq!(asked(&s).await, 2);
 
-    let mut known = Workspace::default();
-    known.items = first.items;
+    let mut known = Workspace {
+        items: first.items,
+        ..Workspace::default()
+    };
     let again = fetch(&svc, &known).await;
     assert_eq!(asked(&s).await, 2, "same change time: nothing asked");
     assert_eq!(again.items[0].comments.len(), 2);
@@ -426,16 +428,17 @@ async fn nothing_that_changes_a_work_package_becomes_a_call_it_is_refused() {
     let s = instance().await;
     let svc = services(&s, &["demo-project"]);
     let loaded = fetch(&svc, &Workspace::default()).await;
-    let mut ws = Workspace::default();
-    ws.items = loaded.items.clone();
-    ws.sync = {
-        let remote = Remote {
-            sources: vec![cockpit_core::SourceData {
-                source: Source::OpenProject,
-                outcome: Outcome::Loaded(loaded),
-            }],
-        };
-        sync::merge(&Workspace::default(), &remote, NOW_MS).0.sync
+    let items = loaded.items.clone();
+    let remote = Remote {
+        sources: vec![cockpit_core::SourceData {
+            source: Source::OpenProject,
+            outcome: Outcome::Loaded(loaded),
+        }],
+    };
+    let ws = Workspace {
+        items,
+        sync: sync::merge(&Workspace::default(), &remote, NOW_MS).0.sync,
+        ..Workspace::default()
     };
     let targets = svc.targets(None);
     for action in [
