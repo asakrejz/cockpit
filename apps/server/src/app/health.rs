@@ -17,6 +17,14 @@ pub struct SignIn {
     pub jira: ServiceStatus,
 }
 
+/// The ticket provider that is chosen and whether it can be used: Jira needs its address and key,
+/// GitHub Projects a GitHub sign-in and at least one project.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Tickets {
+    pub provider: cockpit_core::TicketProvider,
+    pub connected: bool,
+}
+
 /// State of the sync per source: `off` (not set up or without key), `waiting`
 /// (no fetch yet), `ok`, `unauthorized`, `no_permission`, `quota`,
 /// `offline` or `error`.
@@ -49,6 +57,7 @@ pub struct Health {
     pub version: &'static str,
     pub connections: Connections,
     pub sign_in: SignIn,
+    pub tickets: Tickets,
     pub sync: SyncState,
     /// Provider, address, model and whether a key is present – never the key.
     pub endpoint: EndpointStatus,
@@ -140,25 +149,25 @@ impl AppState {
         };
         let container = self.container_status();
         let agent = self.agent_status();
+        let jira_on = q.ticket_provider == cockpit_core::TicketProvider::Jira
+            && q.jira.is_some()
+            && jira.connected;
+        let projects_on = q.ticket_provider == cockpit_core::TicketProvider::GitHubProjects
+            && q.github_projects
+                .as_ref()
+                .is_some_and(|p| !p.projects.is_empty())
+            && github.connected;
+        let tickets = Tickets {
+            provider: q.ticket_provider,
+            connected: jira_on || projects_on,
+        };
         Health {
             status: "ok",
             version: VERSION,
             sync: SyncState {
                 github: state(github.connected, cockpit_core::Source::GitHub),
-                jira: state(
-                    q.ticket_provider == cockpit_core::TicketProvider::Jira
-                        && q.jira.is_some()
-                        && jira.connected,
-                    cockpit_core::Source::Jira,
-                ),
-                github_projects: state(
-                    q.ticket_provider == cockpit_core::TicketProvider::GitHubProjects
-                        && q.github_projects
-                            .as_ref()
-                            .is_some_and(|p| !p.projects.is_empty())
-                        && github.connected,
-                    cockpit_core::Source::GitHubProject,
-                ),
+                jira: state(jira_on, cockpit_core::Source::Jira),
+                github_projects: state(projects_on, cockpit_core::Source::GitHubProject),
                 interval_s: q.interval.as_secs(),
                 details: ws
                     .sync
@@ -182,6 +191,7 @@ impl AppState {
             },
             connections,
             sign_in: SignIn { github, jira },
+            tickets,
             endpoint,
             container,
             agent,

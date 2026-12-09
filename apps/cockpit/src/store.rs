@@ -7,7 +7,10 @@ use std::{
     time::Duration,
 };
 
-use cockpit_core::{Action, ActionError, Actor, Applied, Channel, NotifyEvent, Workspace, notify};
+use cockpit_core::{
+    Action, ActionError, Actor, Applied, Capabilities, Channel, NotifyEvent, TicketProvider,
+    Workspace, notify,
+};
 use cockpit_i18n::{Msg, msg};
 use feature_ui::t;
 use leptos::prelude::*;
@@ -221,9 +224,31 @@ impl Store {
         self.reported(|h| h.sign_in.github.connected)
     }
 
-    /// Is Jira connected? Follows the health report; `false` until the first answer.
-    pub fn jira_connected(&self) -> bool {
-        self.reported(|h| h.sign_in.jira.connected)
+    /// The chosen ticket provider; `None` until the first health answer.
+    pub fn ticket_provider(&self) -> Option<TicketProvider> {
+        self.health.with(|h| h.as_ref().map(|h| h.tickets.provider))
+    }
+
+    /// Is the chosen ticket provider connected? Follows the health report; `false` until the
+    /// first answer.
+    pub fn tickets_connected(&self) -> bool {
+        self.reported(|h| h.tickets.connected)
+    }
+
+    /// What the chosen ticket provider can do; nothing until the first health answer.
+    pub fn ticket_capabilities(&self) -> Capabilities {
+        self.ticket_provider()
+            .map_or(Capabilities::NONE, TicketProvider::capabilities)
+    }
+
+    /// Can a new ticket be created: the provider is connected and takes new tickets?
+    pub fn can_create_ticket(&self) -> bool {
+        self.tickets_connected() && self.ticket_capabilities().create.is_some()
+    }
+
+    /// Can a new ticket be created in a sprint (the sections of the planning view)?
+    pub fn can_create_ticket_in_sprint(&self) -> bool {
+        self.can_create_ticket() && self.ticket_capabilities().moves_between_sprints()
     }
 
     /// Can the agent start? Follows the health report; `false` until the first answer.

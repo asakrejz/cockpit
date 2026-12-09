@@ -1,9 +1,9 @@
-//! "Write with the agent" in the dialogs for a new ticket and a new issue: the person describes a
-//! problem, the agent proposes a text and the proposal fills the dialog. Creating stays the
-//! dialog's own button.
+//! "Write with the agent" in the dialog for a new ticket: the person describes a problem, the
+//! agent proposes a text and the proposal fills the dialog. Creating stays the dialog's own
+//! button.
 
 use cockpit_core::{
-    DraftKind, DraftState, DraftTarget, DraftText, TicketDraft, draft::MAX_PROBLEM,
+    Creation, DraftKind, DraftState, DraftTarget, DraftText, TicketDraft, draft::MAX_PROBLEM,
 };
 
 use super::*;
@@ -15,75 +15,86 @@ struct Proposal {
     text: DraftText,
 }
 
-/// The section of the dialog for a new Jira ticket, wired to its fields.
-#[component]
-pub(super) fn JiraDraft(
-    store: Store,
-    project: RwSignal<String>,
+/// The fields of the dialog that the draft reads and fills.
+#[derive(Clone, Copy)]
+pub(super) struct DraftFields {
+    pub project: RwSignal<String>,
+    pub repo: RwSignal<String>,
     /// The issue types of the chosen project as `(value, label)`.
-    types: RwSignal<Vec<(String, String)>>,
-    issue_type: RwSignal<String>,
-    summary: RwSignal<String>,
-    description: RwSignal<String>,
-) -> impl IntoView {
-    let target = Signal::derive(move || {
-        let (project, types) = (project.get(), types.get());
-        (!project.is_empty() && !types.is_empty()).then(|| DraftTarget::Jira {
+    pub types: RwSignal<Vec<(String, String)>>,
+    pub issue_type: RwSignal<String>,
+    pub title: RwSignal<String>,
+    pub description: RwSignal<String>,
+}
+
+/// What a draft is written for, by what the provider takes a new ticket to be made of: a project
+/// and its issue types, or a project and a repository. `None` while the dialog does not say
+/// enough, or for a provider that has neither.
+fn target_of(creation: Creation, f: DraftFields) -> Option<DraftTarget> {
+    let project = f.project.get();
+    if project.is_empty() {
+        return None;
+    }
+    if creation.issue_types {
+        let types = f.types.get();
+        (!types.is_empty()).then(|| DraftTarget::Jira {
             project,
             issue_types: types.into_iter().map(|(name, _)| name).collect(),
         })
-    });
+    } else if creation.repository {
+        let repo = f.repo.get().trim().to_string();
+        cockpit_core::repo_name_valid(&repo).then_some(DraftTarget::Project { project, repo })
+    } else {
+        None
+    }
+}
+
+/// The kind of draft the dialog keeps (one per kind), by what the provider takes.
+fn kind_of(creation: Creation) -> Option<DraftKind> {
+    if creation.issue_types {
+        Some(DraftKind::Jira)
+    } else if creation.repository {
+        Some(DraftKind::Project)
+    } else {
+        None
+    }
+}
+
+/// "Write with the agent" in the dialog for a new ticket, wired to its fields; nothing for a
+/// provider the agent cannot write a draft for.
+#[component]
+pub(super) fn DraftSection(store: Store, creation: Creation, fields: DraftFields) -> impl IntoView {
+    let Some(kind) = kind_of(creation) else {
+        return ().into_any();
+    };
+    let target = Signal::derive(move || target_of(creation, fields));
     let blank = Signal::derive(move || {
-        summary.with(|s| s.trim().is_empty()) && description.with(|d| d.trim().is_empty())
+        fields.title.with(|t| t.trim().is_empty())
+            && fields.description.with(|d| d.trim().is_empty())
     });
     let apply = move |p: Proposal| {
-        if let DraftTarget::Jira { project: key, .. } = p.target
-            && project.get_untracked() != key
-        {
-            project.set(key);
+        match p.target {
+            DraftTarget::Jira { project, .. } => {
+                if fields.project.get_untracked() != project {
+                    fields.project.set(project);
+                }
+            }
+            DraftTarget::Project { project, repo } => {
+                fields.project.set(project);
+                fields.repo.set(repo);
+            }
         }
         if !p.text.issue_type.is_empty() {
-            issue_type.set(p.text.issue_type);
+            fields.issue_type.set(p.text.issue_type);
         }
-        summary.set(p.text.title);
-        description.set(p.text.description);
+        fields.title.set(p.text.title);
+        fields.description.set(p.text.description);
     };
-    view! { <AgentDraft store=store kind=DraftKind::Jira target=target blank=blank on_apply=apply /> }
+    view! { <AgentDraft store=store kind=kind target=target blank=blank on_apply=apply /> }
+        .into_any()
 }
 
-/// The section of the dialog for a new issue of a GitHub project, wired to its fields.
-#[component]
-pub(super) fn IssueDraft(
-    store: Store,
-    project: RwSignal<String>,
-    repo: RwSignal<String>,
-    title: RwSignal<String>,
-    body: RwSignal<String>,
-) -> impl IntoView {
-    let target = Signal::derive(move || {
-        let (project, repo) = (project.get(), repo.get().trim().to_string());
-        (!project.is_empty() && cockpit_core::repo_name_valid(&repo))
-            .then_some(DraftTarget::Project { project, repo })
-    });
-    let blank = Signal::derive(move || {
-        title.with(|t| t.trim().is_empty()) && body.with(|b| b.trim().is_empty())
-    });
-    let apply = move |p: Proposal| {
-        if let DraftTarget::Project {
-            project: id,
-            repo: name,
-        } = p.target
-        {
-            project.set(id);
-            repo.set(name);
-        }
-        title.set(p.text.title);
-        body.set(p.text.description);
-    };
-    view! { <AgentDraft store=store kind=DraftKind::Project target=target blank=blank on_apply=apply /> }
-}
-
-/// The section of one dialog; nothing while the agent is not ready.
+/// The section of the dialog; nothing while the agent is not ready.
 #[component]
 fn AgentDraft(
     store: Store,

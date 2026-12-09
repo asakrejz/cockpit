@@ -1,6 +1,6 @@
-# Die Pflichtfelder eines Jira-Projekts im Dialog „Neues Jira-Ticket“.
+# Die Pflichtfelder eines Projekts im Dialog „Neues Ticket“.
 inbox_new_ticket_fields.loading = Pflichtfelder werden geladen …
-inbox_new_ticket_fields.failed = Pflichtfelder konnten nicht geladen werden: {message}. Fehlt eines, nennt Jira es beim Anlegen.
-inbox_new_ticket_fields.unsupported = Jira verlangt hier Felder, die Cockpit nicht ausfüllen kann: {fields}. Lege diese Art von Ticket in Jira an.
+inbox_new_ticket_fields.failed = Pflichtfelder konnten nicht geladen werden: {message}. Fehlt eines, erfährst du es beim Anlegen.
+inbox_new_ticket_fields.unsupported = Dieses Projekt verlangt Felder, die Cockpit nicht ausfüllen kann: {fields}. Lege diese Art von Ticket direkt im Ticket-System an.
 inbox_new_ticket_fields.choose = Bitte wählen
 inbox_new_ticket_fields.number_hint = Eine Zahl. Nachkommastellen mit Punkt, zum Beispiel 2.5.

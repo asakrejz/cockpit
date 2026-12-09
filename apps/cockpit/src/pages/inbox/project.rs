@@ -1,12 +1,9 @@
-//! The part of a ticket's detail that belongs to a GitHub project: labels, open or closed, the
-//! values of the project fields, converting a draft – and the dialog for a new issue. Every
-//! control is one click that sends one action; the server asks GitHub first and the answer
-//! decides (the same rule as for Jira: nothing goes out without a click).
+//! The part of a ticket's detail that belongs to a project of the ticket provider: labels, open
+//! or closed, the values of the project fields and converting a draft. Every control is one
+//! click that sends one action; the server asks the provider first and the answer decides
+//! (nothing goes out without a click).
 
-use cockpit_core::{
-    FieldDef, FieldInput, FieldKind, FieldValue, NewTicket, TicketProvider, TicketStatus,
-    project::{DEFAULT_COLUMNS, option_for},
-};
+use cockpit_core::{FieldDef, FieldInput, FieldKind, FieldValue};
 
 use super::*;
 
@@ -283,7 +280,7 @@ fn DraftRow(store: Store, item: String) -> impl IntoView {
                 label=t!(InboxProjectDraftRepo)
                 value=repo
                 placeholder="acme/app"
-                hint=t!(InboxProjectNewRepoHint)
+                hint=t!(InboxNewTicketRepoHint)
                 autocomplete="off"
             />
             <div>
@@ -296,131 +293,5 @@ fn DraftRow(store: Store, item: String) -> impl IntoView {
                 </Button>
             </div>
         </div>
-    }
-}
-
-/// The columns a new issue can start in: the four statuses the project has a column for.
-fn statuses_of(store: Store, project_id: &str) -> Vec<(String, String)> {
-    let options = store.ws.with_untracked(|w| {
-        w.sync
-            .project(project_id)
-            .and_then(|m| m.status_def().map(|d| d.options.clone()))
-            .unwrap_or_default()
-    });
-    DEFAULT_COLUMNS
-        .iter()
-        .map(|(_, s)| *s)
-        .filter(|s| option_for(&options, *s).is_some())
-        .map(|s| (s.id().to_string(), labels::ticket_status(s)))
-        .collect()
-}
-
-/// The button "New issue" and its dialog. Shown only when a project is known.
-#[component]
-pub(super) fn NewIssue(store: Store) -> impl IntoView {
-    let open = RwSignal::new(false);
-    let projects = Memo::new(move |_| {
-        store.ws.with(|w| {
-            w.sync
-                .projects
-                .iter()
-                .map(|m| (m.id.clone(), m.title.clone()))
-                .collect::<Vec<_>>()
-        })
-    });
-    let project = RwSignal::new(String::new());
-    let repo = RwSignal::new(String::new());
-    let title = RwSignal::new(String::new());
-    let body = RwSignal::new(String::new());
-    let status = RwSignal::new(String::new());
-    Effect::new(move |_| {
-        if open.get() {
-            if project.get_untracked().is_empty()
-                && let Some((id, _)) = projects.get_untracked().first()
-            {
-                project.set(id.clone());
-            }
-            if repo.get_untracked().is_empty() {
-                repo.set(
-                    store
-                        .ws
-                        .with_untracked(|w| w.item_repos().into_iter().next().unwrap_or_default()),
-                );
-            }
-        }
-    });
-    let columns = Memo::new(move |_| statuses_of(store, &project.get()));
-    let create = move |_| {
-        let (t, r) = (title.get_untracked(), repo.get_untracked());
-        if t.trim().is_empty() || r.trim().is_empty() || project.get_untracked().is_empty() {
-            return;
-        }
-        let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
-            provider: Some(TicketProvider::GitHubProjects),
-            project: project.get_untracked(),
-            repo: Some(r.trim().to_string()),
-            title: t,
-            description: body.get_untracked(),
-            status: TicketStatus::from_id(&status.get_untracked()),
-            ..NewTicket::default()
-        })));
-        title.set(String::new());
-        body.set(String::new());
-        open.set(false);
-    };
-    view! {
-        <Show when=move || projects.with(|p| !p.is_empty())>
-            <Button size=ControlSize::Small on_click=move |_| open.set(true)>
-                {t!(InboxProjectNewIssue)}
-            </Button>
-        </Show>
-        <Dialog
-            open=open
-            title=t!(InboxProjectNewTitle)
-            footer=move || {
-                view! {
-                    <Button on_click=move |_| open.set(false)>{t!(InboxProjectNewCancel)}</Button>
-                    <Button
-                        variant=ButtonStyle::BorderedProminent
-                        disabled=Signal::derive(move || {
-                            title.with(|t| t.trim().is_empty()) || repo.with(|r| r.trim().is_empty())
-                        })
-                        on_click=create
-                    >
-                        {t!(InboxProjectNewCreate)}
-                    </Button>
-                }
-            }
-        >
-            <div class="ui-vstack ui-gap-12">
-                <p class="t-footnote t-secondary">{t!(InboxProjectNewHint)}</p>
-                <Select
-                    options=Signal::derive(move || projects.get())
-                    value=project
-                    label=t!(InboxProjectNewProject)
-                    on_change=move |v: String| project.set(v)
-                />
-                <TextField
-                    label=t!(InboxProjectNewRepo)
-                    value=repo
-                    placeholder="acme/app"
-                    hint=t!(InboxProjectNewRepoHint)
-                    autocomplete="off"
-                />
-                <draft::IssueDraft store=store project=project repo=repo title=title body=body />
-                <TextField label=t!(InboxProjectNewName) value=title />
-                <Textarea value=body label=t!(InboxProjectNewBody) />
-                <Select
-                    options=Signal::derive(move || {
-                        std::iter::once((String::new(), t!(InboxProjectFieldNone)))
-                            .chain(columns.get())
-                            .collect::<Vec<_>>()
-                    })
-                    value=status
-                    label=t!(InboxProjectNewStatus)
-                    on_change=move |v: String| status.set(v)
-                />
-            </div>
-        </Dialog>
     }
 }

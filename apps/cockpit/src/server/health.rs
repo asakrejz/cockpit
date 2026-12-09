@@ -17,12 +17,23 @@ pub struct Services {
     pub jira: ServiceStatus,
 }
 
+/// The chosen ticket provider and whether it can be used (`tickets` of `GET /api/health`).
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize)]
+pub struct Tickets {
+    #[serde(default)]
+    pub provider: cockpit_core::TicketProvider,
+    #[serde(default)]
+    pub connected: bool,
+}
+
 /// The part of `GET /api/health` that the page "Setup" needs. Never a key:
 /// the server only reports yes/no.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub struct Health {
     #[serde(default)]
     pub sign_in: Services,
+    #[serde(default)]
+    pub tickets: Tickets,
     #[serde(default)]
     pub endpoint: EndpointStatus,
     #[serde(default)]

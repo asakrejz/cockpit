@@ -107,6 +107,8 @@ async fn the_sync_reads_project_tickets_and_health_says_so() {
     assert_eq!(ws.sync.projects.len(), 1);
     let h = health(&st).await;
     assert_eq!(h["sync"]["github_projects"], "ok", "{h}");
+    assert_eq!(h["tickets"]["provider"], "github_projects", "{h}");
+    assert_eq!(h["tickets"]["connected"], true, "{h}");
     assert!(
         h["sync"]["details"]
             .as_array()
@@ -125,7 +127,9 @@ async fn with_jira_as_the_provider_no_project_is_asked() {
         graphql_calls(&g, "").await.is_empty(),
         "Jira alone: no GraphQL call"
     );
-    assert_eq!(health(&st).await["sync"]["github_projects"], "off");
+    let h = health(&st).await;
+    assert_eq!(h["sync"]["github_projects"], "off");
+    assert_eq!(h["tickets"]["provider"], "jira", "{h}");
 }
 
 #[tokio::test]

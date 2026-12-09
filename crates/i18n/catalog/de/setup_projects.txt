@@ -1,10 +1,6 @@
 # Setup step "GitHub Projects": tickets from the Projects tab of GitHub
 setup_projects.title = Tickets aus GitHub Projects
 setup_projects.intro = Cockpit kann deine Tickets aus dem Reiter „Projects“ bei GitHub lesen, statt Jira oder zusätzlich. Die Spalten eines Projekts („Status“) werden zum Status der Tickets.
-setup_projects.from_label = Tickets aus
-setup_projects.from_jira = Jira
-setup_projects.from_projects = GitHub Projects
-setup_projects.from_saved = Gespeichert. Die nächste Abfrage nutzt diese Wahl.
 setup_projects.need_github = GitHub ist noch nicht verbunden. Verbinde es zuerst im Schritt „GitHub“.
 setup_projects.load = Meine Projekte suchen
 setup_projects.reload = Neu suchen
@@ -46,7 +42,3 @@ setup_projects.create_button = Projekt anlegen
 setup_projects.create_running = Lege an …
 setup_projects.create_done = Projekt {title} angelegt und ausgewählt. Es ist mit {repo} verknüpft.
 setup_projects.create_failed = Das Projekt wurde nicht angelegt: {text}
-setup_projects.source_title = Woher kommen deine Tickets?
-setup_projects.source_intro = Wähle eins. Der Assistent fragt danach nur, was diese Wahl braucht. GitHub selbst (für Pull Requests) verbindest du in jedem Fall in einem eigenen Schritt, und du kannst die Wahl hier jederzeit ändern. Wechselst du, verschwinden die Tickets der anderen Quelle beim nächsten Abgleich aus Cockpit, auch was du dazu als gelesen oder zurückgestellt markiert hast. In Jira und GitHub ändert sich dabei nichts.
-setup_projects.source_jira_hint = Danach: der Jira-Schritt (Adresse, Anmeldung, Projekte).
-setup_projects.source_projects_hint = Danach: der Schritt GitHub Projects (Projekt wählen oder anlegen, Felder, Rechte prüfen).

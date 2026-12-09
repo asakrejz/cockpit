@@ -166,8 +166,8 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
                         aria_label=t!(InboxTabsLabel)
                     />
                     <div class="ck-filters">
-                        {filter_button(store, filter_open)} <project::NewIssue store=store />
-                        <new_ticket::NewJiraTicket store=store />
+                        {filter_button(store, filter_open)}
+                        <new_ticket::NewTicketDialog store=store />
                     </div>
                     {filter_chips(store)}
                     <div class="ck-search">
@@ -215,7 +215,7 @@ pub fn InboxPage(filter: Filter) -> impl IntoView {
                                 .into_any()
                         } else if list.is_empty() && store.ws.with(|w| w.items.is_empty()) {
                             // A fresh workspace: nothing connected or synced yet.
-                            let connected = store.jira_connected() || store.github_connected();
+                            let connected = store.tickets_connected() || store.github_connected();
                             if let Some(a) = problem_of(&access) {
                                 view! {
                                     <li class="ck-empty">

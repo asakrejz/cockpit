@@ -1,10 +1,6 @@
 # Setup step "GitHub Projects": tickets from the Projects tab of GitHub
 setup_projects.title = Tickets from GitHub Projects
 setup_projects.intro = Cockpit can read your tickets from the Projects tab of GitHub, instead of Jira or next to it. The columns of a project (its "Status") become the status of the tickets.
-setup_projects.from_label = Tickets from
-setup_projects.from_jira = Jira
-setup_projects.from_projects = GitHub Projects
-setup_projects.from_saved = Saved. The next sync uses this choice.
 setup_projects.need_github = GitHub is not connected yet. Connect it in the step "GitHub" first.
 setup_projects.load = Find my projects
 setup_projects.reload = Search again
@@ -46,7 +42,3 @@ setup_projects.create_button = Create project
 setup_projects.create_running = Creating …
 setup_projects.create_done = Project {title} created and chosen. It is linked to {repo}.
 setup_projects.create_failed = The project was not created: {text}
-setup_projects.source_title = Where do your tickets come from?
-setup_projects.source_intro = Choose one. The assistant then only asks for what that choice needs. GitHub itself (for pull requests) is connected in its own step either way, and you can change this choice here at any time. If you switch, the tickets of the other source leave Cockpit with the next sync, including what you marked as read or snoozed there. Nothing changes in Jira or on GitHub.
-setup_projects.source_jira_hint = Next: the Jira step (site, sign-in method, projects).
-setup_projects.source_projects_hint = Next: the GitHub Projects step (pick or create a project, field mapping, rights check).

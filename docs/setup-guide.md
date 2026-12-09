@@ -72,7 +72,9 @@ over loopback to the server, which stores it in `config/.env` (guarantees: [secu
 
 Early in the assistant (step "Tickets", right after "Container") you choose the ticket source: **Jira** or **GitHub
 Projects**. Exactly one is active. The choice is saved at once as `[tickets] provider` (`"jira"` or `"github_projects"`;
-without it Jira is the source). The assistant then walks only through the steps of that choice:
+without it Jira is the source). Under the choice the step lists what Cockpit can do with the provider (sprints, labels,
+project fields and so on), as the provider's capabilities say. The assistant then walks only through the steps of that
+choice:
 
 | Choice | Steps after "Tickets" |
 |--------|-----------------------|
