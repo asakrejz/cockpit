@@ -1,0 +1,44 @@
+{
+  "_type": "Form",
+  "_embedded": {
+    "payload": {
+      "subject": null,
+      "_links": {
+        "type": { "href": "/api/v3/types/1", "title": "Task" },
+        "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+        "status": { "href": "/api/v3/statuses/1", "title": "New" },
+        "priority": { "href": "/api/v3/priorities/10", "title": "Normal" },
+        "assignee": { "href": null }
+      }
+    },
+    "schema": {
+      "_type": "Schema",
+      "subject": { "type": "String", "name": "Subject", "required": true, "writable": true },
+      "description": { "type": "Formattable", "name": "Description", "required": false, "writable": true },
+      "type": { "type": "Type", "name": "Type", "required": true, "writable": true },
+      "project": { "type": "Project", "name": "Project", "required": true, "writable": true },
+      "status": { "type": "Status", "name": "Status", "required": true, "writable": true },
+      "priority": { "type": "Priority", "name": "Priority", "required": true, "writable": true },
+      "assignee": { "type": "User", "name": "Assignee", "required": false, "writable": true },
+      "startDate": { "type": "Date", "name": "Start date", "required": false, "writable": true },
+      "customField1": { "type": "String", "name": "Customer", "required": true, "writable": true },
+      "customField2": {
+        "type": "CustomOption",
+        "name": "Area",
+        "required": true,
+        "writable": true,
+        "_links": {
+          "allowedValues": [
+            { "href": "/api/v3/custom_options/31", "title": "Frontend" },
+            { "href": "/api/v3/custom_options/32", "title": "Backend" }
+          ]
+        }
+      },
+      "customField3": { "type": "Date", "name": "Deadline", "required": true, "writable": true },
+      "customField10": { "type": "Formattable", "name": "Impact", "required": true, "writable": true },
+      "customField11": { "type": "Float", "name": "Effort", "required": true, "writable": true },
+      "customField12": { "type": "String", "name": "Internal note", "required": false, "writable": true }
+    },
+    "validationErrors": { "subject": { "message": "Subject can't be blank." } }
+  }
+}

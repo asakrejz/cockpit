@@ -1,0 +1,14 @@
+{
+  "_type": "Collection",
+  "total": 5,
+  "count": 5,
+  "_embedded": {
+    "elements": [
+      { "_type": "User", "id": 5, "name": "Ada Lovelace", "_links": { "self": { "href": "/api/v3/users/5", "title": "Ada Lovelace" } } },
+      { "_type": "User", "id": 6, "name": "Bob Builder", "_links": { "self": { "href": "/api/v3/users/6", "title": "Bob Builder" } } },
+      { "_type": "Group", "id": 20, "name": "Platform team", "_links": { "self": { "href": "/api/v3/groups/20", "title": "Platform team" } } },
+      { "_type": "User", "id": 21, "name": "Grace Hopper", "_links": { "self": { "href": "/api/v3/users/21", "title": "Grace Hopper" } } },
+      { "_type": "User", "id": 22, "name": "Grace Hopper", "_links": { "self": { "href": "/api/v3/users/22", "title": "Grace Hopper" } } }
+    ]
+  }
+}

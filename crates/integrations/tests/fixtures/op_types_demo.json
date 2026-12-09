@@ -1,0 +1,12 @@
+{
+  "_type": "Collection",
+  "total": 3,
+  "count": 3,
+  "_embedded": {
+    "elements": [
+      { "_type": "Type", "id": 1, "name": "Task", "isMilestone": false },
+      { "_type": "Type", "id": 7, "name": "Bug", "isMilestone": false },
+      { "_type": "Type", "id": 8, "name": "task", "isMilestone": false }
+    ]
+  }
+}
