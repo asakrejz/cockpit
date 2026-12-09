@@ -155,7 +155,8 @@ impl GitHubClient {
         Ok(all)
     }
 
-    /// Executes an outward call. GitHub variants only; Jira is the Jira client's business.
+    /// Executes an outward call on pull requests, branches and checks. Ticket calls belong to the
+    /// ticket modules ([`crate::tickets`]).
     pub async fn execute(&self, a: &Outbound) -> Result<(), Error> {
         match a {
             Outbound::GitHubComment { repo, number, text } => self
@@ -185,29 +186,7 @@ impl GitHubClient {
                 number,
                 check,
             } => self.check_again_start(repo, *number, check).await,
-            Outbound::ProjectField {
-                project_id,
-                item_id,
-                field_id,
-                value,
-            } => {
-                self.set_field(project_id, item_id, field_id, value.as_ref())
-                    .await
-            }
-            Outbound::DraftEdit {
-                draft_id,
-                title,
-                body,
-            } => self.update_draft(draft_id, title, body).await,
-            Outbound::Issue {
-                repo,
-                number,
-                write,
-            } => self.issue_write(repo, *number, write).await,
-            Outbound::JiraComment { .. }
-            | Outbound::JiraStatus { .. }
-            | Outbound::JiraSprint { .. }
-            | Outbound::JiraEdit { .. } => Err(Error::Config("not a GitHub call".into())),
+            Outbound::Ticket(_) => Err(Error::Config("not a pull request call".into())),
         }
     }
 }

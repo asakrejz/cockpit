@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use super::dto::{Myself, TransitionList};
 use crate::http::{base_url, client, send};
 use crate::outbound::{
-    Outbound, Request, choose_transition, jira_comment_request, sprint_field_request,
+    JiraCall, Request, choose_transition, jira_comment_request, sprint_field_request,
     transition_request,
 };
 use crate::{Error, Secret};
@@ -226,24 +226,16 @@ impl JiraClient {
             .unwrap_or_default())
     }
 
-    /// Executes an outward call. Jira variants only.
-    pub async fn execute(&self, a: &Outbound) -> Result<(), Error> {
-        match a {
-            Outbound::JiraComment { key, text } => self
+    /// Executes an outward call of the Jira module.
+    pub async fn execute(&self, call: &JiraCall) -> Result<(), Error> {
+        match call {
+            JiraCall::Comment { key, text } => self
                 .send(&jira_comment_request(key, text))
                 .await
                 .map(|_| ()),
-            Outbound::JiraStatus { key, status } => self.status_set(key, *status).await,
-            Outbound::JiraSprint { key, sprint } => self.sprint_set(key, *sprint).await,
-            Outbound::JiraEdit { key, edit } => self.edit(key, edit).await,
-            Outbound::GitHubComment { .. }
-            | Outbound::GitHubBranch { .. }
-            | Outbound::GitHubReview { .. }
-            | Outbound::GitHubMerge { .. }
-            | Outbound::GitHubRecheck { .. }
-            | Outbound::ProjectField { .. }
-            | Outbound::DraftEdit { .. }
-            | Outbound::Issue { .. } => Err(Error::Config("not a Jira call".into())),
+            JiraCall::Status { key, status } => self.status_set(key, *status).await,
+            JiraCall::Sprint { key, sprint } => self.sprint_set(key, *sprint).await,
+            JiraCall::Edit { key, edit } => self.edit(key, edit).await,
         }
     }
 

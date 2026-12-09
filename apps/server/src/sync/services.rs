@@ -4,70 +4,79 @@ impl AppState {
     /// Builds the services that are set up **and** have a key. Blocking
     /// (.env file).
     pub(crate) fn services_build(&self) -> Services {
-        let inner = &self.inner;
         let sources = self.sources();
         let mut services = Services::default();
-        {
-            let g = sources.github_config();
-            // The sign-in via OAuth goes before the token.
-            if let Some((t, app)) = self.github_credentials() {
-                match GitHubClient::new(&g.api_url, t) {
-                    Ok(client) => {
-                        services.github = Some(GitHubService {
-                            client: client.with_limits(sources.pr_limits).with_app(app),
-                            repos: g.repos.clone(),
-                        })
-                    }
-                    Err(e) => tracing::warn!("GitHub: {e}"),
-                }
-            }
-            if let (Some(p), Some((t, app))) = (&sources.github_projects, self.github_credentials())
-                && sources.ticket_provider == TicketProvider::GitHubProjects
-                && !p.projects.is_empty()
-            {
-                match GitHubClient::new(&g.api_url, t) {
-                    Ok(client) => {
-                        services.projects = Some(cockpit_integrations::ProjectsService {
-                            client: client.with_app(app),
-                            projects: p.projects.clone(),
-                            status_field: p.status_field.clone(),
-                            team_field: p.team_field.clone(),
-                        })
-                    }
-                    Err(e) => tracing::warn!("GitHub Projects: {e}"),
-                }
-            }
-        }
-        if let Some(j) = sources
-            .jira
-            .as_ref()
-            .filter(|_| sources.ticket_provider == TicketProvider::Jira)
-            && let Some(client) = self.jira_client()
-        {
-            // A project chosen in the app takes precedence over `projects` and `jql` of the file.
-            let live = inner.live.copy();
-            let query = jql_for_selection(
-                &j.projects,
-                j.jql.as_deref(),
-                live.jira_project.as_deref(),
-                live.inbox_filter.sprint,
-            );
-            match (client, query) {
-                (Ok(client), Ok(query)) => {
-                    services.jira = Some(JiraService {
-                        client: client.with_team_field(j.team_field.as_deref()),
-                        jql: query.jql,
-                        in_project: query.in_selection,
-                        fields: cockpit_integrations::jira::FieldPrefs {
-                            hidden: j.hidden_fields.clone(),
-                            order: j.field_order.clone(),
-                        },
+        let g = sources.github_config();
+        // The sign-in via OAuth goes before the token.
+        if let Some((t, app)) = self.github_credentials() {
+            match GitHubClient::new(&g.api_url, t) {
+                Ok(client) => {
+                    services.github = Some(GitHubService {
+                        client: client.with_limits(sources.pr_limits).with_app(app),
+                        repos: g.repos.clone(),
                     })
                 }
-                (Err(e), _) | (_, Err(e)) => tracing::warn!("Jira: {e}"),
+                Err(e) => tracing::warn!("GitHub: {e}"),
             }
         }
+        // Only the chosen ticket provider is built.
+        services.tickets = match sources.ticket_provider {
+            TicketProvider::Jira => self.jira_service(&sources).map(TicketService::Jira),
+            TicketProvider::GitHubProjects => self
+                .projects_service(&sources)
+                .map(TicketService::GitHubProjects),
+        };
         services
+    }
+
+    /// GitHub Projects, if projects are chosen and GitHub has a credential. Blocking.
+    fn projects_service(&self, sources: &Sources) -> Option<ProjectsService> {
+        let p = sources
+            .github_projects
+            .as_ref()
+            .filter(|p| !p.projects.is_empty())?;
+        let (t, app) = self.github_credentials()?;
+        match GitHubClient::new(&sources.github_config().api_url, t) {
+            Ok(client) => Some(ProjectsService {
+                client: client.with_app(app),
+                projects: p.projects.clone(),
+                status_field: p.status_field.clone(),
+                team_field: p.team_field.clone(),
+            }),
+            Err(e) => {
+                tracing::warn!("GitHub Projects: {e}");
+                None
+            }
+        }
+    }
+
+    /// Jira with its query, if it is set up and the access is there. Blocking.
+    fn jira_service(&self, sources: &Sources) -> Option<JiraService> {
+        let j = sources.jira.as_ref()?;
+        let client = self.jira_client()?;
+        // A project chosen in the app takes precedence over `projects` and `jql` of the file.
+        let live = self.inner.live.copy();
+        let query = jql_for_selection(
+            &j.projects,
+            j.jql.as_deref(),
+            live.jira_project.as_deref(),
+            live.inbox_filter.sprint,
+        );
+        match (client, query) {
+            (Ok(client), Ok(query)) => Some(JiraService {
+                client: client.with_team_field(j.team_field.as_deref()),
+                jql: query.jql,
+                in_project: query.in_selection,
+                fields: cockpit_integrations::jira::FieldPrefs {
+                    hidden: j.hidden_fields.clone(),
+                    order: j.field_order.clone(),
+                },
+            }),
+            (Err(e), _) | (_, Err(e)) => {
+                tracing::warn!("Jira: {e}");
+                None
+            }
+        }
     }
 
     /// The Jira client: via OAuth (through the Atlassian gateway), otherwise with email and API token.

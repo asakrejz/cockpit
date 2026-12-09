@@ -42,7 +42,7 @@ async fn jira_is_read_page_by_page() {
 async fn jira_in_project_mode() {
     let j = jira_server().await;
     let mut d = services(None, Some(&j));
-    if let Some(jira) = d.jira.as_mut() {
+    if let Some(TicketService::Jira(jira)) = d.tickets.as_mut() {
         jira.jql = jql_for_project("BAU").unwrap();
         jira.in_project = true;
     }

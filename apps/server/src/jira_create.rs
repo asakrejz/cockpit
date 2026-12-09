@@ -102,7 +102,7 @@ impl AppState {
             .map_err(ActionFailure::Rule)?;
 
         let services = self.services().await;
-        let Some(client) = services.jira.as_ref().map(|j| &j.client) else {
+        let Some(client) = services.jira().map(|j| &j.client) else {
             return Err(ActionFailure::Plan(msg!(IntegrationsJiraNotSetUp)));
         };
         let made = client

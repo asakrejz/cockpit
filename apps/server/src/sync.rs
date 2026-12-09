@@ -19,7 +19,7 @@ use cockpit_integrations::github::{GitHubClient, PrLimits};
 use cockpit_integrations::jira::{JiraClient, jql_for_selection};
 use cockpit_integrations::oauth::{Endpoints, Service};
 use cockpit_integrations::outbound::plan_call;
-use cockpit_integrations::{GitHubService, JiraService, Services};
+use cockpit_integrations::{GitHubService, JiraService, ProjectsService, Services, TicketService};
 
 use cockpit_core::{AuthChoice, AuthKind};
 

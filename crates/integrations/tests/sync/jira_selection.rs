@@ -40,13 +40,12 @@ async fn site(jql: &str, issues: serde_json::Value) -> MockServer {
 fn services(s: &MockServer, query: JiraQuery) -> Services {
     Services {
         github: None,
-        jira: Some(JiraService {
+        tickets: Some(TicketService::Jira(JiraService {
             client: JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap(),
             jql: query.jql,
             in_project: query.in_selection,
             fields: Default::default(),
-        }),
-        ..Default::default()
+        })),
     }
 }
 

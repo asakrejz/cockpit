@@ -25,14 +25,14 @@ fn a_synced_jira_ticket_moves_through_jira() {
     let w = ws();
     assert_eq!(
         plan(&w, move_to("abc-1", to("27")), &all()),
-        Ok(Some(Outbound::JiraSprint {
+        Ok(Some(Outbound::Ticket(TicketCall::Jira(JiraCall::Sprint {
             key: "ABC-1".into(),
             sprint: Some(27)
-        }))
+        }))))
     );
     // Without Jira nothing goes out.
     let no_jira = Targets {
-        jira: false,
+        tickets: None,
         ..all()
     };
     assert_eq!(plan(&w, move_to("abc-1", to("27")), &no_jira), Ok(None));

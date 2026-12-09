@@ -19,7 +19,7 @@ impl AppState {
         let _lock = inner.lock.lock().await;
         let before = inner.live.copy();
         let services = self.services().await;
-        let Some(client) = services.projects.as_ref().map(|p| &p.client) else {
+        let Some(client) = services.projects().map(|p| &p.client) else {
             return Err(ActionFailure::Plan(msg!(IntegrationsPlanProjectsOff)));
         };
         // Trial on a copy with a made-up answer: all the rules apply before GitHub is asked. What

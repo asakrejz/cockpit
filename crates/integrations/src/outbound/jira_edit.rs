@@ -1,11 +1,10 @@
-//! Edits of a synced Jira ticket that go to Jira: assignee, priority, title and description.
-//! [`plan`] decides the [`JiraEdit`]; the requests and the pure choices of the calls are here
-//! too. The client (`JiraClient::edit`) sends them.
+//! Edits of a Jira ticket: assignee, priority, title and description. The [`JiraEdit`], the
+//! requests and the pure choices of the calls. The client (`JiraClient::edit`) sends them.
 
-use cockpit_core::{Action, Priority, Source, Workspace};
+use cockpit_core::Priority;
 use serde_json::{Value, json};
 
-use super::{Outbound, PlanError, Request, Targets};
+use super::Request;
 use crate::jira::dto::{AllowedValue, AssignableUser};
 use crate::jira::text_to_adf;
 
@@ -33,65 +32,6 @@ pub enum JiraAssignee {
     /// The one person with exactly the display name `name` among the people Jira lets tickets
     /// of `project` be assigned to.
     Named { name: String, project: String },
-}
-
-/// The call for an edit of a synced Jira ticket. `None`: the action is not one of these edits
-/// on a synced Jira ticket with Jira set up (the caller goes on).
-pub(super) fn plan(
-    before: &Workspace,
-    action: &Action,
-    targets: &Targets,
-) -> Option<Result<Option<Outbound>, PlanError>> {
-    let id = match action {
-        Action::EditTicket { item, .. }
-        | Action::AssignTicket { item, .. }
-        | Action::SetPriority { item, .. } => item,
-        _ => return None,
-    };
-    let item = before
-        .item(id)
-        .filter(|i| i.source == Source::Jira && i.is_ticket() && targets.jira)
-        .filter(|i| before.sync.is_synced(&i.id))?;
-    let edit = match action {
-        Action::EditTicket {
-            title, description, ..
-        } => {
-            let (title, description) = (title.trim(), description.trim());
-            let summary = (title != item.title).then(|| title.to_string());
-            let description = (description != item.description).then(|| description.to_string());
-            if summary.is_none() && description.is_none() {
-                return Some(Ok(None));
-            }
-            JiraEdit::Fields {
-                summary,
-                description,
-            }
-        }
-        Action::AssignTicket { person, .. } => JiraEdit::Assign(if person.me {
-            JiraAssignee::Me
-        } else if person.nobody {
-            JiraAssignee::Nobody
-        } else {
-            let name = person.name.trim().to_string();
-            let Some(project) = item.project() else {
-                return Some(Err(PlanError(cockpit_i18n::msg!(
-                    IntegrationsJiraEditNoAccount,
-                    name = name,
-                    key = &item.key
-                ))));
-            };
-            JiraAssignee::Named {
-                name,
-                project: project.to_string(),
-            }
-        }),
-        Action::SetPriority { priority, .. } => JiraEdit::Priority(*priority),
-        _ => return None,
-    };
-    Some(Ok(Some(Outbound::JiraEdit {
-        key: item.key.clone(),
-        edit,
-    })))
 }
 
 /// Sets the assignee to the account `account` (`None`: unassigned).

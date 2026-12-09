@@ -86,24 +86,24 @@ fn slot(action: &Action) -> usize {
 }
 
 /// The calls `plan_call` can produce, by name. Exhaustive, so a new kind of call is noticed here.
-fn kind(call: &Outbound) -> &'static str {
+pub(super) fn kind(call: &Outbound) -> &'static str {
     match call {
-        Outbound::JiraComment { .. } => "JiraComment",
-        Outbound::JiraStatus { .. } => "JiraStatus",
-        Outbound::JiraSprint { .. } => "JiraSprint",
-        Outbound::JiraEdit { .. } => "JiraEdit",
+        Outbound::Ticket(TicketCall::Jira(JiraCall::Comment { .. })) => "JiraComment",
+        Outbound::Ticket(TicketCall::Jira(JiraCall::Status { .. })) => "JiraStatus",
+        Outbound::Ticket(TicketCall::Jira(JiraCall::Sprint { .. })) => "JiraSprint",
+        Outbound::Ticket(TicketCall::Jira(JiraCall::Edit { .. })) => "JiraEdit",
         Outbound::GitHubComment { .. } => "GitHubComment",
         Outbound::GitHubBranch { .. } => "GitHubBranch",
         Outbound::GitHubReview { .. } => "GitHubReview",
         Outbound::GitHubMerge { .. } => "GitHubMerge",
         Outbound::GitHubRecheck { .. } => "GitHubRecheck",
-        Outbound::ProjectField { .. } => "ProjectField",
-        Outbound::DraftEdit { .. } => "DraftEdit",
-        Outbound::Issue { .. } => "Issue",
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field { .. })) => "ProjectField",
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::DraftEdit { .. })) => "DraftEdit",
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue { .. })) => "Issue",
     }
 }
 
-const KINDS: [&str; 12] = [
+pub(super) const KINDS: [&str; 12] = [
     "JiraComment",
     "JiraStatus",
     "JiraSprint",
@@ -120,7 +120,7 @@ const KINDS: [&str; 12] = [
 
 /// A Jira ticket, a pull request with its ticket, and an issue and a draft of a GitHub project,
 /// all synced, so that a service would be called for each of them.
-fn ws_with_project() -> Workspace {
+pub(super) fn ws_with_project() -> Workspace {
     let mut issue = item("ghi-a-x-12", "a/x#12", Source::GitHubProject);
     issue.kind = Kind::Ticket;
     issue.repo = Some("a/x".into());
@@ -186,16 +186,17 @@ fn ws_with_project() -> Workspace {
     cockpit_core::sync::merge(&Workspace::default(), &remote, T).0
 }
 
-fn with_projects() -> Targets {
-    Targets {
-        projects: true,
+/// Everything connected, once with each ticket provider.
+pub(super) fn with_each_provider() -> [Targets; 2] {
+    TicketProvider::ALL.map(|p| Targets {
+        tickets: Some(p),
         ..all()
-    }
+    })
 }
 
 /// At least one value of every variant, with the items of [`ws_with_project`] where the action
 /// would reach a service. A variant that works on several kinds of items appears once per kind.
-fn every_action() -> Vec<Action> {
+pub(super) fn every_action() -> Vec<Action> {
     let jira = || "abc-1".to_string();
     let pull = || "gh-a-x-7".to_string();
     let issue = || "ghi-a-x-12".to_string();
@@ -507,19 +508,20 @@ fn the_list_holds_every_variant() {
 #[test]
 fn only_actions_that_require_the_user_become_calls() {
     let w = ws_with_project();
-    let targets = with_projects();
     let mut reached: Vec<&str> = Vec::new();
-    for action in every_action() {
-        let planned = plan(&w, action.clone(), &targets);
-        if let Ok(Some(call)) = &planned {
-            reached.push(kind(call));
-        }
-        if action.required_actor() != Some(Actor::User) {
-            assert_eq!(
-                planned,
-                Ok(None),
-                "{action:?} does not require the user, so it must never reach a service"
-            );
+    for targets in with_each_provider() {
+        for action in every_action() {
+            let planned = plan(&w, action.clone(), &targets);
+            if let Ok(Some(call)) = &planned {
+                reached.push(kind(call));
+            }
+            if action.required_actor() != Some(Actor::User) {
+                assert_eq!(
+                    planned,
+                    Ok(None),
+                    "{action:?} does not require the user, so it must never reach a service"
+                );
+            }
         }
     }
     // The test is only worth something if the data above really reaches every kind of call.

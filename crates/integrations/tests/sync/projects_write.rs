@@ -1,9 +1,11 @@
 //! Writing to GitHub Projects: which call each action becomes, and what goes over the wire
 //! (wiremock only; the answers have the shape of the documented schema).
 
-use cockpit_core::{Action, Actor, FieldInput, Person, TicketStatus};
+use cockpit_core::{Action, Actor, FieldInput, Person, TicketProvider, TicketStatus};
 use cockpit_integrations::github::projects::{Assignee, IssueWrite};
-use cockpit_integrations::outbound::{Outbound, PlanError, Targets, plan_call};
+use cockpit_integrations::outbound::{
+    Outbound, PlanError, ProjectsCall, Targets, TicketCall, plan_call,
+};
 use serde_json::{Value, json};
 
 use super::projects::{client, count_calls, gql, proj, project_server, svc};
@@ -12,7 +14,7 @@ use super::*;
 fn targets() -> Targets {
     Targets {
         github: true,
-        projects: true,
+        tickets: Some(TicketProvider::GitHubProjects),
         ..Default::default()
     }
 }
@@ -62,12 +64,12 @@ async fn the_status_becomes_the_option_of_the_matching_column() {
     .unwrap();
     assert_eq!(
         call,
-        Outbound::ProjectField {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field {
             project_id: "PVT_acme3".into(),
             item_id: "PVTI_12".into(),
             field_id: "PVTSSF_status".into(),
             value: Some(FieldInput::Select("s_rev".into())),
-        }
+        }))
     );
     assert_eq!(call.service(), "GitHub");
 }
@@ -109,7 +111,7 @@ async fn a_ticket_of_a_project_is_not_changed_when_projects_is_not_connected() {
     let (_s, ws) = synced().await;
     let off = Targets {
         github: true,
-        projects: false,
+        tickets: None,
         ..Default::default()
     };
     let err = plan(
@@ -142,11 +144,11 @@ async fn assigning_maps_me_nobody_and_a_login() {
     .unwrap()
     .unwrap()
     {
-        Outbound::Issue {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue {
             repo,
             number,
             write: IssueWrite::Assign(a),
-        } => {
+        })) => {
             assert_eq!((repo.as_str(), number), ("acme/app", 12));
             a
         }
@@ -177,10 +179,10 @@ async fn assigning_maps_me_nobody_and_a_login() {
     .unwrap();
     assert!(matches!(
         me,
-        Outbound::Issue {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue {
             write: IssueWrite::Assign(Assignee::Me),
             ..
-        }
+        }))
     ));
 }
 
@@ -227,11 +229,11 @@ async fn a_draft_cannot_be_commented_or_assigned_but_its_text_can_be_edited() {
     .unwrap();
     assert_eq!(
         edit,
-        Outbound::DraftEdit {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::DraftEdit {
             draft_id: "DI_1".into(),
             title: "Dark mode?".into(),
             body: "Later".into()
-        }
+        }))
     );
 }
 
@@ -239,7 +241,7 @@ async fn a_draft_cannot_be_commented_or_assigned_but_its_text_can_be_edited() {
 async fn labels_state_and_text_of_an_issue_are_issue_writes() {
     let (_s, ws) = synced().await;
     let write = |a: Action| match plan(&ws, a, &targets()).unwrap().unwrap() {
-        Outbound::Issue { write, .. } => write,
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Issue { write, .. })) => write,
         other => panic!("{other:?}"),
     };
     assert_eq!(
@@ -306,12 +308,12 @@ async fn priority_and_other_fields_go_to_the_project() {
     .unwrap();
     assert_eq!(
         pri,
-        Outbound::ProjectField {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field {
             project_id: "PVT_acme3".into(),
             item_id: "PVTI_12".into(),
             field_id: "PVTSSF_prio".into(),
             value: Some(FieldInput::Select("p_lo".into())),
-        }
+        }))
     );
     let field = plan(
         &ws,
@@ -326,10 +328,10 @@ async fn priority_and_other_fields_go_to_the_project() {
     .unwrap();
     assert!(matches!(
         field,
-        Outbound::ProjectField {
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field {
             value: Some(FieldInput::Number(_)),
             ..
-        }
+        }))
     ));
     // A priority the project has no choice for (Highest) is explained.
     let err = plan(

@@ -3,7 +3,7 @@ use crate::jira::dto::Transition;
 use cockpit_core::{
     Action, Actor, Checks, Comment, Decision, DiffLine, FileDiff, Item, Kind, LineKind, Loaded,
     MergeMethod, Outcome, Person, PrLink, PrRef, ReasonKind, Remote, Review, Scope, Source,
-    SourceData, Suggestion, TicketStatus, Verdict, Workspace,
+    SourceData, Suggestion, TicketProvider, TicketStatus, Verdict, Workspace,
 };
 use serde_json::json;
 
@@ -153,8 +153,7 @@ fn ws() -> Workspace {
 fn all() -> Targets {
     Targets {
         github: true,
-        jira: true,
-        projects: false,
+        tickets: Some(TicketProvider::Jira),
         default_repo: Some("a/x".into()),
     }
 }
@@ -178,10 +177,12 @@ fn reply_goes_to_the_right_service_per_source() {
     );
     assert_eq!(
         a,
-        Ok(Some(Outbound::JiraComment {
-            key: "ABC-1".into(),
-            text: "Hallo".into()
-        }))
+        Ok(Some(Outbound::Ticket(TicketCall::Jira(
+            JiraCall::Comment {
+                key: "ABC-1".into(),
+                text: "Hallo".into()
+            }
+        ))))
     );
     let a = plan(
         &w,
@@ -211,7 +212,7 @@ fn reply_goes_to_the_right_service_per_source() {
             Some(json!({"body": "Hi"}))
         )
     );
-    let Some(Outbound::JiraComment { key, text }) = plan(
+    let Some(Outbound::Ticket(TicketCall::Jira(JiraCall::Comment { key, text }))) = plan(
         &w,
         Action::Reply {
             item: "abc-1".into(),
@@ -297,10 +298,10 @@ fn status_branch_merge_and_check() {
             },
             &all()
         ),
-        Ok(Some(Outbound::JiraStatus {
+        Ok(Some(Outbound::Ticket(TicketCall::Jira(JiraCall::Status {
             key: "ABC-1".into(),
             status: TicketStatus::Done
-        }))
+        }))))
     );
     let Ok(Some(Outbound::GitHubBranch { repo, name })) = plan(
         &w,
@@ -574,6 +575,7 @@ fn a_branch_without_a_default_repo_asks_the_user_to_set_one() {
 }
 
 mod actor_rule;
+mod capabilities;
 mod jira_edit;
 mod routes;
 mod sprint;

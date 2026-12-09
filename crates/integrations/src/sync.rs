@@ -10,8 +10,8 @@ use cockpit_i18n::msg;
 
 use crate::Error;
 use crate::github::GitHubClient;
-use crate::jira::{self, JiraClient};
-use crate::outbound::{Outbound, Route, Targets};
+use crate::outbound::{Outbound, Targets};
+use crate::tickets::{JiraService, ProjectsService, TicketService};
 
 mod load_github;
 mod load_jira;
@@ -27,38 +27,33 @@ pub struct GitHubService {
     pub repos: Vec<String>,
 }
 
-pub struct JiraService {
-    pub client: JiraClient,
-    pub jql: String,
-    /// The query fetches all tickets of a project ([`jira::jql_for_project`]): whatever is neither
-    /// assigned nor watched then shows up with the reason `reason.in_project`.
-    pub in_project: bool,
-    /// Which fields the detail view hides or puts first.
-    pub fields: jira::FieldPrefs,
-}
-
-/// GitHub Projects as the source of tickets.
-pub struct ProjectsService {
-    pub client: GitHubClient,
-    /// The projects chosen in the configuration.
-    pub projects: Vec<cockpit_core::ProjectRef>,
-    /// The field that counts as the ticket status (default `Status`).
-    pub status_field: Option<String>,
-    /// The field that holds the team (default `Team`).
-    pub team_field: Option<String>,
-}
-
 /// The configured services. A source that is missing is off.
 #[derive(Default)]
 pub struct Services {
     pub github: Option<GitHubService>,
-    pub jira: Option<JiraService>,
-    pub projects: Option<ProjectsService>,
+    /// The active ticket provider.
+    pub tickets: Option<TicketService>,
 }
 
 impl Services {
     pub fn is_empty(&self) -> bool {
-        self.github.is_none() && self.jira.is_none() && self.projects.is_none()
+        self.github.is_none() && self.tickets.is_none()
+    }
+
+    /// Jira, if it is the active ticket provider.
+    pub fn jira(&self) -> Option<&JiraService> {
+        match &self.tickets {
+            Some(TicketService::Jira(j)) => Some(j),
+            Some(TicketService::GitHubProjects(_)) | None => None,
+        }
+    }
+
+    /// GitHub Projects, if it is the active ticket provider.
+    pub fn projects(&self) -> Option<&ProjectsService> {
+        match &self.tickets {
+            Some(TicketService::GitHubProjects(p)) => Some(p),
+            Some(TicketService::Jira(_)) | None => None,
+        }
     }
 
     /// What the plan of an action may use. `default_repo` is the default repo of the agent
@@ -66,27 +61,24 @@ impl Services {
     pub fn targets(&self, default_repo: Option<String>) -> Targets {
         Targets {
             github: self.github.is_some(),
-            jira: self.jira.is_some(),
-            projects: self.projects.is_some(),
+            tickets: self.tickets.as_ref().map(TicketService::provider),
             default_repo,
         }
     }
 
-    /// Runs the call at the responsible service. This is the way out for every outward call: the
-    /// route of the call picks the service, and its client sends it.
+    /// Runs the call at the responsible service. This is the way out for every outward call: a
+    /// ticket call goes through the module of its provider, every other one through GitHub.
     pub async fn execute(&self, a: &Outbound) -> Result<(), Error> {
-        match a.route() {
-            Route::Jira => match &self.jira {
-                Some(j) => j.client.execute(a).await,
-                None => Err(Error::Coded(msg!(IntegrationsJiraNotSetUp))),
-            },
-            // Changes at GitHub Projects go through the client of the project source.
-            Route::Projects => match (&self.projects, &self.github) {
-                (Some(p), _) => p.client.execute(a).await,
-                (None, Some(g)) => g.client.execute(a).await,
-                (None, None) => Err(Error::Coded(msg!(IntegrationsPlanProjectsOff))),
-            },
-            Route::GitHub => match &self.github {
+        match a {
+            Outbound::Ticket(call) => {
+                let github = self.github.as_ref().map(|g| &g.client);
+                crate::tickets::execute(self.tickets.as_ref(), github, call).await
+            }
+            Outbound::GitHubComment { .. }
+            | Outbound::GitHubBranch { .. }
+            | Outbound::GitHubReview { .. }
+            | Outbound::GitHubMerge { .. }
+            | Outbound::GitHubRecheck { .. } => match &self.github {
                 Some(g) => g.client.execute(a).await,
                 None => Err(Error::Coded(msg!(IntegrationsGithubNotSetUp))),
             },
@@ -96,7 +88,6 @@ impl Services {
     /// Queries all sources that are not in `paused`. `known` is the state of the
     /// workspace (for diffs that have not changed), `now_ms` the time of day.
     pub async fn fetch(&self, known: &Workspace, now_ms: u64, paused: &[Source]) -> Remote {
-        let now_s = (now_ms / 1000) as i64;
         let mut sources = Vec::new();
         if let Some(g) = self
             .github
@@ -106,21 +97,13 @@ impl Services {
             let res = github_load(&g.client, &g.repos, known).await;
             sources.push(as_source(Source::GitHub, res, now_ms));
         }
-        if let Some(j) = self
-            .jira
+        if let Some(t) = self
+            .tickets
             .as_ref()
-            .filter(|_| !paused.contains(&Source::Jira))
+            .filter(|t| !paused.contains(&t.provider().source()))
         {
-            let res = jira_load(&j.client, &j.jql, j.in_project, &j.fields).await;
-            sources.push(as_source(Source::Jira, res, now_ms));
-        }
-        if let Some(p) = self
-            .projects
-            .as_ref()
-            .filter(|_| !paused.contains(&Source::GitHubProject))
-        {
-            let res = projects_load(p, known, now_s).await;
-            sources.push(as_source(Source::GitHubProject, res, now_ms));
+            let res = t.load(known, now_ms).await;
+            sources.push(as_source(t.provider().source(), res, now_ms));
         }
         Remote { sources }
     }

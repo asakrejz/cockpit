@@ -54,7 +54,6 @@ async fn errors_become_the_source_state_and_nothing_is_lost() {
             client: GitHubClient::new("http://127.0.0.1:9", Secret::new("x")).unwrap(),
             repos: vec![REPO.into()],
         }),
-        jira: None,
         ..Default::default()
     };
     let (after, _) = sync(&gone, &ws, NOW_MS + 4).await;
@@ -168,7 +167,6 @@ async fn unknown_repo_is_a_hint_not_an_outage() {
             client: GitHubClient::new(&g.uri(), Secret::new("x")).unwrap(),
             repos: vec!["gibt/es-nicht".into(), REPO.into()],
         }),
-        jira: None,
         ..Default::default()
     };
     Mock::given(method("GET"))

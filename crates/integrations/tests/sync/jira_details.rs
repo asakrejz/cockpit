@@ -8,13 +8,12 @@ fn service(s: &MockServer, site: Option<&str>) -> Services {
     let client = JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap();
     Services {
         github: None,
-        jira: Some(JiraService {
+        tickets: Some(TicketService::Jira(JiraService {
             client: client.with_site(site),
             jql: jql_for(&[], None).unwrap(),
             in_project: false,
             fields: Default::default(),
-        }),
-        ..Default::default()
+        })),
     }
 }
 

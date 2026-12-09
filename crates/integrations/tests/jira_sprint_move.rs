@@ -4,7 +4,7 @@
 use cockpit_core::SprintState;
 use cockpit_i18n::Lang;
 use cockpit_integrations::jira::JiraClient;
-use cockpit_integrations::outbound::Outbound;
+use cockpit_integrations::outbound::JiraCall;
 use cockpit_integrations::{Error, Secret};
 use serde_json::json;
 use wiremock::matchers::{body_json, method, path, query_param};
@@ -135,14 +135,14 @@ async fn a_ticket_moves_into_a_sprint_and_back_through_the_sprint_field() {
         .await;
     let client = jira(&s);
     client
-        .execute(&Outbound::JiraSprint {
+        .execute(&JiraCall::Sprint {
             key: "ACME-7".into(),
             sprint: Some(31),
         })
         .await
         .unwrap();
     client
-        .execute(&Outbound::JiraSprint {
+        .execute(&JiraCall::Sprint {
             key: "ACME-7".into(),
             sprint: None,
         })

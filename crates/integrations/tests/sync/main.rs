@@ -6,7 +6,7 @@ use cockpit_core::{
 };
 use cockpit_integrations::github::GitHubClient;
 use cockpit_integrations::jira::{JiraClient, jql_for, jql_for_project};
-use cockpit_integrations::{GitHubService, JiraService, Secret, Services};
+use cockpit_integrations::{GitHubService, JiraService, Secret, Services, TicketService};
 use serde_json::json;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -163,13 +163,14 @@ fn services(g: Option<&MockServer>, j: Option<&MockServer>) -> Services {
             client: GitHubClient::new(&s.uri(), Secret::new("ghp_x")).unwrap(),
             repos: vec![REPO.into()],
         }),
-        jira: j.map(|s| JiraService {
-            client: JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap(),
-            jql: jql_for(&[], None).unwrap(),
-            in_project: false,
-            fields: Default::default(),
+        tickets: j.map(|s| {
+            TicketService::Jira(JiraService {
+                client: JiraClient::new(&s.uri(), "mira@firma.example", Secret::new("jt")).unwrap(),
+                jql: jql_for(&[], None).unwrap(),
+                in_project: false,
+                fields: Default::default(),
+            })
         }),
-        ..Default::default()
     }
 }
 

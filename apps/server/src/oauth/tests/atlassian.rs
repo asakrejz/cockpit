@@ -31,7 +31,7 @@ async fn atlassian_a_site_is_automatic_chosen() {
     })
     .await
     .unwrap();
-    assert!(services.jira.is_some());
+    assert!(services.jira().is_some());
 }
 
 #[tokio::test]

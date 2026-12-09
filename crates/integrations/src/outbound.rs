@@ -2,10 +2,12 @@
 //! the HTTP call look like? Everything here is pure (no network, no clock).
 //!
 //! * [`plan_call`] tells for an action what has to be done at the service ([`Outbound`]) – or `None`
-//!   if the action stays local (other actions, entries from the sample data, source off).
-//! * [`Outbound::route`] names the service that sends the call. `Services::execute` picks its
-//!   client, and the client's `execute` is the only way out: it matches every [`Outbound`] variant
-//!   (no catch-all arm), so a new variant does not compile until it says how it is sent.
+//!   if the action stays local (other actions, entries from the sample data, source off). An action
+//!   on a ticket is planned by the module of its provider ([`crate::tickets`]); pull requests,
+//!   branches and checks are planned here.
+//! * `Services::execute` sends the call and is the only way out. It and the `execute` of the clients
+//!   match every [`Outbound`] variant and every ticket module (no catch-all arm), so a new call does
+//!   not compile until it says how it is sent.
 //!
 //! Only an action that requires `Actor::User` (`Action::required_actor`) can become a call here.
 //! `Workspace::apply` checks that and the other rules (e.g. „only you may merge“) **before** the call;
@@ -16,6 +18,7 @@ mod plan;
 mod request;
 mod review;
 
+pub use crate::tickets::{JiraCall, ProjectsCall, TicketCall};
 pub use jira_edit::{
     JiraAssignee, JiraEdit, NoAccount, choose_account, choose_priority, jira_assignee_request,
     jira_fields_request, jira_priority_request,
@@ -28,16 +31,15 @@ pub use request::{
 };
 pub use review::{LineComment, ReviewData, review_data};
 
-use cockpit_core::{MergeMethod, TicketStatus};
+use cockpit_core::{MergeMethod, TicketProvider};
 use serde_json::Value;
 
 /// The services that are configured.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Targets {
     pub github: bool,
-    pub jira: bool,
-    /// GitHub Projects are set up as a source of tickets.
-    pub projects: bool,
+    /// The ticket provider that is connected.
+    pub tickets: Option<TicketProvider>,
     /// The repo a branch for a Jira ticket goes to: the default repo of the agent
     /// (`[agent] repo`, or the only configured one). `None` when there is none or there are
     /// several without a default; the plan then asks the user to set one.
@@ -47,24 +49,8 @@ pub struct Targets {
 /// What has to be done at the service.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outbound {
-    JiraComment {
-        key: String,
-        text: String,
-    },
-    JiraStatus {
-        key: String,
-        status: TicketStatus,
-    },
-    /// Into the sprint with Jira's number `sprint`, or into the backlog (`None`).
-    JiraSprint {
-        key: String,
-        sprint: Option<u64>,
-    },
-    /// Assignee, priority, or title and description of a ticket.
-    JiraEdit {
-        key: String,
-        edit: JiraEdit,
-    },
+    /// A change of a ticket, in the call type of its provider's module.
+    Ticket(TicketCall),
     GitHubComment {
         repo: String,
         number: u32,
@@ -91,62 +77,35 @@ pub enum Outbound {
         number: u32,
         check: String,
     },
-    /// GitHub Projects: set a field of an item (the status is the field of its column).
-    ProjectField {
-        project_id: String,
-        item_id: String,
-        field_id: String,
-        /// `None` clears the field.
-        value: Option<cockpit_core::FieldInput>,
-    },
-    /// GitHub Projects: title and body of a draft issue.
-    DraftEdit {
-        draft_id: String,
-        title: String,
-        body: String,
-    },
-    /// GitHub Projects: a change at the issue itself (comment, state, text, assignee, label).
-    Issue {
-        repo: String,
-        number: u32,
-        write: crate::github::projects::IssueWrite,
-    },
 }
 
-/// The service that sends a call (and the client of the configured sources it goes through).
+/// The service that sends a call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
-    Jira,
+    /// The module of a ticket provider.
+    Tickets(TicketProvider),
     /// Pull requests, branches and checks.
     GitHub,
-    /// GitHub Projects: through the client of the project source, if there is one.
-    Projects,
 }
 
 impl Outbound {
     /// Which service sends this call.
     pub fn route(&self) -> Route {
         match self {
-            Outbound::JiraComment { .. }
-            | Outbound::JiraStatus { .. }
-            | Outbound::JiraSprint { .. }
-            | Outbound::JiraEdit { .. } => Route::Jira,
+            Outbound::Ticket(call) => Route::Tickets(call.provider()),
             Outbound::GitHubComment { .. }
             | Outbound::GitHubBranch { .. }
             | Outbound::GitHubReview { .. }
             | Outbound::GitHubMerge { .. }
             | Outbound::GitHubRecheck { .. } => Route::GitHub,
-            Outbound::ProjectField { .. } | Outbound::DraftEdit { .. } | Outbound::Issue { .. } => {
-                Route::Projects
-            }
         }
     }
 
     /// Name of the service for messages.
     pub fn service(&self) -> &'static str {
         match self.route() {
-            Route::Jira => "Jira",
-            Route::GitHub | Route::Projects => "GitHub",
+            Route::Tickets(TicketProvider::Jira) => "Jira",
+            Route::Tickets(TicketProvider::GitHubProjects) | Route::GitHub => "GitHub",
         }
     }
 }

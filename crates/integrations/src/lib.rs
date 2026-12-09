@@ -10,6 +10,7 @@ pub mod outbound;
 mod secret;
 pub mod sync;
 pub mod text;
+pub mod tickets;
 pub mod time;
 
 pub mod endpoint;
@@ -18,4 +19,5 @@ pub mod jira;
 
 pub use error::{Cause, Error};
 pub use secret::Secret;
-pub use sync::{GitHubService, JiraService, ProjectsService, Services};
+pub use sync::{GitHubService, Services};
+pub use tickets::{JiraService, ProjectsService, TicketService};
