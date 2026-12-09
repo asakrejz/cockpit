@@ -7,6 +7,16 @@ use crate::model::TicketStatus;
 use crate::project::{DEFAULT_COLUMNS, option_for};
 use crate::workspace::Workspace;
 
+/// How a project is named in a choice: Jira's key comes before the name (`BAU · Baukasten`);
+/// a GitHub project is known by an opaque node ID, so only its title shows.
+pub fn ticket_project_label(provider: TicketProvider, key: &str, name: &str) -> String {
+    match provider {
+        _ if name.is_empty() => key.to_string(),
+        TicketProvider::Jira => format!("{key} · {name}"),
+        TicketProvider::GitHubProjects => name.to_string(),
+    }
+}
+
 impl Workspace {
     /// The projects of `provider` the workspace knows without asking it, as `(id, name)` sorted by
     /// name: Jira's are the keys of the tickets already here (and the chosen project), GitHub
@@ -73,6 +83,21 @@ mod tests {
             w.default_ticket_project(TicketProvider::Jira),
             Some("ZED".into())
         );
+    }
+
+    #[test]
+    fn a_project_is_named_as_its_provider_knows_it() {
+        let label = ticket_project_label;
+        assert_eq!(
+            label(TicketProvider::Jira, "BAU", "Baukasten"),
+            "BAU · Baukasten"
+        );
+        assert_eq!(label(TicketProvider::Jira, "BAU", ""), "BAU");
+        assert_eq!(
+            label(TicketProvider::GitHubProjects, "PVT_1", "Roadmap"),
+            "Roadmap"
+        );
+        assert_eq!(label(TicketProvider::GitHubProjects, "PVT_1", ""), "PVT_1");
     }
 
     #[test]

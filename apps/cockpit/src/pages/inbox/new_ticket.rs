@@ -6,7 +6,8 @@
 //! booked.
 
 use cockpit_core::api::TicketProject;
-use cockpit_core::{Creation, NewTicket, TicketStatus};
+use cockpit_core::new_ticket::ticket_project_label;
+use cockpit_core::{Creation, NewTicket, TicketProvider, TicketStatus};
 use leptos::task::spawn_local;
 
 use super::draft::{DraftFields, DraftSection};
@@ -20,20 +21,21 @@ use required::{Required, RequiredFields};
 
 pub mod preset;
 
-fn project_label(p: &TicketProject) -> String {
-    if p.name.is_empty() {
-        p.key.clone()
-    } else {
-        format!("{} · {}", p.key, p.name)
-    }
-}
-
 /// The projects to choose from: those the provider lists, plus the known ones it left out, by
 /// name.
-fn offered(known: Vec<(String, String)>, remote: &[TicketProject]) -> Vec<(String, String)> {
+fn offered(
+    provider: TicketProvider,
+    known: Vec<(String, String)>,
+    remote: &[TicketProject],
+) -> Vec<(String, String)> {
     let mut list: Vec<(String, String)> = remote
         .iter()
-        .map(|p| (p.key.clone(), project_label(p)))
+        .map(|p| {
+            (
+                p.key.clone(),
+                ticket_project_label(provider, &p.key, &p.name),
+            )
+        })
         .collect();
     for known in known {
         if !list.iter().any(|(k, _)| *k == known.0) {
@@ -77,6 +79,20 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
         open.set(true);
     });
 
+    // A provider that is switched while the page is open has other projects, types and choices.
+    Effect::new(move |previous: Option<Option<TicketProvider>>| {
+        let now = store.ticket_provider();
+        if previous.flatten().is_some_and(|before| Some(before) != now) {
+            projects.set(Vec::new());
+            types.set(Vec::new());
+            project.set(String::new());
+            issue_type.set(String::new());
+            status.set(String::new());
+            choices.reset();
+        }
+        now
+    });
+
     // The projects load the first time the dialog opens; the projects the workspace already
     // knows fill in if the provider's list fails.
     Effect::new(move |_| {
@@ -99,7 +115,7 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
         projects.set(known.clone());
         spawn_local(async move {
             match server::fetch_ticket_projects().await {
-                Ok(r) if r.active => projects.set(offered(known, &r.projects)),
+                Ok(r) if r.active => projects.set(offered(provider, known, &r.projects)),
                 Ok(_) | Err(CallError::Unreachable) => {}
                 Err(e) => store.notify(t!(InboxNewTicketProjectsFailed, message = e.message())),
             }
@@ -341,7 +357,7 @@ mod tests {
     fn the_providers_projects_come_with_the_known_ones_it_left_out() {
         let known = vec![("OLD".to_string(), "OLD".to_string())];
         let remote = [project("WEB", "Web"), project("BAU", "")];
-        let list = offered(known, &remote);
+        let list = offered(TicketProvider::Jira, known, &remote);
         let keys: Vec<&str> = list.iter().map(|(k, _)| k.as_str()).collect();
         assert_eq!(keys, ["BAU", "OLD", "WEB"]);
         assert_eq!(list[2].1, "WEB · Web");
@@ -350,7 +366,7 @@ mod tests {
     #[test]
     fn a_known_project_the_provider_lists_keeps_the_providers_name() {
         let known = vec![("WEB".to_string(), "WEB".to_string())];
-        let list = offered(known, &[project("WEB", "Web")]);
+        let list = offered(TicketProvider::Jira, known, &[project("WEB", "Web")]);
         assert_eq!(list, [("WEB".to_string(), "WEB · Web".to_string())]);
     }
 }
