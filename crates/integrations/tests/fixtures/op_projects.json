@@ -1,0 +1,13 @@
+{
+  "_type": "Collection",
+  "total": 2,
+  "count": 2,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      { "_type": "Project", "id": 3, "identifier": "demo-project", "name": "Demo project", "active": true },
+      { "_type": "Project", "id": 4, "identifier": "other-project", "name": "Other project", "active": true }
+    ]
+  }
+}

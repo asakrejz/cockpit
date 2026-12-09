@@ -1,0 +1,14 @@
+{
+  "_type": "Collection",
+  "total": 3,
+  "count": 3,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      { "_type": "Version", "id": 7, "name": "Release 1.0", "status": "open", "startDate": "2024-05-01", "endDate": "2024-06-30" },
+      { "_type": "Version", "id": 8, "name": "Release 2.0", "status": "open", "startDate": "2025-02-01", "endDate": null },
+      { "_type": "Version", "id": 9, "name": "Release 0.9", "status": "closed", "startDate": "2024-01-01", "endDate": "2024-03-31" }
+    ]
+  }
+}

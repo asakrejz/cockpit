@@ -1,0 +1,21 @@
+{
+  "_type": "Collection",
+  "total": 1,
+  "count": 1,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      {
+        "_type": "WorkPackage",
+        "id": 101,
+        "subject": "Login page shows a blank screen",
+        "updatedAt": "2024-05-14T09:30:00.000Z",
+        "_links": {
+          "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+          "status": { "href": "/api/v3/statuses/7", "title": "In progress" }
+        }
+      }
+    ]
+  }
+}

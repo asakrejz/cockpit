@@ -1,0 +1,52 @@
+{
+  "_type": "Collection",
+  "total": 2,
+  "count": 2,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      {
+        "_type": "WorkPackage",
+        "id": 101,
+        "lockVersion": 3,
+        "subject": "Login page shows a blank screen",
+        "description": { "format": "markdown", "raw": "Steps:\n\n1. Open `/login`\n2. Wait", "html": "<p>Steps:</p>" },
+        "startDate": null,
+        "dueDate": "2024-05-20",
+        "createdAt": "2024-05-10T08:00:00.000Z",
+        "updatedAt": "2024-05-14T09:30:00.000Z",
+        "_links": {
+          "self": { "href": "/api/v3/work_packages/101", "title": "Login page shows a blank screen" },
+          "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+          "status": { "href": "/api/v3/statuses/7", "title": "In progress" },
+          "priority": { "href": "/api/v3/priorities/9", "title": "High" },
+          "type": { "href": "/api/v3/types/1", "title": "Bug" },
+          "author": { "href": "/api/v3/users/6", "title": "Bob Builder" },
+          "assignee": { "href": "/api/v3/users/5", "title": "Ada Lovelace" },
+          "version": { "href": "/api/v3/versions/7", "title": "Release 1.0" }
+        }
+      },
+      {
+        "_type": "WorkPackage",
+        "id": 102,
+        "lockVersion": 0,
+        "subject": "Document the export",
+        "description": { "format": "markdown", "raw": "", "html": "" },
+        "dueDate": null,
+        "createdAt": "2024-05-01T08:00:00.000Z",
+        "updatedAt": "2024-05-02T10:00:00.000Z",
+        "_links": {
+          "self": { "href": "/api/v3/work_packages/102", "title": "Document the export" },
+          "project": { "href": "/api/v3/projects/3", "title": "Demo project" },
+          "status": { "href": "/api/v3/statuses/1", "title": "New" },
+          "priority": { "href": "/api/v3/priorities/8", "title": "Normal" },
+          "type": { "href": "/api/v3/types/2", "title": "Task" },
+          "author": { "href": "/api/v3/users/5", "title": "Ada Lovelace" },
+          "assignee": { "href": null },
+          "version": { "href": null }
+        }
+      }
+    ]
+  }
+}

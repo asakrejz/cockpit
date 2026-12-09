@@ -1,0 +1,35 @@
+{
+  "_type": "Collection",
+  "total": 3,
+  "count": 3,
+  "pageSize": 100,
+  "offset": 1,
+  "_embedded": {
+    "elements": [
+      {
+        "_type": "Activity::Comment",
+        "id": 1001,
+        "comment": { "format": "markdown", "raw": "I can reproduce this on **Firefox**.", "html": "<p>x</p>" },
+        "version": 1,
+        "createdAt": "2024-05-11T10:00:00.000Z",
+        "_links": { "user": { "href": "/api/v3/users/6", "title": "Bob Builder" } }
+      },
+      {
+        "_type": "Activity",
+        "id": 1002,
+        "comment": { "format": "markdown", "raw": "", "html": "" },
+        "version": 2,
+        "createdAt": "2024-05-12T10:00:00.000Z",
+        "_links": { "user": { "href": "/api/v3/users/6", "title": "Bob Builder" } }
+      },
+      {
+        "_type": "Activity::Comment",
+        "id": 1003,
+        "comment": { "format": "markdown", "raw": "Looking into it.", "html": "<p>x</p>" },
+        "version": 3,
+        "createdAt": "2024-05-13T10:00:00.000Z",
+        "_links": { "user": { "href": "/api/v3/users/5", "title": "Ada Lovelace" } }
+      }
+    ]
+  }
+}
