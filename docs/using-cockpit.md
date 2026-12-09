@@ -59,7 +59,7 @@ only those that concern you. To watch a repo, see [Reviews filter](#reviews-filt
 The Jira project and sprint choice also decides what the sync fetches (queries: [configuration.md](configuration.md#jira)).
 
 **Assignee of a ticket.** In the ticket detail the assignee is a search field with suggestions: people already seen in the
-workspace come first, then Jira's own search for people the ticket can be assigned to (`GET /api/jira/assignable`, read
+workspace come first, then Jira's own search for people the ticket can be assigned to (`GET /api/tickets/assignable`, read
 only). For a Jira ticket, choosing one assigns the ticket in Jira first and only then in Cockpit; a refusal by Jira
 changes nothing. Cockpit keeps no Jira account IDs: it looks the person up by display name among the people Jira lets
 tickets of the project be assigned to, and refuses when no one or several people carry exactly that name (then assign
@@ -73,7 +73,7 @@ arrives as written.
 project's boards, with the names and in the order Jira's backlog shows them, and "Backlog" (no sprint). Choosing one
 moves the ticket in Jira first (`PUT /rest/api/3/issue/{key}` with the site's sprint field; an empty field is the
 backlog) and only then in Cockpit; a refusal by Jira changes nothing. The list comes from Jira's Agile API
-(`GET /api/jira/sprints`, read only). The Atlassian sign-in (OAuth) does not include the rights of Jira Software, so with
+(`GET /api/tickets/iterations`, read only). The Atlassian sign-in (OAuth) does not include the rights of Jira Software, so with
 it the list holds only the sprints the synced tickets stand in, and empty planned sprints are missing; the row says so.
 With an API token the list is complete. Moving works with either sign-in.
 

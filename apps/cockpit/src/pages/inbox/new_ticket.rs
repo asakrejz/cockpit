@@ -1,9 +1,10 @@
 //! The dialog for a new Jira ticket: project, issue type, summary, description and the optional
 //! fields of [`fields`]. Projects, issue types and sprints come from Jira (read only) when the
-//! dialog opens; only the click on "Create" sends `Action::CreateJiraTicket`, which Jira answers
+//! dialog opens; only the click on "Create" sends `Action::CreateTicket`, which Jira answers
 //! before anything is booked.
 
 use cockpit_core::api::TicketProject;
+use cockpit_core::{NewTicket, TicketProvider};
 use leptos::task::spawn_local;
 
 use super::*;
@@ -70,7 +71,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
             project.set(start.unwrap_or_default());
         }
         spawn_local(async move {
-            match server::fetch_jira_projects().await {
+            match server::fetch_ticket_projects().await {
                 Ok(r) if r.active => {
                     let mut list: Vec<(String, String)> = r
                         .projects
@@ -104,7 +105,7 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         }
         types.set(Vec::new());
         spawn_local(async move {
-            match server::fetch_jira_issue_types(&p).await {
+            match server::fetch_ticket_issue_types(&p).await {
                 Ok(r) if project.get_untracked() == p => {
                     required.offer(&p, &r.types);
                     let list: Vec<(String, String)> = r
@@ -133,17 +134,18 @@ pub fn NewJiraTicket(store: Store, #[prop(default = true)] button: bool) -> impl
         if !ready() {
             return;
         }
-        let _ = store.dispatch(Action::CreateJiraTicket {
+        let _ = store.dispatch(Action::CreateTicket(NewTicket {
+            provider: Some(TicketProvider::Jira),
             project: project.get_untracked(),
-            issue_type: issue_type.get_untracked(),
-            summary: summary.get_untracked(),
+            issue_type: Some(issue_type.get_untracked()),
+            title: summary.get_untracked(),
             description: description.get_untracked(),
-            created: None,
-            sprint: choices.sprint.get_untracked(),
+            iteration: choices.sprint.get_untracked(),
             assignee: choices.assignee.get_untracked(),
             priority: choices.priority.get_untracked(),
             fields: required.fields(),
-        });
+            ..NewTicket::default()
+        }));
         required.clear();
         summary.set(String::new());
         description.set(String::new());

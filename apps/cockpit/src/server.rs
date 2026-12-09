@@ -31,6 +31,9 @@ pub use panel::*;
 mod setup;
 pub use setup::*;
 
+mod tickets;
+pub use tickets::*;
+
 mod workspace;
 pub use workspace::*;
 

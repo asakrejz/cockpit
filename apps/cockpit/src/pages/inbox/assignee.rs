@@ -2,7 +2,7 @@
 //!
 //! First the people already known from the synced tickets are searched (local, instant). After
 //! a short pause in typing the server is asked who Jira would let you assign tickets of the
-//! project to (`GET /api/jira/assignable`, read only); both lists are merged.
+//! project to (`GET /api/tickets/assignable`, read only); both lists are merged.
 //! [`PersonSearch`] is the search field on its own; [`AssigneeField`] puts it on an existing
 //! ticket, where choosing someone dispatches `Action::AssignTicket`.
 
@@ -129,8 +129,10 @@ pub(super) fn PersonSearch(
                 busy.set(true);
                 spawn_local(async move {
                     let answer = match &ask {
-                        Ask::Jira(project) => server::fetch_jira_assignable(project, &text).await,
-                        Ask::GitHub(repo) => server::fetch_github_assignable(repo, &text).await,
+                        Ask::Jira(project) => {
+                            server::fetch_ticket_assignable(project, "", &text).await
+                        }
+                        Ask::GitHub(repo) => server::fetch_ticket_assignable("", repo, &text).await,
                     };
                     if generation.try_get_value() != Some(n) {
                         return;

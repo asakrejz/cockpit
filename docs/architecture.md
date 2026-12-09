@@ -139,11 +139,11 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `POST /api/sync` | "sync now" with Jira and GitHub. Answer `{active, revision, logged}`; `active: false` when no source is set up |
 | `GET /api/events` | server-sent events: first the current revision, then one event per action with the new revision and new log entries, plus keep-alive |
 | `GET /api/jira/attachment/{id}`, `GET /api/jira/attachment/{id}/thumbnail` | the bytes of an attachment of a synced ticket, read with the server's own key; rules in [security.md](security.md#jira-attachments-get-apijiraattachmentid) |
-| `GET /api/jira/projects` | Jira projects for the filter dialog of the inbox: `{active, projects: [{key, name}]}` |
-| `GET /api/jira/issue-types?project=` | The issue types a new ticket of the project can have (read only, `GET /rest/api/3/project/{key}`): `{active, types: [{id, name}]}`, sub-tasks left out. Serves the dialog "New Jira ticket" |
-| `GET /api/jira/create-fields?project=&issue_type=` | What a new ticket of the project with that issue type (its ID, digits only) requires beyond project, issue type, summary and description (read only, `GET /rest/api/3/issue/createmeta/{project}/issuetypes/{id}`, all pages): `{active, fields: [{id, name, kind}]}`, without the reporter and without fields that have a default. `kind` is `text`, `paragraph`, `number`, `{"choice": [{id, name}]}` or `{"unsupported": "<type>"}`. Serves the dialog "New Jira ticket" |
-| `GET /api/jira/sprints?project=` | Where a ticket of the project can move to (read only): `{active, sprints: [{id, name, state, start, end}], complete}`, the active and planned sprints of the project's boards (`GET /rest/agile/1.0/board?projectKeyOrId=`, then `…/board/{id}/sprint?state=active,future`) merged with the open sprints of the synced tickets (`cockpit_core::sprints::sprint_choices`). Boards that cannot be read leave the synced ones and `complete: false`. Serves the sprint row of the ticket detail; the move itself is `Action::MoveToSprint` |
-| `GET /api/jira/assignable?project=&query=` | People Jira lets you assign tickets of the project to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. Serves the search field of the assignee in the ticket detail |
+| `GET /api/tickets/projects` | The projects a ticket can go into, answered by the active ticket provider (Jira: `GET /rest/api/3/project/search`, the keys the sign-in may see; GitHub Projects: the projects the sync has read, by node ID): `{active, projects: [{key, name}]}`. Serves the filter dialog of the inbox and the dialogs for a new ticket. Without a provider: `active: false` (the same for every route below) |
+| `GET /api/tickets/issue-types?project=` | The issue types a new ticket of the project can have (Jira: read only, `GET /rest/api/3/project/{key}`, sub-tasks left out; empty for a provider without issue types): `{active, types: [{id, name}]}`. Serves the dialog "New Jira ticket" |
+| `GET /api/tickets/create-fields?project=&issue_type=` | What a new ticket of the project with that issue type (its ID, digits only) requires beyond project, issue type, summary and description (Jira, read only, `GET /rest/api/3/issue/createmeta/{project}/issuetypes/{id}`, all pages): `{active, fields: [{id, name, kind}]}`, without the reporter and without fields that have a default. `kind` is `text`, `paragraph`, `number`, `{"choice": [{id, name}]}` or `{"unsupported": "<type>"}`. Empty for a provider without required fields. Serves the dialog "New Jira ticket" |
+| `GET /api/tickets/iterations?project=` | Where a ticket of the project can be planned into (read only): `{active, iterations: [{id, name, state, start, end}], complete}`. Jira: the active and planned sprints of the project's boards (`GET /rest/agile/1.0/board?projectKeyOrId=`, then `…/board/{id}/sprint?state=active,future`) merged with the open sprints of the synced tickets (`cockpit_core::sprints::sprint_choices`); boards that cannot be read leave the synced ones and `complete: false`. Empty for GitHub Projects, whose iterations are fields of the ticket. Serves the sprint row of the ticket detail; the move itself is `Action::MoveToSprint` |
+| `GET /api/tickets/assignable?project=&repo=&query=` | People the active provider lets you assign tickets to (read only; you yourself come as `Person::me()`): `{active, people: [{name, initials}]}`. The provider takes the part it asks people by: Jira the `project` (`GET /rest/api/3/user/assignable/search`), GitHub Projects the `repo` (`GET /repos/{repo}/assignees`). Serves the search field of the assignee in the ticket detail and in the dialogs for a new ticket |
 | `POST /api/jira/check` | connection test for Jira with an API token, read only (`GET /rest/api/3/myself`): `{ok, cause, message, name}`; `cause` is `ok`, `details`, `address`, `token`, `permission`, `reachable` or `other`; never the token |
 | `GET /api/agent/image`, `POST /api/agent/image` | state of "build image" `{running, present, error, lines}`, or start the build in the background |
 | `GET /api/agent/check` | connection test to the endpoint: `{configured, reachable, key_ok, model_present, hint}` |
@@ -155,8 +155,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 | `GET /api/agent/check/container` | the same test from a container: `{checked, mac_reached, container_reached, key_ok, hint}` |
 | `GET /api/agent/models` | model IDs of the endpoint for the drop-down: `{loaded, reachable, key_ok, models, hint}`; only IDs, sorted (Claude models first), at most 200 |
 | `GET /api/github/projects` | the GitHub Projects the access can see `{connected, projects: [{id, owner, number, title, url, closed, origin, repos}], rights: {kind, scopes, missing}, problem, owners}`; reads only (GraphQL `viewer`); a refusal is in `problem`, with the exact missing right |
-| `POST /api/github/projects/create` | body `{owner, title, repo?}`: creates a project (see below), links it to `repo`, gives it the four status columns; answer `{project}`; only on the click "Create project"; a refusal is `403` with the exact missing right |
-| `GET /api/github/assignable?repo=&query=` | people GitHub lets you assign issues of the repo to (`GET /repos/{repo}/assignees`, read only; you come as `Du`): `{active, people}` |
+| `POST /api/github/projects/create` | setup of GitHub Projects, not a ticket: body `{owner, title, repo?}`: creates a project (see below), links it to `repo`, gives it the four status columns; answer `{project}`; only on the click "Create project"; a refusal is `403` with the exact missing right |
 | `GET /api/setup` | what the assistant prefills: Jira site/email/projects, client IDs, repos, provider, endpoint address and model, both callback addresses, and per key only `{name, set}` |
 | `GET /api/github/repos` | the repos the credential can see (`GET /user/repos` for a token, the installations for an app; at most 500, kept 5 minutes) |
 | `POST /api/github/check` | body `{repos:[…]}`: connection test for GitHub, read only (`GET /user`, `GET /repos/{owner}/{name}` per repo) |
@@ -237,8 +236,9 @@ banner of a source with a problem and in the Sync card of the last setup step) a
   `AssignTicket` → `PATCH …/issues/{n}` with `assignees` (me, a login, or none); `SetLabel` → `POST …/labels` or `DELETE
   …/labels/{name}`; `Reply` → `POST …/comments`; `SetIssueClosed` → `PATCH` with `state`. A refusal (REST 403, `FORBIDDEN`)
   is `Error::MissingRight`: *Issues* for REST, *Projects* for GraphQL. Two actions need several calls and have their own
-  course in `AppState::project_issue_flow` (the answer of GitHub, never the browser's `created`, is what gets booked):
-  `CreateIssue` (`POST /repos/{repo}/issues`, `addProjectV2ItemById`, then the status) and `ConvertDraft`
+  course (the answer of GitHub, never the browser's `created`, is what gets booked): `CreateTicket` through the module
+  of this provider (`AppState::ticket_create_flow`: `POST /repos/{repo}/issues`, `addProjectV2ItemById`, then the status) and
+  `ConvertDraft` (`AppState::draft_convert_flow`)
   (`convertProjectV2DraftIssueItemToIssue`, with the repo's node ID). A ticket from a project is not changed locally when
   GitHub Projects is not connected (the next sync would undo it); tickets of the sample data stay local. "Status follows PR"
   is the same local tick as for Jira (`SyncTicketStatus`). **Create a project** (`POST /api/github/projects/create`,
@@ -311,7 +311,7 @@ a call needs `Actor::User`, merging included: `Action::required_actor` names the
 | `AssignTicket` | Jira: the account (you: `GET /rest/api/3/myself`; someone else: the one exact display name in `GET /rest/api/3/user/assignable/search?project=`), then `PUT /rest/api/3/issue/{key}/assignee` with `{"accountId": …}`; `null` unassigns |
 | `SetPriority` | Jira: the priorities the ticket allows (`GET /rest/api/3/issue/{key}/editmeta`), the first whose name means the priority, then `PUT /rest/api/3/issue/{key}` with `{"fields": {"priority": {"id": …}}}` |
 | `EditTicket` | Jira: `PUT /rest/api/3/issue/{key}` with only the changed fields: `summary`, `description` (ADF, `null` when empty) |
-| `CreateJiraTicket` | Jira: `POST /rest/api/3/issue` with project key, issue type name, summary, the description as ADF and the required `fields` (one-line text as a string, multi-line text as ADF, a number as a number, a choice as `{"id": …}`). It has its own course in `AppState::jira_ticket_flow`: the rules run on a copy first (those of the optional `sprint` and `assignee` included), then Jira creates the ticket, and Jira's key (never the browser's `created`) is booked. Each chosen `sprint`, `assignee` and `priority` then follows as `MoveToSprint`, `AssignTicket` and `SetPriority` with the calls above; a failed step does not stop the others, and the answer names it. A choice equal to the booked placeholder (unassigned, medium) is sent too |
+| `CreateTicket` | The active provider's module creates it (`TicketProvider::create`); the one course is `AppState::ticket_create_flow`: the rules run on a copy first (what the provider takes, see `Capabilities::create`, and those of the optional `iteration` and `assignee` included), then the provider creates the ticket, and its answer (never the browser's `created`) is booked. Jira: `POST /rest/api/3/issue` with project key, issue type name, summary, the description as ADF and the required `fields` (one-line text as a string, multi-line text as ADF, a number as a number, a choice as `{"id": …}`). GitHub Projects: `POST /repos/{repo}/issues`, `addProjectV2ItemById`, then the column of `status`. A request for another provider than the active one is refused before anything is sent. Each chosen `iteration`, `assignee` and `priority` then follows as `MoveToSprint`, `AssignTicket` and `SetPriority` with the calls above; a failed step does not stop the others, and the answer names it. A choice equal to the booked placeholder (unassigned, medium) is sent too |
 | `CreateBranch` | GitHub: ref from the default branch of the default repo (`[agent] repo`, or the only configured repo; without one a message asks for it) (`POST /repos/{repo}/git/refs`) |
 | `SendReview` | `POST /repos/{repo}/pulls/{n}/reviews` with verdict, text, approved suggestions and your own line comments as position comments (including `suggestion` blocks), bound to the commit seen |
 | `MergePr` | `PUT /repos/{repo}/pulls/{n}/merge` with method and the commit seen (a new push makes GitHub refuse) |
@@ -324,8 +324,8 @@ the backend; `POST /api/actions` rejects it.
 ticket is planned by the module of the ticket's provider and becomes `Outbound::Ticket(TicketCall)` with that module's own
 call type (`TicketCall::Jira(JiraCall)`, `TicketCall::GitHubProjects(ProjectsCall)`); pull requests, branches and checks
 have `Outbound` variants of their own. `Targets` says whether GitHub is configured and which ticket provider is
-connected. `Services::execute` is the only way out: a ticket call goes through the module of its provider (a GitHub
-Projects call uses the GitHub client when that module is not the active one), every other call through the GitHub client.
+connected. `Services::execute` is the only way out: a ticket call goes through the module of the active provider (a call
+of another provider is refused: only the active one has a connection), every other call through the GitHub client.
 `Outbound::route()` names that service for messages. Every `execute` and every dispatch over the providers names each
 variant without a wildcard arm, so a new call or provider does not compile until it says how it is sent. A call of one
 request is built by a `*_request` function in `outbound/request.rs` or `outbound/jira_edit.rs` (method, path and body as
@@ -335,9 +335,15 @@ find the check, then `POST`); the pure parts of it (choosing, bodies) are in the
 
 **Ticket modules** (`cockpit_integrations::tickets`). Jira and GitHub Projects are compiled in behind the trait
 `tickets::TicketProvider`: `load` (the tickets for the sync), `plan` (the module's call for an action on one of its
-tickets) and `execute`. `TicketService` is the one active provider with its connection (`Services::tickets`), chosen by
-`cockpit_core::TicketProvider`. A module plans only calls its capabilities (`capabilities.rs`) allow; a test checks
-that.
+tickets) and `execute`, plus what creating a ticket needs: `projects`, `issue_types`, `required_fields`, `iterations`,
+`assignable` and `create`. `TicketService` is the one active provider with its connection (`Services::tickets`), chosen
+by `cockpit_core::TicketProvider`. A module plans only calls its capabilities (`capabilities.rs`) allow; a test checks
+that. The server serves the lookups from `/api/tickets/*` (`apps/server/src/tickets.rs`) and creates through one flow
+(`tickets/create.rs`) by asking `TicketService`, never a client of one provider. `Action::CreateTicket` carries a
+`NewTicket` (provider-neutral: project, issue type, title, description, status, iteration, assignee, priority, required
+fields, repo, the provider's answer); `Capabilities::create` says which parts a provider takes, and `Workspace::apply`
+refuses the rest. The old names (`CreateJiraTicket`, `CreateIssue`, `SelectJiraProject`) and fields (`summary`, `body`,
+`sprint`) still read through serde aliases.
 
 **Formatted Jira text.** Jira (REST v3) delivers descriptions and comments as ADF. The sync does not flatten it: `cockpit_core::adf::parse`
 turns it into the typed model `adf::Doc` (paragraphs, headings 1–6, nested lists, code blocks with language, quotes, rules, tables, panels,
@@ -418,7 +424,7 @@ runner's `draft` event becomes `AgentReport::TicketDraft`; `clean_draft` limits 
 `draft_cases.json` with the runner). `ReportAgent` with a draft key goes to `TicketDraft::report`; steps are charged to
 the usage ledger, and a limit ends the draft. The browser puts the proposal into the dialog and discards the draft. A
 draft never becomes an `Outbound` call: creating the ticket or issue is the separate click that sends
-`CreateJiraTicket` or `CreateIssue`.
+`CreateTicket`.
 
 **One run in several repos.** The start options carry `repos` (the user's choice, first = primary); the backend replaces
 `targets` (base branch, pattern and PR language per repo, from the configuration, never from the request) and
@@ -636,7 +642,7 @@ Containerfile   the Cockpit image; compose.yaml and compose.agent.yaml start it
 | Module | Content |
 |--------|---------|
 | `outbound` | `Outbound`, `Targets`, `Route`, `Request`; `plan.rs` (action → call), `request.rs` (the requests of the calls), `jira_edit.rs` (assignee, priority, title and description of a Jira ticket: requests, choices), `review.rs` (the review as GitHub takes it) |
-| `tickets` | the trait `TicketProvider`, `TicketCall`, `TicketService` (the active provider); `jira.rs` and `github_projects.rs` (per module: its connection, its calls, which action becomes which) |
+| `tickets` | the trait `TicketProvider` (load, plan, execute, and what creating needs: projects, issue types, required fields, iterations, assignable people, create), `TicketCall`, `TicketService` (the active provider); `jira.rs` and `github_projects.rs` (per module: its connection, its calls, which action becomes which, how it answers the lookups) |
 | `sync` | `Services` (GitHub and the active ticket provider, `execute`, `fetch`); `load_github.rs`, `load_jira.rs`, `load_projects.rs` (what one sync loads per source) |
 | `github` | `client.rs` (connection and `execute`) with `pulls.rs`, `checks.rs`, `repos.rs`, `types.rs`; `map`, `dto`, `followup`, `panel`, `patch`; `projects/` (GraphQL: `client.rs` with `read.rs`, `write.rs`, `map.rs` with `map/heavy.rs`, `queries.rs`, `dto.rs`) |
 | `jira` | `client.rs` (connection and `execute`) with `read.rs`, `agile.rs` (open sprints), `write.rs` (edits of a ticket), `create.rs` (a new ticket), `create_meta.rs` (the fields it requires); `jql.rs` (the queries), `map`, `details`, `adf`, `dto` |

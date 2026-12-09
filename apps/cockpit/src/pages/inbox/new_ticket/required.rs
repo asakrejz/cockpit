@@ -1,6 +1,6 @@
 //! The fields a project requires for a new ticket beyond the ones the dialog always has: they
 //! load (read only) for the chosen project and issue type, and their values go with
-//! `Action::CreateJiraTicket`.
+//! `Action::CreateTicket`.
 
 use std::collections::BTreeMap;
 
@@ -67,7 +67,7 @@ impl Required {
             this.answer.set(None);
             this.values.set(BTreeMap::new());
             spawn_local(async move {
-                let result = server::fetch_jira_create_fields(&key.0, &key.1)
+                let result = server::fetch_ticket_create_fields(&key.0, &key.1)
                     .await
                     .map(|r| r.fields)
                     .map_err(|e| e.message());

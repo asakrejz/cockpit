@@ -1,33 +1,12 @@
-//! GitHub: access, repos, projects, assignable people, branch suggestion and the connection
-//! test (`/api/github/…`).
+//! GitHub: access, repos, projects, branch suggestion and the connection test (`/api/github/…`).
 
 use cockpit_core::api::{
-    AssignableResponse, BranchSuggestion, BranchSuggestionRequest, GitHubCheck, GitHubRepoList,
-    RepoCheckRequest,
+    BranchSuggestion, BranchSuggestionRequest, GitHubCheck, GitHubRepoList, RepoCheckRequest,
 };
 use feature_ui::t;
 use gloo_net::http::Request;
 
 use super::{CallError, rejection, rejection_own};
-
-/// People GitHub lets you assign issues of `repo` to, matching `query`
-/// (`GET /api/github/assignable`, read only).
-pub async fn fetch_github_assignable(
-    repo: &str,
-    query: &str,
-) -> Result<AssignableResponse, CallError> {
-    let resp = Request::get("/api/github/assignable")
-        .query([("repo", repo), ("query", query)])
-        .send()
-        .await
-        .map_err(|_| CallError::Unreachable)?;
-    if !resp.ok() {
-        return Err(rejection(resp).await);
-    }
-    resp.json::<AssignableResponse>()
-        .await
-        .map_err(|_| CallError::Rejected(t!(ServerGarbled)))
-}
 
 /// Can the access see every configured repo? (`GET /api/github/access`, read-only)
 pub async fn fetch_github_access() -> Result<cockpit_core::api::GitHubAccess, CallError> {

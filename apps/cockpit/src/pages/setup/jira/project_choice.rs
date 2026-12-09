@@ -17,7 +17,7 @@ pub(super) fn JiraProjectChoice(ctx: Context) -> impl IntoView {
     let back: Feedback = RwSignal::new(None);
     let loaded = RwSignal::new(false);
     spawn_local(async move {
-        match server::fetch_jira_projects().await {
+        match server::fetch_ticket_projects().await {
             Ok(r) => projects.set(r.projects),
             Err(CallError::Unreachable) => {
                 back.set(Some((false, CallError::Unreachable.message())))
