@@ -82,7 +82,8 @@ pub use filters::{
 };
 pub use model::*;
 pub use new_ticket::{
-    CreatedJiraTicket, CreatedTicket, NewTicket, RequiredFieldInput, RequiredFieldValue,
+    CreatedJiraTicket, CreatedOpenProjectTicket, CreatedTicket, NewTicket, RequiredFieldInput,
+    RequiredFieldValue,
 };
 pub use notice::{NoticeAction, NoticeTone, SourceNotice, source_notices};
 pub use notify::{

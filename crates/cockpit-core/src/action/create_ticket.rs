@@ -7,11 +7,14 @@ use cockpit_i18n::msg;
 use super::inbox::check_assignee;
 use super::sprint::sprint_target;
 use super::*;
-use crate::capabilities::{Capabilities, IterationKind};
+use crate::capabilities::Capabilities;
 use crate::model::{Item, Kind, ME_MARK, Person, Priority, ReasonKind, Scope, Source};
 use crate::new_ticket::key_in_project;
 use crate::project::{issue_id, issue_key};
-use crate::{CreatedIssue, CreatedJiraTicket, CreatedTicket, NewTicket, TicketProvider};
+use crate::{
+    CreatedIssue, CreatedJiraTicket, CreatedOpenProjectTicket, CreatedTicket, NewTicket,
+    TicketProvider,
+};
 
 impl Workspace {
     /// Checks a new ticket against what its provider takes ([`Capabilities::create`] and the
@@ -57,7 +60,7 @@ impl Workspace {
         }
         // A choice that would be refused on the new ticket stops the creation as a whole.
         if let Some(sprint) = new.iteration.take() {
-            if caps.iteration != Some(IterationKind::Sprint) {
+            if !caps.moves_between_sprints() {
                 return Err(ActionError::NotOffered);
             }
             new.iteration = Some(sprint_target(sprint)?);
@@ -90,6 +93,9 @@ impl Workspace {
             }
             (TicketProvider::GitHubProjects, CreatedTicket::GitHubIssue(created)) => {
                 self.book_project_issue(&new, &created, at_ms)
+            }
+            (TicketProvider::OpenProject, CreatedTicket::OpenProject(created)) => {
+                self.book_open_project_ticket(&new, &created, at_ms)
             }
             _ => Err(ActionError::InvalidInput),
         }
@@ -129,6 +135,50 @@ impl Workspace {
                 CoreActionLogJiraTicketCreated,
                 key = &created.key,
                 project = &new.project
+            ),
+        )])
+    }
+
+    fn book_open_project_ticket(
+        &mut self,
+        new: &NewTicket,
+        created: &CreatedOpenProjectTicket,
+        at_ms: u64,
+    ) -> Result<Vec<Note>, ActionError> {
+        let number_ok = created
+            .key
+            .strip_prefix("OP-")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if !crate::is_project_id(&new.project)
+            || created.id.trim().is_empty()
+            || !number_ok
+            || created.project.id != new.project
+        {
+            return Err(ActionError::InvalidInput);
+        }
+        if self.item(&created.id).is_some() {
+            return Err(ActionError::Unchanged);
+        }
+        let item = Item {
+            issue_type: new.issue_type.clone(),
+            open_project: Some(created.project.clone()),
+            ..fresh_item(
+                Source::OpenProject,
+                &created.id,
+                &created.key,
+                new,
+                &created.url,
+                at_ms,
+            )
+        };
+        self.items.insert(0, item);
+        self.sync.items.push(created.id.clone());
+        Ok(vec![Note::coded(
+            Target::Item(created.id.clone()),
+            msg!(
+                CoreActionLogOpenprojectTicketCreated,
+                key = &created.key,
+                project = &created.project.id
             ),
         )])
     }

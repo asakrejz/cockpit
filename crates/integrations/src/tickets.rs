@@ -20,7 +20,7 @@ mod openproject;
 
 pub use github_projects::{ProjectsCall, ProjectsService};
 pub use jira::{JiraCall, JiraService};
-pub use openproject::{OpenProjectCall, OpenProjectService};
+pub use openproject::{OpenProjectAssignee, OpenProjectCall, OpenProjectService};
 
 /// The surface of a ticket module. The implementing type is the module with its connection;
 /// planning needs none.

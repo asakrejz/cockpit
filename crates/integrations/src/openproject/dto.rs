@@ -139,6 +139,9 @@ pub struct WorkPackageLinks {
 #[derive(Debug, Deserialize)]
 pub struct WorkPackage {
     pub id: u64,
+    /// The version of the content OpenProject checks an update against.
+    #[serde(rename = "lockVersion", default)]
+    pub lock_version: u64,
     #[serde(default)]
     pub subject: String,
     #[serde(default)]
@@ -166,4 +169,42 @@ pub struct Activity {
 pub struct ActivityLinks {
     #[serde(default)]
     pub user: Link,
+}
+
+/// A user, group or placeholder user a work package can be assigned to.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Principal {
+    #[serde(default)]
+    pub id: u64,
+    #[serde(default)]
+    pub name: String,
+    #[serde(rename = "_links", default)]
+    pub links: PrincipalLinks,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct PrincipalLinks {
+    #[serde(rename = "self", default)]
+    pub this: Link,
+}
+
+impl Principal {
+    /// The address that names the principal in a link (`/api/v3/users/5`, `/api/v3/groups/7`);
+    /// a user's when the answer carries none.
+    pub fn href(&self) -> String {
+        self.links
+            .this
+            .href
+            .clone()
+            .filter(|h| h.starts_with("/api/v3/"))
+            .unwrap_or_else(|| format!("/api/v3/users/{}", self.id))
+    }
+}
+
+/// A work package type (`Task`, `Bug`, …).
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorkPackageType {
+    pub id: u64,
+    #[serde(default)]
+    pub name: String,
 }

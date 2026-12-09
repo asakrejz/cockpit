@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Person, Priority, Sprint, TicketStatus};
+use crate::model::{OpenProjectRef, Person, Priority, Sprint, TicketStatus};
 use crate::project::CreatedIssue;
 
 mod fields;
@@ -59,6 +59,9 @@ pub struct NewTicket {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum CreatedTicket {
+    /// First of the variants: its `project` is what tells its answer from a Jira one when a
+    /// stored answer is read back.
+    OpenProject(CreatedOpenProjectTicket),
     Jira(CreatedJiraTicket),
     GitHubIssue(CreatedIssue),
 }
@@ -81,8 +84,17 @@ impl NewTicket {
                 item_id: "PVTI_trial".into(),
                 url: String::new(),
             }),
-            // Creates nothing, so no answer can be made up either.
-            crate::TicketProvider::OpenProject => return None,
+            crate::TicketProvider::OpenProject => {
+                CreatedTicket::OpenProject(CreatedOpenProjectTicket {
+                    id: "cockpit-trial-new-ticket".into(),
+                    key: "OP-0".into(),
+                    url: String::new(),
+                    project: OpenProjectRef {
+                        id: self.project.trim().to_string(),
+                        name: String::new(),
+                    },
+                })
+            }
         };
         Some(NewTicket {
             created: Some(created),
@@ -95,6 +107,7 @@ impl CreatedTicket {
     /// The ID and the key of the entry the answer creates.
     pub fn item(&self) -> (String, String) {
         match self {
+            CreatedTicket::OpenProject(c) => (c.id.clone(), c.key.clone()),
             CreatedTicket::Jira(c) => (c.id.clone(), c.key.clone()),
             CreatedTicket::GitHubIssue(c) => (
                 crate::project::issue_id(&c.repo, c.number),
@@ -115,6 +128,20 @@ pub struct CreatedJiraTicket {
     /// The page of the ticket in Jira; empty if the site is not known.
     #[serde(default)]
     pub url: String,
+}
+
+/// What the backend books after OpenProject has created a work package.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CreatedOpenProjectTicket {
+    /// The internal ID of the entry, by the same rule the sync uses for work packages.
+    pub id: String,
+    /// The key of the work package (`OP-151`).
+    pub key: String,
+    /// The page of the work package in OpenProject.
+    #[serde(default)]
+    pub url: String,
+    /// The project it was created in, as the entries of the sync name it.
+    pub project: OpenProjectRef,
 }
 
 /// May a ticket with this key belong to `project`? The key is `<PROJECT>-<number>`, the project

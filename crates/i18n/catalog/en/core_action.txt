@@ -191,6 +191,7 @@ core_action.log_field_set = {field} of {key} set to "{value}"
 core_action.log_field_cleared = {field} of {key} cleared
 core_action.log_issue_created = Issue {key} created in the project "{project}"
 core_action.log_jira_ticket_created = Created ticket {key} in the Jira project {project}
+core_action.log_openproject_ticket_created = Created work package {key} in the OpenProject project {project}
 core_action.log_draft_converted = Draft converted to the issue {key}
 
 # Remove runs from the list

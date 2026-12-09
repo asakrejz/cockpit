@@ -246,7 +246,7 @@ banner of a source with a problem and in the Sync card of the last setup step) a
   the project in `Item::open_project`. One rule decides the status (`map::status_of`: a closed status is Done, otherwise
   the name) and one the priority (`map::priority_of`); a version becomes a sprint (`map::version_to_sprint`: closed, active
   or, with a start date after today, future). `Capabilities::of(Source::OpenProject)` has no write capability and the
-  iteration kind `Version`; `Capabilities::plans_in_iterations` (sprint or version) is what shows the planning view,
+  iteration kind `Version`; `Capabilities::moves_between_sprints` (sprint or version) is what shows the planning view,
   `moves_between_sprints` stays Sprint only. `OpenProjectCall` has no value: `plan` refuses every action that would write
   (`IntegrationsOpenprojectReadOnly`, nothing changes locally) and `execute` has nothing to send. The webhooks do not
   cover it (the tick always polls it). Errors: 401 `Cause::Token`, 403 `Cause::Permission`, 404 or a page that is not JSON
