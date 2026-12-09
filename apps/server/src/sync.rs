@@ -7,10 +7,7 @@
 
 use std::time::Duration;
 
-use cockpit_core::api::{
-    ActionResponse, AssignableResponse, IterationsResponse, SyncResponse, TicketProject,
-    TicketProjectsResponse,
-};
+use cockpit_core::api::{ActionResponse, SyncResponse};
 use cockpit_core::{
     Action, ActionError, Actor, Outcome, Source, SourceData, TicketProvider, Workspace,
 };
@@ -93,16 +90,13 @@ impl AppState {
         if matches!(action, Action::CreatePullRequest { .. }) {
             return self.pull_request_create(action).await;
         }
-        // A new Jira ticket: Jira creates it, then its answer is booked.
-        if matches!(action, Action::CreateJiraTicket { .. }) {
-            return self.jira_ticket_flow(action).await;
+        // A new ticket: the active provider creates it, then its answer is booked.
+        if matches!(action, Action::CreateTicket(_)) {
+            return self.ticket_create_flow(action).await;
         }
-        // So do a new issue in a project and the conversion of a draft (several calls at GitHub).
-        if matches!(
-            action,
-            Action::CreateIssue { .. } | Action::ConvertDraft { .. }
-        ) {
-            return self.project_issue_flow(action).await;
+        // So does the conversion of a draft issue (several calls at GitHub).
+        if matches!(action, Action::ConvertDraft { .. }) {
+            return self.draft_convert_flow(action).await;
         }
         // A follow-up job only starts if GitHub has something for it to do.
         self.followup_precheck(&action).await?;
@@ -284,7 +278,6 @@ pub fn sync_start(state: AppState) {
     });
 }
 
-mod lookups;
 mod services;
 mod sources;
 pub use sources::*;

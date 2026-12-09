@@ -60,6 +60,45 @@ pub enum CreatedTicket {
     GitHubIssue(CreatedIssue),
 }
 
+impl NewTicket {
+    /// The same ticket with a made-up answer of its provider. The backend applies it on a copy
+    /// first, so every rule runs before the provider is asked; the real answer replaces it.
+    /// `None` while the request does not say which provider it is for.
+    pub fn with_trial_answer(&self) -> Option<NewTicket> {
+        let created = match self.provider? {
+            crate::TicketProvider::Jira => CreatedTicket::Jira(CreatedJiraTicket {
+                id: "cockpit-trial-new-ticket".into(),
+                key: format!("{}-0", self.project.trim()),
+                url: String::new(),
+            }),
+            crate::TicketProvider::GitHubProjects => CreatedTicket::GitHubIssue(CreatedIssue {
+                repo: self.repo.clone().unwrap_or_default().trim().to_string(),
+                number: u32::MAX,
+                content_id: "I_trial".into(),
+                item_id: "PVTI_trial".into(),
+                url: String::new(),
+            }),
+        };
+        Some(NewTicket {
+            created: Some(created),
+            ..self.clone()
+        })
+    }
+}
+
+impl CreatedTicket {
+    /// The ID and the key of the entry the answer creates.
+    pub fn item(&self) -> (String, String) {
+        match self {
+            CreatedTicket::Jira(c) => (c.id.clone(), c.key.clone()),
+            CreatedTicket::GitHubIssue(c) => (
+                crate::project::issue_id(&c.repo, c.number),
+                crate::project::issue_key(&c.repo, c.number),
+            ),
+        }
+    }
+}
+
 /// What the backend books after Jira has created a ticket.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CreatedJiraTicket {

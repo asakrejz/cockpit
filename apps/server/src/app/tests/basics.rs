@@ -138,7 +138,7 @@ async fn assignable_search_without_jira_is_inactive_and_empty() {
         state(Arc::new(MemoryStore::new())),
         PathBuf::from("/gibt/es/nicht"),
     );
-    let (status, body) = fetch(app, "/api/jira/assignable?project=BAU&query=mi").await;
+    let (status, body) = fetch(app, "/api/tickets/assignable?project=BAU&query=mi").await;
     assert_eq!(status, StatusCode::OK);
     let json: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(json["active"], false);

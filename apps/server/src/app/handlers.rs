@@ -148,67 +148,7 @@ pub(super) async fn sync(State(state): State<AppState>) -> Response {
     }
 }
 
-/// `GET /api/jira/projects`: the projects the key may see.
-pub(super) async fn jira_projects(State(state): State<AppState>) -> Response {
-    match state.jira_projects().await {
-        Ok(answer) => Json(answer).into_response(),
-        Err(e) => action_error(e),
-    }
-}
-
-/// `GET /api/jira/assignable?project=…&query=…`: people the tickets of the project can be
-/// assigned to (read only).
-pub(super) async fn jira_assignable(
-    State(state): State<AppState>,
-    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
-) -> Response {
-    let get = |k: &str| q.get(k).map(String::as_str).unwrap_or_default();
-    match state.jira_assignable(get("project"), get("query")).await {
-        Ok(answer) => Json(answer).into_response(),
-        Err(e) => action_error(e),
-    }
-}
-
-/// `GET /api/jira/sprints?project=…`: the open sprints a ticket of the project can move to (read
-/// only).
-pub(super) async fn jira_sprints(
-    State(state): State<AppState>,
-    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
-) -> Response {
-    let project = q.get("project").map(String::as_str).unwrap_or_default();
-    match state.jira_sprints(project).await {
-        Ok(answer) => Json(answer).into_response(),
-        Err(e) => action_error(e),
-    }
-}
-
-/// `GET /api/jira/issue-types?project=…`: the issue types a new ticket of the project can have
-/// (read only).
-pub(super) async fn jira_issue_types(
-    State(state): State<AppState>,
-    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
-) -> Response {
-    let project = q.get("project").map(String::as_str).unwrap_or_default();
-    match state.jira_issue_types(project).await {
-        Ok(answer) => Json(answer).into_response(),
-        Err(e) => action_error(e),
-    }
-}
-
-/// `GET /api/github/assignable?repo=…&query=…`: people the issues of the repo can be assigned to
-/// (read only).
-pub(super) async fn github_assignable(
-    State(state): State<AppState>,
-    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
-) -> Response {
-    let get = |k: &str| q.get(k).map(String::as_str).unwrap_or_default();
-    match state.github_assignable(get("repo"), get("query")).await {
-        Ok(answer) => Json(answer).into_response(),
-        Err(e) => action_error(e),
-    }
-}
-
-pub(super) fn action_error(e: ActionFailure) -> Response {
+pub(crate) fn action_error(e: ActionFailure) -> Response {
     match e {
         // All rejections by the rules are 422 – without listing individual errors.
         ActionFailure::Rule(e) => error_msg(StatusCode::UNPROCESSABLE_ENTITY, e.msg()),

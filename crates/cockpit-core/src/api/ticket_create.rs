@@ -1,4 +1,4 @@
-//! Wire shapes of `GET /api/jira/create-fields`: what a project requires for a new ticket beyond
+//! Wire shapes of `GET /api/tickets/create-fields`: what a project requires for a new ticket beyond
 //! the fields every ticket has.
 
 use super::*;
@@ -35,10 +35,10 @@ pub struct RequiredField {
     pub kind: RequiredFieldKind,
 }
 
-/// Response to `GET /api/jira/create-fields?project=…&issue_type=…`.
+/// Response to `GET /api/tickets/create-fields?project=…&issue_type=…`.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct RequiredFieldsResponse {
-    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    /// `false` if no ticket provider is set up or its key is missing (the list is then empty).
     pub active: bool,
     #[serde(default)]
     pub fields: Vec<RequiredField>,

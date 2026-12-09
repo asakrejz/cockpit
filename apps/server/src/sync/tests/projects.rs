@@ -277,7 +277,7 @@ async fn a_new_issue_is_created_at_github_and_the_answer_is_booked_not_the_brows
     sync(&st).await;
     let (status, body) = action(
         &st,
-        json!({"CreateIssue": {"project": "PVT_acme3", "repo": "acme/app", "title": "Neu", "body": "Text",
+        json!({"CreateTicket": {"project": "PVT_acme3", "repo": "acme/app", "title": "Neu", "description": "Text",
             "status": "InProgress",
             // A made-up answer from the browser is dropped.
             "created": {"repo": "evil/x", "number": 1, "content_id": "I_evil", "item_id": "PVTI_evil", "url": ""}}}),
@@ -292,6 +292,51 @@ async fn a_new_issue_is_created_at_github_and_the_answer_is_booked_not_the_brows
         set[0]["variables"]["value"],
         json!({"singleSelectOptionId": "s_prog"})
     );
+}
+
+#[tokio::test]
+async fn a_new_issue_follows_up_with_the_assignee_and_names_the_step_that_fails() {
+    let g = projects_server().await;
+    rest(
+        &g,
+        "POST",
+        "/repos/acme/app/issues",
+        201,
+        r#"{"number":99,"node_id":"I_99","html_url":"https://github.com/acme/app/issues/99"}"#,
+    )
+    .await;
+    graphql(
+        &g,
+        "addProjectV2ItemById",
+        r#"{"data":{"addProjectV2ItemById":{"item":{"id":"PVTI_99"}}}}"#,
+    )
+    .await;
+    rest(&g, "PATCH", "/repos/acme/app/issues/99", 200, "{}").await;
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
+    sync(&st).await;
+    // The project has no `Priority` field, so that step fails; the ticket and the assignee stay.
+    let (status, body) = action(
+        &st,
+        json!({"CreateTicket": {"project": "PVT_acme3", "repo": "acme/app", "title": "Neu",
+            "assignee": {"name": "lena", "initials": "LE"}, "priority": "High"}}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
+    assert!(body.contains("acme/app#99"), "{body}");
+    let (ws, _) = snapshot(&st).await;
+    let item = ws.item_by_key("acme/app#99").expect("the ticket is booked");
+    assert_eq!(item.owner.name, "lena");
+    let patched = g
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.method.as_str() == "PATCH")
+        .count();
+    assert_eq!(patched, 1);
 }
 
 #[tokio::test]
@@ -324,6 +369,7 @@ async fn a_draft_is_converted_at_github_and_becomes_the_issue() {
 async fn without_the_project_connection_nothing_is_written_or_invented() {
     let g = projects_server().await;
     let st = state(sources(&g.uri()), true);
+    // The old form of the action still reaches the same flow.
     let (status, body) = action(
         &st,
         json!({"CreateIssue": {"project": "PVT_acme3", "repo": "acme/app", "title": "Neu"}}),

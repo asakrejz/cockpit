@@ -2,35 +2,37 @@
 
 use super::*;
 
-/// A Jira project.
+/// A project a new ticket can go into (Jira: its key; GitHub Projects: the node ID of the project).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct TicketProject {
-    /// Key, e.g. `BAU`.
+    /// What a ticket names the project by: Jira's key (`BAU`) or the node ID.
     pub key: String,
     /// Name, e.g. „Baukasten“.
     #[serde(default)]
     pub name: String,
 }
 
-/// Response to `GET /api/jira/projects`.
+/// Response to `GET /api/tickets/projects`.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct TicketProjectsResponse {
-    /// `false` if Jira is not set up or the key is missing.
+    /// `false` if no ticket provider is set up or its key is missing.
     pub active: bool,
     #[serde(default)]
     pub projects: Vec<TicketProject>,
 }
 
-/// Response to `GET /api/jira/sprints?project=…`: where a ticket of the project can move to.
+/// Response to `GET /api/tickets/iterations?project=…`: where a ticket of the project can be
+/// planned into.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct IterationsResponse {
-    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    /// `false` if no ticket provider is set up or its key is missing (the list is then empty).
     pub active: bool,
-    /// The open sprints, active ones first (see [`crate::sprints::sprint_choices`]).
+    /// The open sprints, active ones first (see [`crate::sprints::sprint_choices`]); empty for a
+    /// provider whose iterations are fields of the ticket.
     #[serde(default)]
-    pub sprints: Vec<crate::Sprint>,
-    /// `false` when Jira's boards could not be read: the list then holds only the sprints the
-    /// synced tickets stand in, and empty planned sprints are missing.
+    pub iterations: Vec<crate::Sprint>,
+    /// `false` when the provider's boards could not be read: the list then holds only the sprints
+    /// the synced tickets stand in, and empty planned sprints are missing.
     #[serde(default)]
     pub complete: bool,
 }
@@ -42,12 +44,12 @@ pub struct IssueType {
     pub name: String,
 }
 
-/// Response to `GET /api/jira/issue-types?project=…`.
+/// Response to `GET /api/tickets/issue-types?project=…`.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct IssueTypesResponse {
-    /// `false` if Jira is not set up or the key is missing (the list is then empty).
+    /// `false` if no ticket provider is set up or its key is missing (the list is then empty).
     pub active: bool,
-    /// In Jira's order; sub-tasks are left out (they need a parent).
+    /// In the provider's order; sub-tasks are left out (they need a parent).
     #[serde(default)]
     pub types: Vec<IssueType>,
 }

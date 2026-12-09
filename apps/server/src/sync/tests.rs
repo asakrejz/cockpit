@@ -7,6 +7,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
+use cockpit_core::api::{TicketProject, TicketProjectsResponse};
 use cockpit_core::{Workspace, persist};
 use cockpit_integrations::Secret;
 use http_body_util::BodyExt;
@@ -173,7 +174,7 @@ fn jira_state(site: &str) -> AppState {
 async fn jira_projects_for_the_selection() {
     // Without Jira: nothing to choose, but no error.
     let state = state(Sources::default(), false);
-    let req = request("GET", "/api/jira/projects")
+    let req = request("GET", "/api/tickets/projects")
         .body(Body::empty())
         .unwrap();
     let (status, body) = send_request(&state, req).await;
@@ -192,7 +193,7 @@ async fn jira_projects_for_the_selection() {
     )
     .await;
     let state = jira_state(&j.uri());
-    let req = request("GET", "/api/jira/projects")
+    let req = request("GET", "/api/tickets/projects")
         .body(Body::empty())
         .unwrap();
     let (status, body) = send_request(&state, req).await;
@@ -551,6 +552,7 @@ mod jira_edits;
 mod projects;
 mod sprints;
 mod switch;
+mod ticket_lookups;
 
 /// GitHub without any configured repo: the pull request is only reachable through the search.
 async fn github_search_only() -> MockServer {

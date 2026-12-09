@@ -45,8 +45,6 @@ pub(crate) use handlers::*;
 mod cleanup_routes;
 use cleanup_routes::*;
 
-mod create_fields;
-
 /// Interval of the keep-alive signal on the event connection.
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
@@ -68,15 +66,14 @@ pub fn router(state: AppState, dist: PathBuf) -> Router {
         .route("/api/actions", post(action))
         .route("/api/sync", post(sync))
         .route("/api/events", get(events))
-        .route("/api/jira/projects", get(jira_projects))
-        .route("/api/jira/assignable", get(jira_assignable))
-        .route("/api/jira/sprints", get(jira_sprints))
-        .route("/api/jira/issue-types", get(jira_issue_types))
+        .route("/api/tickets/projects", get(crate::tickets::projects))
+        .route("/api/tickets/issue-types", get(crate::tickets::issue_types))
         .route(
-            "/api/jira/create-fields",
-            get(create_fields::jira_create_fields),
+            "/api/tickets/create-fields",
+            get(crate::tickets::create_fields),
         )
-        .route("/api/github/assignable", get(github_assignable))
+        .route("/api/tickets/iterations", get(crate::tickets::iterations))
+        .route("/api/tickets/assignable", get(crate::tickets::assignable))
         .route(
             "/api/jira/attachment/{id}",
             get(crate::attachments::content),

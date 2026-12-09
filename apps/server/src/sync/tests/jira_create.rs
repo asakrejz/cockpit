@@ -1,4 +1,4 @@
-//! A new Jira ticket: the issue types for the dialog (`GET /api/jira/issue-types`) and creating
+//! A new Jira ticket: the issue types for the dialog (`GET /api/tickets/issue-types`) and creating
 //! the ticket, which goes to Jira first and is booked locally with Jira's key afterwards.
 
 use super::*;
@@ -6,17 +6,20 @@ use cockpit_core::api::{ActionResponse, IssueTypesResponse};
 use cockpit_core::{Person, Priority};
 
 async fn issue_types(state: &AppState, project: &str) -> (StatusCode, String) {
-    let req = request("GET", &format!("/api/jira/issue-types?project={project}"))
-        .body(Body::empty())
-        .unwrap();
+    let req = request(
+        "GET",
+        &format!("/api/tickets/issue-types?project={project}"),
+    )
+    .body(Body::empty())
+    .unwrap();
     send_request(state, req).await
 }
 
 fn create(summary: &str) -> serde_json::Value {
-    json!({"CreateJiraTicket": {
+    json!({"CreateTicket": {
         "project": "WEB",
         "issue_type": "Bug",
-        "summary": summary,
+        "title": summary,
         "description": "Steps",
         // What the browser sends here is never booked.
         "created": {"id": "web-1", "key": "WEB-1", "url": ""}
@@ -88,6 +91,52 @@ async fn a_new_ticket_is_created_in_jira_and_booked_with_jiras_key() {
         ws.item_by_key("WEB-1").is_none(),
         "the browser's answer is dropped"
     );
+}
+
+#[tokio::test]
+async fn an_old_client_still_creates_a_ticket_with_the_old_names() {
+    let j = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/rest/api/3/issue"))
+        .and(wiremock::matchers::body_partial_json(json!({"fields": {
+            "summary": "Login fails"
+        }})))
+        .respond_with(
+            ResponseTemplate::new(201).set_body_json(json!({"id": "10500", "key": "WEB-42"})),
+        )
+        .expect(1)
+        .mount(&j)
+        .await;
+    let state = jira_state(&j.uri());
+    let old = json!({"CreateJiraTicket": {
+        "project": "WEB", "issue_type": "Bug", "summary": "Login fails"
+    }});
+    let (status, body) = action(&state, old).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(snapshot(&state).await.0.item_by_key("WEB-42").is_some());
+}
+
+#[tokio::test]
+async fn a_ticket_for_the_other_provider_is_refused_before_anything_is_sent() {
+    let j = MockServer::start().await;
+    let state = jira_state(&j.uri());
+    let issue = json!({"CreateTicket": {
+        "provider": "github_projects", "project": "PVT_1", "repo": "acme/app", "title": "x"
+    }});
+    let (status, body) = action(&state, issue).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(j.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn what_jira_does_not_take_never_reaches_it() {
+    let j = MockServer::start().await;
+    let state = jira_state(&j.uri());
+    let mut a = create("Login fails");
+    a["CreateTicket"]["repo"] = json!("acme/app");
+    let (status, body) = action(&state, a).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(j.received_requests().await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -177,8 +226,8 @@ fn create_with(
     priority: serde_json::Value,
 ) -> serde_json::Value {
     let mut action = create("Login fails");
-    let fields = &mut action["CreateJiraTicket"];
-    fields["sprint"] = sprint;
+    let fields = &mut action["CreateTicket"];
+    fields["iteration"] = sprint;
     fields["assignee"] = assignee;
     fields["priority"] = priority;
     action

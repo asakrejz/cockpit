@@ -153,6 +153,14 @@ impl TicketService {
         }
     }
 
+    /// The name of the service for messages.
+    pub fn service(&self) -> &'static str {
+        match self {
+            TicketService::Jira(_) => "Jira",
+            TicketService::GitHubProjects(_) => "GitHub",
+        }
+    }
+
     /// Fetches the tickets of the provider, see [`TicketProvider::load`].
     pub(crate) async fn load(&self, known: &Workspace, now_ms: u64) -> Result<Loaded, Error> {
         match self {

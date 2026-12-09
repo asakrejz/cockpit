@@ -1,18 +1,18 @@
 //! The required fields of a new Jira ticket: what the dialog gets
-//! (`GET /api/jira/create-fields`) and how the filled in values reach Jira.
+//! (`GET /api/tickets/create-fields`) and how the filled in values reach Jira.
 
 use super::*;
 use cockpit_core::api::{RequiredFieldKind, RequiredFieldsResponse};
 
 async fn create_fields(state: &AppState, query: &str) -> (StatusCode, String) {
-    let req = request("GET", &format!("/api/jira/create-fields?{query}"))
+    let req = request("GET", &format!("/api/tickets/create-fields?{query}"))
         .body(Body::empty())
         .unwrap();
     send_request(state, req).await
 }
 
 fn create(value: &str) -> serde_json::Value {
-    json!({"CreateJiraTicket": {
+    json!({"CreateTicket": {
         "project": "WEB",
         "issue_type": "Epic",
         "summary": "Login",
