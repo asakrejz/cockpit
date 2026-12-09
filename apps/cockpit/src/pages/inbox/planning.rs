@@ -178,6 +178,7 @@ fn head(
         });
     };
     let name = sprint_label(section.sprint.as_ref());
+    let select_label = t!(InboxPlanSelectSection, name = name.clone());
     let ids = StoredValue::new(section.items.clone());
     let all = move || {
         let ids = ids.get_value();
@@ -186,13 +187,15 @@ fn head(
     let n = section.items.len();
     view! {
         <li class="ck-planning__head">
-            <input
-                type="checkbox"
-                aria-label=t!(InboxPlanSelectSection, name = name.clone())
-                disabled=n == 0
-                prop:checked=all
-                on:change=move |ev| plan.toggle(&ids.get_value(), event_target_checked(&ev))
-            />
+            <Show when=move || store.can_move_between_sprints()>
+                <input
+                    type="checkbox"
+                    aria-label=select_label.clone()
+                    disabled=n == 0
+                    prop:checked=all
+                    on:change=move |ev| plan.toggle(&ids.get_value(), event_target_checked(&ev))
+                />
+            </Show>
             // Name above count, so that the name keeps its width next to the button.
             <span class="ui-vstack ui-gap-0 ui-grow">
                 <span class="t-headline ck-ellipsis">{name}</span>
@@ -216,12 +219,14 @@ fn plan_row(store: Store, plan: Plan, item: Item, selected: bool, filter: Filter
     let chosen = move || plan.chosen.with(|c| c.contains(&id.get_value()));
     view! {
         <li class="ck-planning__row">
-            <input
-                type="checkbox"
-                aria-label=t!(InboxPlanSelect, key = key)
-                prop:checked=chosen
-                on:change=move |ev| plan.toggle(&[id.get_value()], event_target_checked(&ev))
-            />
+            <Show when=move || store.can_move_between_sprints()>
+                <input
+                    type="checkbox"
+                    aria-label=t!(InboxPlanSelect, key = key.clone())
+                    prop:checked=chosen
+                    on:change=move |ev| plan.toggle(&[id.get_value()], event_target_checked(&ev))
+                />
+            </Show>
             <button
                 class="ui-inbox-row"
                 type="button"
@@ -271,7 +276,9 @@ pub(super) fn bar(store: Store, plan: Plan, items: Memo<Vec<Item>>) -> impl Into
         plan.chosen.set(Vec::new());
     };
     view! {
-        <Show when=move || plan.on.get() && plan.chosen.with(|c| !c.is_empty())>
+        <Show when=move || {
+            store.can_move_between_sprints() && plan.on.get() && plan.chosen.with(|c| !c.is_empty())
+        }>
             <div class="ck-planning__bar" role="toolbar" aria-label=t!(InboxPlanBar)>
                 <span class="t-subheadline ui-text-nowrap">
                     {move || t!(InboxPlanSelected, n = plan.chosen.with(Vec::len))}

@@ -154,6 +154,38 @@ fn a_jira_project_narrows_the_inbox() {
 }
 
 #[test]
+fn an_open_project_identifier_keeps_its_spelling_when_chosen() {
+    let mut w = ws();
+    let mut item = w.item_by_key("BAU-142").unwrap().clone();
+    item.id = "op-1".into();
+    item.key = "OP-1".into();
+    item.source = crate::Source::OpenProject;
+    item.open_project = Some(crate::OpenProjectRef {
+        id: "web-site".into(),
+        name: "Web site".into(),
+    });
+    w.items.push(item);
+    ok(
+        &mut w,
+        Action::SelectProject {
+            project: Some(" Web-Site ".into()),
+        },
+        1,
+    );
+    assert_eq!(w.jira_project.as_deref(), Some("web-site"));
+    let hits = w.search(crate::Filter::All, crate::SourceFilter::All, "", 0);
+    assert!(hits.iter().any(|i| i.key == "OP-1"));
+    // An identifier no ticket has is still checked like a Jira key.
+    fails(
+        &mut w,
+        Action::SelectProject {
+            project: Some("other-site".into()),
+        },
+        ActionError::InvalidInput,
+    );
+}
+
+#[test]
 fn the_automation_can_be_switched_off() {
     let mut w = ws();
     let off = Action::SetStatusFollowsPr { enabled: false };

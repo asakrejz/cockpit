@@ -224,9 +224,8 @@ impl AppState {
         let base = self.sources().interval;
         let now = Instant::now();
         // Pull requests and every ticket provider; a provider without webhooks is always due.
-        [Source::GitHub]
+        crate::sync::synced_sources()
             .into_iter()
-            .chain(cockpit_core::TicketProvider::ALL.map(cockpit_core::TicketProvider::source))
             .filter(|s| self.inner.webhooks.poll_due(*s, now, base))
             .collect()
     }

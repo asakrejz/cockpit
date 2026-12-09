@@ -255,15 +255,28 @@ impl Workspace {
         &mut self,
         project: Option<String>,
     ) -> Result<Vec<Note>, ActionError> {
-        let project = project
-            .map(|p| p.trim().to_uppercase())
-            .filter(|p| !p.is_empty());
-        if project
-            .as_deref()
-            .is_some_and(|p| !crate::is_project_key(p))
+        // The spelling of an OpenProject identifier (`web-site`) is kept; anything else is a Jira
+        // key, which is always written in capitals.
+        let project = match project
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
         {
-            return Err(ActionError::InvalidInput);
-        }
+            None => None,
+            Some(p) => {
+                let known = self
+                    .items
+                    .iter()
+                    .filter_map(|i| i.open_project.as_ref())
+                    .find(|o| o.id.eq_ignore_ascii_case(&p))
+                    .map(|o| o.id.clone());
+                let key = p.to_uppercase();
+                match known {
+                    Some(id) => Some(id),
+                    None if crate::is_project_key(&key) => Some(key),
+                    None => return Err(ActionError::InvalidInput),
+                }
+            }
+        };
         let text = match &project {
             Some(p) => msg!(CoreActionLogJiraProject, project = p),
             None => msg!(CoreActionLogJiraProjectAll),
