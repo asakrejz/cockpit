@@ -42,6 +42,7 @@ pub(super) fn status_notes(changes: Vec<StatusChange>) -> Vec<Note> {
         .map(|c| {
             let pr = c.pr.to_string();
             let why = match c.to {
+                TicketStatus::Done if c.multiple_prs => msg!(CoreActionStatusWhyAllMerged),
                 TicketStatus::Done => msg!(CoreActionStatusWhyMerged, pr = pr),
                 TicketStatus::Review => msg!(CoreActionStatusWhyReview, pr = pr),
                 _ => msg!(CoreActionStatusWhyProgress, pr = pr),

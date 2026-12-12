@@ -1,6 +1,22 @@
 use super::*;
 use crate::link::PrTexts;
 
+struct LinkedTarget {
+    index: usize,
+    /// A PR whose state explains the status (when not all are merged).
+    pr: PrKey,
+    status: TicketStatus,
+    multiple_prs: bool,
+}
+
+fn delivery_rank(status: TicketStatus) -> u8 {
+    match status {
+        TicketStatus::Open | TicketStatus::InProgress => 0,
+        TicketStatus::Review => 1,
+        TicketStatus::Done => 2,
+    }
+}
+
 impl Workspace {
     // ---------- Tickets and pull requests ----------
 
@@ -291,18 +307,75 @@ impl Workspace {
 
     // ---------- Status follows the pull request ----------
 
-    /// Linked tickets with the status their pull request suggests: `(index, pull request, target)`.
-    pub(super) fn linked_targets(&self) -> Vec<(usize, PrKey, TicketStatus)> {
+    /// The status suggested by every known PR of a linked ticket. Work still in progress
+    /// takes precedence over review, and a ticket is done only when all known PRs are merged.
+    fn linked_targets(&self) -> Vec<LinkedTarget> {
         self.items
             .iter()
             .enumerate()
-            .filter(|(_, i)| i.is_ticket())
-            .filter_map(|(at, i)| {
-                let pr = i.pr.as_ref()?;
+            .filter(|(_, item)| item.is_ticket())
+            .filter_map(|(index, item)| {
+                let primary = item.pr.as_ref()?;
+                let key = primary.key();
                 let is_linked = self
-                    .review(pr.key())
-                    .is_some_and(|r| r.ticket_key.as_deref() == Some(i.key.as_str()));
-                is_linked.then(|| (at, pr.key(), pr.target_status()))
+                    .review(&key)
+                    .is_some_and(|review| review.ticket_key.as_deref() == Some(item.key.as_str()));
+                if !is_linked {
+                    return None;
+                }
+                let mut target = LinkedTarget {
+                    index,
+                    pr: key.clone(),
+                    status: primary.target_status(),
+                    multiple_prs: false,
+                };
+                let timeline = item
+                    .project
+                    .as_ref()
+                    .map_or(&[][..], |p| p.linked_prs.as_slice());
+                let run_prs: Vec<_> = self
+                    .runs
+                    .iter()
+                    .filter(|run| item.matches_run_key(&run.ticket_key))
+                    .flat_map(|run| run.repo_list())
+                    .filter_map(|repo| {
+                        repo.pull_request
+                            .map(|pr| PrKey::new(&repo.repo, pr.number))
+                    })
+                    .collect();
+                for review in &self.reviews {
+                    let review_key = review.key();
+                    if review_key.same(&key) {
+                        continue;
+                    }
+                    // A description can mention related work without implementing that ticket.
+                    // An explicit link to another ticket also wins over a name in the text.
+                    let belongs = if let Some(explicit) = &review.ticket_key {
+                        explicit.eq_ignore_ascii_case(&item.key)
+                    } else {
+                        let head = PrTexts {
+                            description: "",
+                            ..PrTexts::of_review(review)
+                        };
+                        timeline.iter().chain(&run_prs).any(|p| p.same(&review_key))
+                            || head
+                                .ticket_keys()
+                                .iter()
+                                .any(|key| key.eq_ignore_ascii_case(&item.key))
+                    };
+                    if !belongs {
+                        continue;
+                    }
+                    if let Some(pr) = self.pr_ref_of(&review_key) {
+                        target.multiple_prs = true;
+                        let status = pr.target_status();
+                        if delivery_rank(status) < delivery_rank(target.status) {
+                            target.pr = review_key;
+                            target.status = status;
+                        }
+                    }
+                }
+                Some(target)
             })
             .collect()
     }
@@ -310,13 +383,13 @@ impl Workspace {
     /// Has a pull request moved since the last bring-in-line? (Without changing anything.)
     pub fn status_pending(&self) -> bool {
         !self.pr_status_off
-            && self.linked_targets().into_iter().any(|(at, _, target)| {
-                let key = &self.items[at].key;
+            && self.linked_targets().into_iter().any(|target| {
+                let key = &self.items[target.index].key;
                 self.status_seen
                     .iter()
                     .find(|(k, _)| k == key)
                     .map(|(_, t)| *t)
-                    != Some(target)
+                    != Some(target.status)
             })
     }
 
@@ -328,24 +401,32 @@ impl Workspace {
         }
     }
 
-    /// Brings the status of linked tickets in line: pull request merged → Done, review
-    /// requested → Review, otherwise → In progress. Only if the pull request's state has changed since
-    /// the last time; a status you set by hand afterwards stays
-    /// until the pull request moves again. With the automation switched off it does nothing.
+    /// Follows the combined PR status only when it changes. A manually chosen status stays
+    /// until the combined PR status moves again. With the automation off it does nothing.
     pub fn follow_status(&mut self) -> Vec<StatusChange> {
         if self.pr_status_off {
             return Vec::new();
         }
         let mut changes = Vec::new();
-        for (at, pr, target) in self.linked_targets() {
-            let key = self.items[at].key.clone();
-            let seen = self.status_seen.iter().find(|(k, _)| *k == key);
-            if seen.is_some_and(|(_, t)| *t == target) {
+        for target in self.linked_targets() {
+            let LinkedTarget {
+                index,
+                pr,
+                status,
+                multiple_prs,
+            } = target;
+            let key = self.items[index].key.clone();
+            let seen = self
+                .status_seen
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, t)| *t);
+            if seen == Some(status) {
                 continue;
             }
-            self.mark_status_seen(&key, target);
-            let item = &mut self.items[at];
-            if item.status == target {
+            self.mark_status_seen(&key, status);
+            let item = &mut self.items[index];
+            if item.status == status {
                 continue;
             }
             changes.push(StatusChange {
@@ -353,10 +434,15 @@ impl Workspace {
                 key,
                 pr,
                 from: item.status,
-                to: target,
+                to: status,
+                multiple_prs,
             });
-            item.status = target;
-            if target == TicketStatus::Done {
+            if item.status == TicketStatus::Done && seen == Some(TicketStatus::Done) {
+                // A previously auto-finished ticket must reappear when it has work again.
+                item.read = false;
+            }
+            item.status = status;
+            if status == TicketStatus::Done {
                 item.read = true;
                 item.clear_note();
             }

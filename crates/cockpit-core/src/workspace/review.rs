@@ -194,9 +194,9 @@ impl Workspace {
                 pr.merged = true;
                 pr.draft = false;
             }
-            item.read = true;
-            item.clear_note();
             if item.kind == Kind::PullRequest {
+                item.read = true;
+                item.clear_note();
                 item.reason_msg = Some(cockpit_i18n::msg!(
                     ReviewMerged,
                     method = crate::action::labels::method(method)
