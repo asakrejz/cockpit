@@ -66,6 +66,7 @@ core_action.run_threads = Review comments in {review}
 core_action.run_failed_checks = Red checks in {review}
 core_action.run_review = Review of {review}
 core_action.status_why_merged = {pr} is merged
+core_action.status_why_all_merged = all known linked pull requests are merged
 core_action.status_why_review = a review is requested for {pr}
 core_action.status_why_progress = {pr} is still in progress
 

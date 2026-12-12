@@ -66,6 +66,7 @@ core_action.run_threads = Review-Kommentare in {review}
 core_action.run_failed_checks = Rote Checks in {review}
 core_action.run_review = Review von {review}
 core_action.status_why_merged = {pr} ist gemergt
+core_action.status_why_all_merged = alle bekannten verknüpften Pull Requests sind gemergt
 core_action.status_why_review = für {pr} ist ein Review angefragt
 core_action.status_why_progress = {pr} ist noch in Arbeit
 

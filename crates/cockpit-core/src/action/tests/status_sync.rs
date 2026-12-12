@@ -276,3 +276,109 @@ fn the_new_ticket_actions_survive_json() {
         assert_eq!(serde_json::from_str::<Action>(&json).unwrap(), a);
     }
 }
+
+fn with_prs_in_two_repos() -> (Workspace, PrKey, PrKey) {
+    use crate::{Checks, Kind};
+    let mut w = ws();
+    let primary = PrKey::new("acme/app", 91);
+    let secondary = PrKey::new("acme/web", 91);
+    {
+        let r = w.reviews.iter_mut().find(|r| r.key() == primary).unwrap();
+        r.sent = true;
+        r.checks = Checks::Passed;
+    }
+    let mut review = w.review(&primary).unwrap().clone();
+    review.repo = secondary.repo.clone();
+    review.branch = "fix/BAU-138-web".into();
+    review.description = String::new();
+    w.reviews.push(review);
+    let mut pr_row = w.item("pr85").unwrap().clone();
+    assert_eq!(pr_row.kind, Kind::PullRequest);
+    pr_row.id = "pr-web-91".into();
+    pr_row.repo = Some(secondary.repo.clone());
+    let pr = pr_row.pr.as_mut().unwrap();
+    pr.repo = secondary.repo.clone();
+    pr.number = secondary.number;
+    pr.draft = false;
+    pr.checks = Checks::Passed;
+    pr.review_requested = false;
+    w.items.push(pr_row);
+    let ticket = w.item_mut("bau138").unwrap();
+    let p = ticket.pr.as_mut().unwrap();
+    p.draft = false;
+    p.review_requested = true;
+    ticket.read = false;
+    (w, primary, secondary)
+}
+
+#[test]
+fn the_first_merge_leaves_a_multi_repo_ticket_open_and_visible() {
+    let (mut w, primary, secondary) = with_prs_in_two_repos();
+    ok(&mut w, Action::SyncTicketStatus, 1);
+    assert_eq!(status(&w, "bau138"), TicketStatus::InProgress);
+    let first = Action::MergePr {
+        review: primary.clone(),
+        method: MergeMethod::Squash,
+    };
+    ok(&mut w, first, 1);
+    let ticket = w.item("bau138").unwrap();
+    assert_eq!(ticket.status, TicketStatus::InProgress);
+    assert!(
+        !ticket.read,
+        "merging the primary PR must not hide the ticket"
+    );
+    assert!(
+        ticket.agent_note.is_some(),
+        "keep the note until the work is finished"
+    );
+    assert!(w.review(&primary).unwrap().merged.is_some());
+    assert!(w.review(&secondary).unwrap().merged.is_none());
+
+    w.item_mut("pr-web-91")
+        .unwrap()
+        .pr
+        .as_mut()
+        .unwrap()
+        .review_requested = true;
+    ok(&mut w, Action::SyncTicketStatus, 1);
+    assert_eq!(status(&w, "bau138"), TicketStatus::Review);
+    ok(
+        &mut w,
+        Action::MergePr {
+            review: secondary,
+            method: MergeMethod::Squash,
+        },
+        2,
+    );
+    let ticket = w.item("bau138").unwrap();
+    assert_eq!(ticket.status, TicketStatus::Done);
+    assert!(ticket.read && ticket.agent_note.is_none());
+    assert!(
+        w.log
+            .last()
+            .unwrap()
+            .text_in(Lang::De)
+            .ends_with("alle bekannten verknüpften Pull Requests sind gemergt")
+    );
+}
+
+#[test]
+fn a_new_open_pr_reopens_a_ticket_that_the_automation_finished() {
+    let (mut w, primary, secondary) = with_prs_in_two_repos();
+    let position = w.reviews.iter().position(|r| r.key() == secondary).unwrap();
+    let review = w.reviews.remove(position);
+    ok(
+        &mut w,
+        Action::MergePr {
+            review: primary,
+            method: MergeMethod::Squash,
+        },
+        2,
+    );
+    assert_eq!(status(&w, "bau138"), TicketStatus::Done);
+    assert!(w.item("bau138").unwrap().read);
+    w.reviews.push(review);
+    ok(&mut w, Action::SyncTicketStatus, 1);
+    assert_eq!(status(&w, "bau138"), TicketStatus::InProgress);
+    assert!(!w.item("bau138").unwrap().read);
+}

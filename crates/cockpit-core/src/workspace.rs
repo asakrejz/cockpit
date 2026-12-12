@@ -72,6 +72,7 @@ pub struct StatusChange {
     pub pr: PrKey,
     pub from: TicketStatus,
     pub to: TicketStatus,
+    pub multiple_prs: bool,
 }
 
 /// Why a stopped run cannot be resumed.

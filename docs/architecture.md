@@ -513,8 +513,11 @@ first. Required tests cannot be switched off. Changed rules apply to new runs an
 `SetAgentLimits` and `SetRepoRules`. The defaults, until rules are set: branches, pull requests and tests allowed;
 comments and reviews only after your approval; the agent never merges.
 
-**Status follows the pull request.** A ticket's status follows its linked pull request (draft/open → In progress, review
-requested → Review, merged → Done); switchable in the inbox's filter dialog, author in the log: System. Ticket and pull request are
+**Status follows the pull request.** A linked ticket stays in progress while any known linked pull request is still in
+progress. When every remaining PR is awaiting review it moves to Review, and only after all known linked PRs are merged
+does it move to Done. Secondary PRs count when linked explicitly, by an agent run or issue timeline, or by the ticket key
+in their title or branch. A reference only in another PR's description does not hold up the ticket.
+The switch is in the inbox filter dialog; the author in the log is System. Ticket and pull request are
 linked automatically; there is no manual linking. One rule says which tickets a pull request names
 (`cockpit_core::link::PrTexts::ticket_keys`): a Jira key (`BAU-142`, any case, as a whole word) or a GitHub issue (`#123`
 in the pull request's own repo, `owner/repo#123`, `Fixes #123`, the address of the issue at github.com) in its branch, title
