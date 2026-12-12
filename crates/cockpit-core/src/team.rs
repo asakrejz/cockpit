@@ -309,7 +309,14 @@ pub fn stuck_of(all: Vec<Stuck>, member: Option<&Member>) -> Vec<Stuck> {
     match member {
         Some(m) => all
             .into_iter()
-            .filter(|s| m.item_ids.contains(&s.item_id))
+            .filter(|s| {
+                if s.kind == StuckKind::PullRequestReady {
+                    // The user who started the agent must act, even on somebody else's ticket.
+                    m.person == s.who
+                } else {
+                    m.item_ids.contains(&s.item_id)
+                }
+            })
             .collect(),
         None => all,
     }

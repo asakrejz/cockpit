@@ -12,6 +12,7 @@ core_misc.stuck_checks_other = Die Checks von {pr} sind fehlgeschlagen. {name} k
 core_misc.stuck_stopped = Der Agent ist angehalten: {reason}. Erhöhe das Limit und setze ihn fort, oder brich ab.
 core_misc.stuck_question = Der Agent fragt: „{text}“
 core_misc.stuck_plan = Der Agent hat einen Plan vorgelegt und wartet auf deine Freigabe.
+core_misc.stuck_pull_request_ready = Der Agent hat einen Branch gepusht. Öffne den Lauf, um den Pull Request zu erstellen oder zu verknüpfen.
 core_misc.stuck_agent_done = Der Agent ist fertig und wartet auf dein Review von {pr}.
 core_misc.stuck_review = {name} wartet auf dein Review von {pr}.
 core_misc.stuck_no_branch_me = Das Ticket ist in Arbeit, hat aber noch keinen Branch. Lege einen an.

@@ -64,6 +64,15 @@ pub(super) fn stuck_row(store: Store, s: Stuck) -> impl IntoView {
                                 </Button>
                             }
                         })}
+                    {s
+                        .pull_request_run
+                        .map(|key| {
+                            view! {
+                                <Button size=ControlSize::Small href=Route::Agent(Some(key)).hash()>
+                                    {t!(OverviewOpenAgentRun)}
+                                </Button>
+                            }
+                        })}
                     {(s.kind == StuckKind::AgentStopped)
                         .then(|| {
                             view! {
