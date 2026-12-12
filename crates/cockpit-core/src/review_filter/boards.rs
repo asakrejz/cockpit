@@ -25,10 +25,8 @@ impl Workspace {
     pub fn current_review_board(&self, provider: TicketProvider) -> Option<(String, String)> {
         let projects = self.review_board_labels(provider);
         let selected = self.inbox_filter.project.as_deref();
-        let jira = (provider == TicketProvider::Jira)
-            .then_some(self.jira_project.as_deref())
-            .flatten();
-        [selected, jira]
+        let saved = self.saved_project_for(provider.source());
+        [selected, saved]
             .into_iter()
             .flatten()
             .find_map(|selected| projects.iter().find(|(id, _)| id == selected).cloned())

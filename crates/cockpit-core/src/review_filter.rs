@@ -328,6 +328,26 @@ impl Workspace {
             .collect()
     }
 
+    /// Keep a review as long as it still matches the filter, even if another PR moves ahead
+    /// of it on refresh. The key must match exactly, not only by its number.
+    pub fn preferred_review(
+        &self,
+        previous: Option<&PrKey>,
+        provider: Option<TicketProvider>,
+    ) -> Option<PrKey> {
+        let visible = self.reviews_filtered(&self.review_filter, None, provider);
+        visible
+            .iter()
+            .find(|review| previous.is_some_and(|key| review.key() == *key))
+            .or_else(|| {
+                visible
+                    .iter()
+                    .find(|review| !review.sent && self.review_is_mine(review))
+            })
+            .or_else(|| visible.first())
+            .map(|review| review.key())
+    }
+
     /// The repos that have pull requests in the Reviews list (before any repo or project choice,
     /// with the chosen ownership), grouped by owner.
     pub fn review_repo_groups(&self, ownership: Ownership, query: &str) -> Vec<RepoGroup> {

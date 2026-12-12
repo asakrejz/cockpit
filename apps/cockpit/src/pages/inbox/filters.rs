@@ -87,7 +87,7 @@ fn choice_label(id: &str, value: &str, fallback: &str) -> String {
 
 /// The button „Filter“ with the number of active filters.
 pub(super) fn filter_button(store: Store, open: RwSignal<bool>) -> impl IntoView {
-    let count = Signal::derive(move || store.ws.with(|w| w.active_filters().len()));
+    let count = Signal::derive(move || active_filters(store).len());
     view! {
         <Button on_click=move |_| open.set(true) aria_label=t!(InboxFiltersOpen)>
             <span class="ui-ellipsis">{t!(InboxFiltersButton)}</span>
@@ -98,10 +98,24 @@ pub(super) fn filter_button(store: Store, open: RwSignal<bool>) -> impl IntoView
     }
 }
 
+fn active_filters(store: Store) -> Vec<cockpit_core::ActiveFilter> {
+    let provider = store.ticket_provider();
+    store.ws.with(|ws| {
+        let mut filters = ws.active_filters();
+        if let Some(provider) = provider
+            && ws.saved_project_for(provider.source()).is_none()
+        {
+            filters.retain(|filter| filter.id != JIRA_PROJECT_FILTER);
+        }
+        filters
+    })
+}
+
 /// One removable chip per active filter.
 pub(super) fn filter_chips(store: Store) -> impl IntoView {
     move || {
-        let list = store.ws.with(|w| w.active_filters());
+        let list = active_filters(store);
+        let provider = store.ticket_provider();
         (!list.is_empty()).then(|| {
             let chips = list
                 .into_iter()
@@ -124,7 +138,13 @@ pub(super) fn filter_chips(store: Store) -> impl IntoView {
                     };
                     let name = t!(
                         InboxFiltersChipPair,
-                        label = filter_label(id),
+                        label = if id == JIRA_PROJECT_FILTER
+                            && provider == Some(cockpit_core::TicketProvider::OpenProject)
+                        {
+                            filter_label("project")
+                        } else {
+                            filter_label(id)
+                        },
                         value = value
                     );
                     let label = t!(InboxFiltersChipRemove, name = name);

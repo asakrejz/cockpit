@@ -1,6 +1,6 @@
 //! The review panel: tabs "Files" (tree, diffs, "Viewed") and "Commits" (list, diff of one
-//! commit). The state lives in [`PanelUi`], created once per page so that it survives every
-//! update of the workspace.
+//! commit). The state lives in [`PanelUi`], created once per pull request so that it survives every
+//! update of the workspace without carrying over to a different pull request.
 
 use cockpit_core::api::{PanelCommitDiff, PanelCommits};
 use cockpit_core::{FileDiff, PrKey, SHOWN_LINES, Viewed};

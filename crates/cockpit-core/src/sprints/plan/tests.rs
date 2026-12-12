@@ -137,14 +137,18 @@ fn moves_skip_tickets_already_there_and_anything_but_jira_tickets() {
 fn the_plan_project_is_the_chosen_one_or_the_only_one() {
     let mut w = ws();
     w.jira_project = Some("BAU".into());
-    assert_eq!(w.plan_project().as_deref(), Some("BAU"));
+    assert_eq!(w.plan_project(TicketProvider::Jira).as_deref(), Some("BAU"));
     w.jira_project = None;
     w.inbox_filter.project = Some("DOC".into());
-    assert_eq!(w.plan_project().as_deref(), Some("DOC"));
+    assert_eq!(w.plan_project(TicketProvider::Jira).as_deref(), Some("DOC"));
     w.inbox_filter.project = Some(crate::filters::NO_TICKET.into());
-    assert_eq!(w.plan_project(), None, "several projects, none chosen");
+    assert_eq!(
+        w.plan_project(TicketProvider::Jira),
+        None,
+        "several projects, none chosen"
+    );
     w.items.retain(|i| i.project().is_none_or(|p| p == "BAU"));
-    assert_eq!(w.plan_project().as_deref(), Some("BAU"));
+    assert_eq!(w.plan_project(TicketProvider::Jira).as_deref(), Some("BAU"));
 }
 
 fn work_package(id: u32, project: &str, version: Option<Sprint>) -> Item {
@@ -185,7 +189,10 @@ fn open_project_versions_group_the_planning_view_and_work_packages_move_between_
     );
     // With the project chosen in the filter the view has its project.
     w.inbox_filter.project = Some("demo-project".into());
-    assert_eq!(w.plan_project().as_deref(), Some("demo-project"));
+    assert_eq!(
+        w.plan_project(TicketProvider::OpenProject).as_deref(),
+        Some("demo-project")
+    );
     // Work packages move between versions, and out of them, like tickets between sprints.
     let ids = ["op1".to_string(), "op2".to_string()];
     let target = sprint("9", "x", SprintState::Active);
@@ -200,4 +207,42 @@ fn open_project_versions_group_the_planning_view_and_work_packages_move_between_
     assert_eq!(moved, ["op1", "op2"]);
     let to_backlog = w.sprint_moves(&ids, None);
     assert_eq!(to_backlog.len(), 1, "op2 is in no version already");
+}
+
+#[test]
+fn a_saved_jira_project_does_not_hide_other_providers_or_choose_their_plan() {
+    let mut w = ws();
+    w.jira_project = Some("BAU".into());
+    let first = work_package(1, "demo-project", None);
+    let second = work_package(2, "other", None);
+    let seed = demo::seed();
+    let issue = seed
+        .items
+        .iter()
+        .find(|i| i.source == Source::GitHubProject)
+        .unwrap();
+    assert!(w.in_project(&first));
+    assert!(w.in_project(issue));
+    assert!(!w.in_project(w.item_by_key("DOC-7").unwrap()));
+    w.items.extend([first, second]);
+
+    // Old Jira choices are not candidates for the active OpenProject board.
+    w.inbox_filter.project = Some("BAU".into());
+    assert_eq!(w.plan_project(TicketProvider::OpenProject), None);
+    w.inbox_filter.project = Some("other".into());
+    assert_eq!(
+        w.plan_project(TicketProvider::OpenProject).as_deref(),
+        Some("other")
+    );
+    assert_eq!(w.plan_project(TicketProvider::Jira).as_deref(), Some("BAU"));
+
+    // An older OpenProject selection is still honored when the project is known.
+    w.jira_project = Some("demo-project".into());
+    assert!(w.in_project(w.item("op1").unwrap()));
+    assert!(!w.in_project(w.item("op2").unwrap()));
+    assert!(w.in_project(w.item_by_key("DOC-7").unwrap()));
+    assert_eq!(
+        w.plan_project(TicketProvider::OpenProject).as_deref(),
+        Some("demo-project")
+    );
 }

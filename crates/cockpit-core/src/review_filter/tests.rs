@@ -462,3 +462,24 @@ fn old_filters_have_no_current_board_mode_until_opted_in() {
     assert!(!filter.current_board);
     assert_eq!(serde_json::to_string(&filter).unwrap(), json);
 }
+
+#[test]
+fn the_implicit_review_stays_selected_until_its_exact_key_leaves_scope() {
+    let mut w = demo::workspace();
+    let mut review = w.reviews[0].clone();
+    review.number = 71;
+    review.repo = "acme/app".into();
+    let first = review.key();
+    let mut other = review.clone();
+    other.repo = "acme/other".into();
+    let second = other.key();
+    w.reviews = vec![other, review];
+    assert_eq!(w.preferred_review(None, None), Some(second.clone()));
+    assert_eq!(w.preferred_review(Some(&first), None), Some(first.clone()));
+
+    w.review_filter.repos = vec!["acme/other".into()];
+    assert_eq!(w.preferred_review(Some(&first), None), Some(second));
+
+    w.review_filter.repos = vec!["acme/none".into()];
+    assert!(w.preferred_review(Some(&first), None).is_none());
+}

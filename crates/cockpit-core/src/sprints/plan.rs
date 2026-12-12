@@ -2,8 +2,9 @@
 //! moves that put several of them into one sprint at once.
 
 use super::{same_place, sprint_choices};
+use crate::TicketProvider;
 use crate::action::Action;
-use crate::model::{Item, Sprint, is_project_id};
+use crate::model::{Item, Sprint, is_project_key};
 use crate::workspace::Workspace;
 
 /// One group of the planning view.
@@ -89,25 +90,31 @@ fn same_sprint(a: &Sprint, b: &Sprint) -> bool {
 }
 
 impl Workspace {
-    /// The project the planning view shows: the chosen Jira project, else the project of the
-    /// inbox filter, else the only project the tickets belong to. `None` when there is no
-    /// single one.
-    pub fn plan_project(&self) -> Option<String> {
-        if let Some(p) = &self.jira_project {
-            return Some(p.clone());
+    /// The chosen project of the active ticket provider, or its only known project.
+    pub fn plan_project(&self, provider: TicketProvider) -> Option<String> {
+        if !provider.capabilities().moves_between_sprints() {
+            return None;
         }
-        if let Some(p) = self
-            .inbox_filter
-            .project
-            .as_deref()
-            .filter(|p| is_project_id(p))
+        let source = provider.source();
+        if let Some(project) = self.saved_project_for(source) {
+            return Some(project.to_string());
+        }
+        if let Some(project) = self.inbox_filter.project.as_deref()
+            && match provider {
+                TicketProvider::Jira => is_project_key(project),
+                TicketProvider::OpenProject => self
+                    .items
+                    .iter()
+                    .any(|i| i.source == source && i.project() == Some(project)),
+                TicketProvider::GitHubProjects => false,
+            }
         {
-            return Some(p.to_string());
+            return Some(project.to_string());
         }
         let mut projects = self
             .items
             .iter()
-            .filter(|i| i.is_ticket())
+            .filter(|i| i.is_ticket() && i.source == source)
             .filter_map(Item::project);
         let first = projects.next()?;
         projects
