@@ -5,9 +5,16 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::TicketProvider;
 use crate::model::PrKey;
 use crate::review::Review;
 use crate::workspace::Workspace;
+
+mod boards;
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 
 /// Whose pull requests the list shows: "Mine" keeps only those that concern me, „Alle“ (the
 /// default) lists all open pull requests of the repos.
@@ -47,10 +54,13 @@ pub struct ReviewFilter {
     /// Only pull requests of these repos (`owner/name`). Empty = every repo.
     #[serde(default)]
     pub repos: Vec<String>,
-    /// Only pull requests linked to an item of one of these GitHub projects (node IDs). Empty =
-    /// no restriction.
+    /// Only pull requests linked to one of these projects. GitHub node IDs are unprefixed;
+    /// Jira and OpenProject project IDs have a provider prefix. Empty = no restriction.
     #[serde(default)]
     pub projects: Vec<String>,
+    /// Follow the current ticket board instead of the saved manual repo and project choices.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub current_board: bool,
 }
 
 impl ReviewFilter {
@@ -61,7 +71,7 @@ impl ReviewFilter {
 
     /// Is a repo or project chosen (not counting the ownership)?
     pub fn narrows(&self) -> bool {
-        !self.repos.is_empty() || !self.projects.is_empty()
+        self.current_board || !self.repos.is_empty() || !self.projects.is_empty()
     }
 
     /// Is `repo` shown? Case does not matter.
@@ -293,38 +303,29 @@ pub fn step_key(keys: &[PrKey], current: Option<&PrKey>, forward: bool) -> Optio
 impl Workspace {
     /// The pull requests the Reviews list shows: `filter` applied to all reviews. `keep` stays
     /// in any case (the review that is open right now).
-    pub fn reviews_filtered(&self, filter: &ReviewFilter, keep: Option<&PrKey>) -> Vec<&Review> {
-        let in_projects: Vec<PrKey> = if filter.projects.is_empty() {
-            Vec::new()
+    pub fn reviews_filtered(
+        &self,
+        filter: &ReviewFilter,
+        keep: Option<&PrKey>,
+        provider: Option<TicketProvider>,
+    ) -> Vec<&Review> {
+        let linked = if filter.current_board {
+            Some(provider.map_or_else(Vec::new, |p| self.current_board_reviews(p)))
+        } else if filter.projects.is_empty() {
+            None
         } else {
-            self.project_reviews(&filter.projects)
+            Some(self.project_reviews(&filter.projects))
         };
         self.reviews_for(filter.ownership, keep)
             .into_iter()
             .filter(|r| {
                 keep.is_some_and(|k| k.same(&r.key()))
-                    || (filter.allows_repo(&r.repo)
-                        && (filter.projects.is_empty()
-                            || in_projects.iter().any(|k| k.same(&r.key()))))
+                    || ((filter.current_board || filter.allows_repo(&r.repo))
+                        && linked
+                            .as_ref()
+                            .is_none_or(|keys| keys.iter().any(|k| k.same(&r.key()))))
             })
             .collect()
-    }
-
-    /// The reviews linked to an item of one of the projects (`ids` are node IDs).
-    pub fn project_reviews(&self, ids: &[String]) -> Vec<PrKey> {
-        let mut out: Vec<PrKey> = Vec::new();
-        for item in self.items.iter().filter(|i| {
-            i.project
-                .as_ref()
-                .is_some_and(|p| ids.contains(&p.project_id))
-        }) {
-            for r in self.linked_reviews(&item.id) {
-                if !out.iter().any(|k| k.same(&r.key())) {
-                    out.push(r.key());
-                }
-            }
-        }
-        out
     }
 
     /// The repos that have pull requests in the Reviews list (before any repo or project choice,
@@ -336,27 +337,6 @@ impl Workspace {
                 .map(|r| r.repo.as_str()),
             query,
         )
-    }
-
-    /// The GitHub projects with pull requests linked to them; empty when no project is
-    /// connected or none has a linked pull request.
-    pub fn review_projects(&self) -> Vec<ProjectChoice> {
-        let mut out: Vec<ProjectChoice> = self
-            .sync
-            .projects
-            .iter()
-            .map(|p| ProjectChoice {
-                id: p.id.clone(),
-                title: if p.title.is_empty() {
-                    format!("{}/{}", p.owner, p.number)
-                } else {
-                    p.title.clone()
-                },
-                count: self.project_reviews(std::slice::from_ref(&p.id)).len(),
-            })
-            .collect();
-        out.sort_by_key(|p| p.title.to_lowercase());
-        out
     }
 
     /// Does this pull request need my attention? A review is requested from me, or it is mine

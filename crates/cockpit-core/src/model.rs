@@ -455,6 +455,18 @@ impl Item {
                 }))
     }
 
+    /// The provider's board or project identifier for a ticket.
+    pub fn board_id(&self) -> Option<&str> {
+        if !self.is_ticket() {
+            return None;
+        }
+        self.project
+            .as_ref()
+            .map(|project| project.project_id.as_str())
+            .filter(|id| !id.is_empty())
+            .or_else(|| self.project())
+    }
+
     /// The status for filters: for tickets their own, for pull requests the one the pull
     /// request suggests (merged → Done, review requested → Review, otherwise In progress).
     pub fn effective_status(&self) -> TicketStatus {

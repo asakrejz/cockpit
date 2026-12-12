@@ -209,6 +209,7 @@ impl InboxFilter {
         match self.project.as_deref() {
             None => true,
             Some(NO_TICKET) => item.kind == Kind::PullRequest && item.ticket_project().is_none(),
+            Some(p) if item.is_ticket() => item.board_id() == Some(p),
             Some(p) => item.ticket_project().as_deref() == Some(p),
         }
     }

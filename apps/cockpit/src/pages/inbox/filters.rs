@@ -159,13 +159,14 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
             );
         }
     });
-    let projects = project_options(store);
     let apply = move |_| {
         let filter = draft.get_untracked();
         report(store, store.dispatch(Action::SetInboxFilter { filter }));
         let chosen = jira.get_untracked();
         let project = (!chosen.is_empty()).then_some(chosen);
-        if project != store.ws.with_untracked(|w| w.jira_project.clone()) {
+        if store.ticket_provider() == Some(cockpit_core::TicketProvider::Jira)
+            && project != store.ws.with_untracked(|w| w.jira_project.clone())
+        {
             report(store, store.dispatch(Action::SelectProject { project }));
         }
         open.set(false);
@@ -177,14 +178,16 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
     let body = move || {
         view! {
             <div class="ck-dialog">
-                <div class="ck-dialog__field">
-                    <Select
-                        label=t!(InboxFiltersJiraProjectField)
-                        options=projects
-                        value=jira
-                        on_change=move |v: String| jira.set(v)
-                    />
-                </div>
+                <Show when=move || store.ticket_provider() == Some(cockpit_core::TicketProvider::Jira)>
+                    <div class="ck-dialog__field">
+                        <Select
+                            label=t!(InboxFiltersJiraProjectField)
+                            options=project_options(store)
+                            value=jira
+                            on_change=move |v: String| jira.set(v)
+                        />
+                    </div>
+                </Show>
                 {FILTERS.iter().map(|def| filter_field(store, draft, def)).collect_view()}
                 <h2 class="t-headline ck-dialog__heading">{t!(InboxFiltersWhenNoticed)}</h2>
                 <p class="t-footnote t-secondary">{t!(InboxFiltersSwitchesInstant)}</p>

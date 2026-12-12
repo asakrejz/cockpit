@@ -2,8 +2,8 @@
 //! prepared. Sending only happens once every suggestion has been decided.
 
 use cockpit_core::{
-    Action, AgentRun, Checks, Decision, Level, MergeMethod, Ownership, PrKey, Review, RunKind,
-    Suggestion, SuggestionDiff, Verdict,
+    Action, AgentRun, Checks, Decision, Level, MergeMethod, PrKey, Review, RunKind, Suggestion,
+    SuggestionDiff, Verdict,
 };
 use feature_ui::*;
 use leptos::prelude::*;
@@ -28,23 +28,20 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
     } else {
         StackLevel::List
     };
-    // Without a number: the first review that has not been sent yet.
-    let number = number.or_else(|| {
-        store.ws.with_untracked(|w| {
-            let mine = w.reviews_for(Ownership::Mine, None);
-            mine.iter()
-                .find(|r| !r.sent)
-                .or(mine.first())
-                .copied()
-                .or(w.reviews.first())
-                .map(|r| r.key())
-        })
-    });
+    // A deep link stays open. Otherwise choose a review from the currently visible scope.
     let number = StoredValue::new(number);
     let review = Memo::new(move |_| {
-        number
-            .get_value()
-            .and_then(|n| store.ws.with(|w| w.review(n).cloned()))
+        store.ws.with(|w| {
+            if let Some(key) = number.get_value() {
+                return w.review(key).cloned();
+            }
+            let visible = w.reviews_filtered(&w.review_filter, None, store.ticket_provider());
+            visible
+                .iter()
+                .find(|review| !review.sent && w.review_is_mine(review))
+                .or_else(|| visible.first())
+                .map(|review| (*review).clone())
+        })
     });
 
     // State of the line comments in the diff.
@@ -80,11 +77,14 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
     // Sections per repo; collapsed ones are remembered per browser.
     let collapsed = RwSignal::new(sections::load());
     sections::reveal(store, collapsed, number.get_value());
-    sections::keys(store, collapsed, number.get_value());
-    let list = move || sections::list(store, collapsed, number.get_value());
+    let current = Signal::derive(move || review.with(|r| r.as_ref().map(Review::key)));
+    sections::keys(store, collapsed, current);
+    let list = move || sections::list(store, collapsed, current.get());
     let filtered_out = move || {
         store.ws.with(|w| {
-            !w.reviews.is_empty() && w.reviews_filtered(&w.review_filter, None).is_empty()
+            !w.reviews.is_empty()
+                && w.reviews_filtered(&w.review_filter, None, store.ticket_provider())
+                    .is_empty()
         })
     };
     let no_reviews = move || store.ws.with(|w| w.reviews.is_empty());
@@ -97,17 +97,24 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
             back_href=Route::Review(None).hash()
         >
             <PickerPane label=t!(ReviewListLabel) title=t!(ReviewTitle)>
-                <Show when=move || !no_reviews()>
-                    {filter::filter_button(store, filter_open)}
-                    {filter::filter_summary(store)}
-                </Show>
+                <div class="ui-hstack ui-gap-8 ui-flex-wrap">
+                    <Show when=move || store.github_connected() || !no_reviews()>
+                        {filter::filter_button(store, filter_open)}
+                    </Show>
+                    <Show when=move || store.github_connected()>
+                        <Button size=ControlSize::Small on_click=move |_| watch_open.set(true)>
+                            {t!(ReviewWatchOpen)}
+                        </Button>
+                    </Show>
+                </div>
+                {filter::filter_summary(store)}
                 {filter::filter_dialog(store, filter_open)}
                 {watch::watch_dialog(watch_open, unwatched, recheck)}
                 {list}
                 <Show when=move || filtered_out()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewFilterNoneTitle)}</p>
                 </Show>
-                {watch::watch_hint(unwatched, watch_open)}
+                {watch::watch_hint(unwatched)}
                 <Show when=move || no_reviews() && problem_of(&access).is_none()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewListEmpty)}</p>
                 </Show>
