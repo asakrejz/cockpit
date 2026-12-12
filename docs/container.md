@@ -37,20 +37,19 @@ scripts/cockpit-container.sh status   # also: stop, logs
 
 ### Only the image (no clone, no compose)
 
-Everything above also works with `docker run` alone; you do not need the repository:
+You can start the dashboard without agent runs using `docker run` alone. You do not need the repository:
 
 ```bash
 docker pull ghcr.io/<owner>/cockpit:latest
 docker run -d --name cockpit --restart unless-stopped \
   -p 127.0.0.1:8787:8787 \
   -v cockpit-config:/app/config \
-  -v /var/run/docker.sock:/var/run/docker.sock \
   ghcr.io/<owner>/cockpit:latest
 ```
 
 Update: `docker pull ghcr.io/<owner>/cockpit:latest`, `docker rm -f cockpit`, then the same `docker run` again (the volume
-keeps your data). Without the socket line Cockpit runs without the agent. `docker run` fails with "already exists" when
-the container exists; remove it first.
+keeps your data). To start agent runs, follow the [opt-in setup below](#agent-containers-opt-in). `docker run` fails with
+"already exists" when the container exists; remove it first.
 
 ### Variables of compose and the script
 
@@ -95,7 +94,9 @@ engine of your host: mount its socket (`-v /var/run/docker.sock:/var/run/docker.
 > trust and only if you want the agent. Without the mount Cockpit works, but the agent features show the container engine
 > as "not running".
 
-Socket paths (the left side of the `-v` line; the right side stays `/var/run/docker.sock`):
+If you start with `docker run`, recreate the container with `-v /var/run/docker.sock:/var/run/docker.sock` before the
+image name, keeping the same config volume. Replace the left side with your engine's socket path; the right side stays
+`/var/run/docker.sock`:
 
 | Engine | Socket on the host |
 | --- | --- |
