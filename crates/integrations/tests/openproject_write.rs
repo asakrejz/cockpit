@@ -92,6 +92,7 @@ async fn a_status_change_goes_to_the_status_the_workflow_allows_with_the_lock_ve
     .await;
     let c = OpenProjectCall::Status {
         id: 101,
+        project: None,
         status: TicketStatus::Review,
     };
     client(&s).execute(&c).await.unwrap();
@@ -114,6 +115,7 @@ async fn done_goes_to_the_closed_status() {
     .await;
     let c = OpenProjectCall::Status {
         id: 101,
+        project: None,
         status: TicketStatus::Done,
     };
     client(&s).execute(&c).await.unwrap();
@@ -125,6 +127,7 @@ async fn a_status_the_workflow_does_not_allow_is_not_sent() {
     // The form of 101 allows no status that means "open" (New is not among them).
     let c = OpenProjectCall::Status {
         id: 101,
+        project: None,
         status: TicketStatus::Open,
     };
     let e = client(&s).execute(&c).await.unwrap_err();
@@ -448,4 +451,33 @@ async fn every_request_is_signed_with_the_key_as_the_password_of_apikey() {
             r.url
         );
     }
+}
+
+#[tokio::test]
+async fn openproject_writes_only_the_explicit_status_if_the_workflow_allows_it() {
+    let s = instance().await;
+    takes_patch(
+        &s,
+        json!({"lockVersion":4,"_links":{"status":{"href":"/api/v3/statuses/7"}}}),
+    )
+    .await;
+    let configured = client(&s).with_status_overrides(
+        serde_json::from_str(r#"{"demo-project":{"In progress":"Review", "Unavailable":"Done"}}"#)
+            .unwrap(),
+    );
+    let call = |status| OpenProjectCall::Status {
+        id: 101,
+        project: Some("demo-project".into()),
+        status,
+    };
+    configured
+        .execute(&call(TicketStatus::Review))
+        .await
+        .unwrap();
+    assert!(configured.execute(&call(TicketStatus::Done)).await.is_err());
+    assert_eq!(
+        count(&s, "PATCH").await,
+        1,
+        "no fallback write to the closed status"
+    );
 }

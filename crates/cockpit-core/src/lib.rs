@@ -55,6 +55,7 @@ pub mod rules;
 pub mod search;
 pub mod setup;
 pub mod sprints;
+pub mod status_mapping;
 pub mod sync;
 pub mod team;
 pub mod team_filter;

@@ -199,11 +199,9 @@ impl Workspace {
             return Err(ActionError::Unchanged);
         }
         let key = issue_key(&created.repo, created.number);
-        let status_option = new.status.and_then(|s| {
-            meta.status_def()
-                .and_then(|d| crate::project::option_for(&d.options, s))
-                .map(|o| o.id.clone())
-        });
+        let status_option = new
+            .status
+            .and_then(|s| meta.status_option_for(s).map(|o| o.id.clone()));
         let item = Item {
             status: new.status.unwrap_or_default(),
             repo: Some(created.repo.clone()),

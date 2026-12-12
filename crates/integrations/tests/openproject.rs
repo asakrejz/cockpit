@@ -458,6 +458,7 @@ async fn the_actions_on_a_work_package_become_the_calls_of_the_module_and_are_se
         }),
         Some(OpenProjectCall::Status {
             id: 101,
+            project: Some("demo-project".into()),
             status: TicketStatus::Done
         })
     );
@@ -553,4 +554,28 @@ async fn the_actions_on_a_work_package_become_the_calls_of_the_module_and_are_se
     // A service that is not the connected one refuses it.
     let off = Services::default();
     assert!(matches!(off.execute(&call).await, Err(Error::Coded(_))));
+}
+
+#[tokio::test]
+async fn openproject_reads_the_project_status_override_and_keeps_the_native_name() {
+    let s = instance().await;
+    let mut svc = service(&s, &["demo-project"]);
+    svc.client = client(&s).with_status_overrides(
+        serde_json::from_str(r#"{"demo-project":{"In progress":"Review"}}"#).unwrap(),
+    );
+    let loaded = fetch(
+        &Services {
+            tickets: Some(TicketService::OpenProject(svc)),
+            ..Default::default()
+        },
+        &Workspace::default(),
+    )
+    .await;
+    let item = loaded
+        .items
+        .iter()
+        .find(|item| item.key == "OP-101")
+        .unwrap();
+    assert_eq!(item.status, TicketStatus::Review);
+    assert_eq!(item.source_status_from_details(), Some("In progress"));
 }

@@ -44,6 +44,7 @@ impl AppState {
                 client: client.with_app(app),
                 projects: p.projects.clone(),
                 status_field: p.status_field.clone(),
+                status_overrides: sources.ticket_status_maps.github_projects.clone(),
                 team_field: p.team_field.clone(),
             }),
             Err(e) => {
@@ -59,7 +60,8 @@ impl AppState {
         let key = self.token(secrets::OPENPROJECT)?;
         match OpenProjectClient::new(&o.url, key) {
             Ok(client) => Some(OpenProjectService {
-                client,
+                client: client
+                    .with_status_overrides(sources.ticket_status_maps.openproject.clone()),
                 projects: o.projects.clone(),
             }),
             Err(e) => {
@@ -83,7 +85,9 @@ impl AppState {
         );
         match (client, query) {
             (Ok(client), Ok(query)) => Some(JiraService {
-                client: client.with_team_field(j.team_field.as_deref()),
+                client: client
+                    .with_team_field(j.team_field.as_deref())
+                    .with_status_overrides(sources.ticket_status_maps.jira.clone()),
                 jql: query.jql,
                 in_project: query.in_selection,
                 fields: cockpit_integrations::jira::FieldPrefs {

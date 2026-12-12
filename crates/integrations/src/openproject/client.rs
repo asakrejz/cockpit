@@ -1,6 +1,7 @@
 //! Client for OpenProject (API v3): the connection, the read calls, and the writes of the
 //! ticket module (`write.rs`, `create.rs`).
 
+use cockpit_core::status_mapping::{ProjectStatusOverrides, StatusOverrides, for_project};
 use serde::de::DeserializeOwned;
 
 use super::dto::{Activity, Collection, Project, Status, User, Version, WorkPackage};
@@ -24,6 +25,7 @@ pub struct OpenProjectClient {
     /// The address of the instance without a trailing slash, as people open it in the browser.
     site: String,
     key: Secret,
+    status_overrides: ProjectStatusOverrides,
 }
 
 impl std::fmt::Debug for OpenProjectClient {
@@ -51,7 +53,17 @@ impl OpenProjectClient {
             http: client()?,
             site: base_url(url)?,
             key,
+            status_overrides: Default::default(),
         })
+    }
+
+    pub fn with_status_overrides(mut self, status_overrides: ProjectStatusOverrides) -> Self {
+        self.status_overrides = status_overrides;
+        self
+    }
+
+    pub(crate) fn status_overrides(&self, project: &str) -> &StatusOverrides {
+        for_project(&self.status_overrides, project)
     }
 
     /// The address people open in the browser.

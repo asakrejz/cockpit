@@ -378,6 +378,20 @@ pub(super) fn detail(
     });
 
     let project_part = project::project_section(store, &item);
+    let native_status = store.ws.with_untracked(|ws| {
+        item.source_status_from_details()
+            .map(str::to_string)
+            .or_else(|| {
+                let project = item.project.as_ref()?;
+                let id = project.status_option.as_deref()?;
+                let status = ws.sync.project(&project.project_id)?.status_def()?;
+                status
+                    .options
+                    .iter()
+                    .find(|option| option.id == id)
+                    .map(|option| option.name.clone())
+            })
+    });
     let key_link = super::details::key_link(&item);
     // A sprint that can be moved has its own row with the picker, which stays current after a
     // move; the detail fields would show the old one until the next sync.
@@ -399,6 +413,9 @@ pub(super) fn detail(
                 {edit_button}
             </div>
             {state}
+            {native_status.map(|name| view! {
+                <p class="t-footnote t-secondary">{t!(InboxDetailSourceStatus, name = name)}</p>
+            })}
         </PaneHeader>
 
         <PaneBody>

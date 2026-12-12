@@ -183,6 +183,11 @@ pub struct ProjectMeta {
     /// The field that counts as the ticket status (name from the setup, default `Status`).
     #[serde(default)]
     pub status_field: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::status_mapping::StatusOverrides::is_empty"
+    )]
+    pub status_overrides: crate::status_mapping::StatusOverrides,
 }
 
 impl ProjectMeta {

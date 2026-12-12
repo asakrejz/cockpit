@@ -186,6 +186,7 @@ pub(super) fn ws_with_project() -> Workspace {
             ),
         ],
         status_field: None,
+        status_overrides: Default::default(),
     };
     let mut remote = remote();
     let mut work_package = item("op-op-7", "OP-7", Source::OpenProject);

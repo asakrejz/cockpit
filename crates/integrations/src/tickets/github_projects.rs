@@ -2,7 +2,7 @@
 //! of them.
 
 use cockpit_core::api::{IssueType, RequiredField, TicketProject};
-use cockpit_core::project::option_for;
+use cockpit_core::status_mapping::ProjectStatusOverrides;
 use cockpit_core::{Action, CreatedTicket, FieldInput, Loaded, NewTicket, Person, Workspace};
 use cockpit_i18n::{Msg, msg};
 
@@ -19,6 +19,7 @@ pub struct ProjectsService {
     pub projects: Vec<cockpit_core::ProjectRef>,
     /// The field that counts as the ticket status (default `Status`).
     pub status_field: Option<String>,
+    pub status_overrides: ProjectStatusOverrides,
     /// The field that holds the team (default `Team`).
     pub team_field: Option<String>,
 }
@@ -117,7 +118,7 @@ impl TicketProvider for ProjectsService {
                 let Some(def) = meta.status_def() else {
                     return fail(msg!(IntegrationsPlanNoStatusField));
                 };
-                let Some(option) = option_for(&def.options, *status) else {
+                let Some(option) = meta.status_option_for(*status) else {
                     return fail(msg!(IntegrationsPlanNoColumn, status = status.name_msg()));
                 };
                 Some(field_call(
@@ -241,19 +242,22 @@ impl TicketProvider for ProjectsService {
         let Some(repo) = new.repo.as_deref() else {
             return Err(Error::Config("an issue needs a repository".into()));
         };
-        let column = new.status.and_then(|s| {
-            let def = known.sync.project(&new.project)?.status_def()?;
-            let option = option_for(&def.options, s)?;
-            Some((def.id.clone(), option.id.clone()))
-        });
+        let column = new
+            .status
+            .map(|status| {
+                let resolve = || {
+                    let meta = known.sync.project(&new.project)?;
+                    let def = meta.status_def()?;
+                    let option = meta.status_option_for(status)?;
+                    Some((def.id.as_str(), option.id.as_str()))
+                };
+                resolve().ok_or_else(|| {
+                    Error::Coded(msg!(IntegrationsPlanNoColumn, status = status.name_msg()))
+                })
+            })
+            .transpose()?;
         self.client
-            .create_issue_in_project(
-                &new.project,
-                repo,
-                &new.title,
-                &new.description,
-                column.as_ref().map(|(f, o)| (f.as_str(), o.as_str())),
-            )
+            .create_issue_in_project(&new.project, repo, &new.title, &new.description, column)
             .await
             .map(CreatedTicket::GitHubIssue)
     }

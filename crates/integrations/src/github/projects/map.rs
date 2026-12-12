@@ -1,6 +1,6 @@
 //! Project items → inbox entries. Pure functions, without network.
 
-use cockpit_core::project::{DEFAULT_TEAM_FIELD, draft_key, issue_key, status_of};
+use cockpit_core::project::{DEFAULT_TEAM_FIELD, draft_key, issue_key};
 use cockpit_core::{
     DetailField, DetailValue, Details, FieldKind, FieldValue, Item, Kind, Person, Priority,
     ProjectItem, ReasonKind, Scope, Source, Sprint, SprintState, TeamRef, TicketStatus,
@@ -220,9 +220,8 @@ pub fn map_item(
     }
 
     let closed = c.state.as_deref() == Some("CLOSED");
-    let options = status_def.map(|d| d.options.as_slice()).unwrap_or(&[]);
     let status = match (&status_option, closed) {
-        (Some(_), _) => status_of(options, status_option.as_deref()),
+        (Some(_), _) => meta.ticket_status(status_option.as_deref()),
         (None, true) => TicketStatus::Done,
         (None, false) => TicketStatus::Open,
     };

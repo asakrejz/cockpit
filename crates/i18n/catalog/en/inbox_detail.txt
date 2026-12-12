@@ -1,5 +1,6 @@
 # Detail view of an inbox entry.
 inbox_detail.status = Status
+inbox_detail.source_status = Last synced source status: {name}
 inbox_detail.status_open = Open
 inbox_detail.status_progress = In progress
 inbox_detail.status_review = Review

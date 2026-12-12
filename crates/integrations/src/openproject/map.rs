@@ -113,6 +113,8 @@ pub fn work_package_to_item(wp: &WorkPackage, look: &Lookups<'_>) -> Item {
         .status
         .id()
         .and_then(|id| look.statuses.iter().find(|s| s.id == id));
+    let native_status =
+        status.map_or_else(|| l.status.title().unwrap_or_default(), |s| s.name.as_str());
     let key = item_key(wp.id);
     Item {
         id: text::id_from(&[&key]),
@@ -131,10 +133,7 @@ pub fn work_package_to_item(wp: &WorkPackage, look: &Lookups<'_>) -> Item {
         time: String::new(),
         scope,
         owner,
-        status: status_of(
-            status.map_or_else(|| l.status.title().unwrap_or_default(), |s| s.name.as_str()),
-            status.is_some_and(|s| s.is_closed),
-        ),
+        status: status_of(native_status, status.is_some_and(|s| s.is_closed)),
         priority: l.priority.title().map(priority_of).unwrap_or_default(),
         branch: None,
         pr: None,
@@ -162,7 +161,14 @@ pub fn work_package_to_item(wp: &WorkPackage, look: &Lookups<'_>) -> Item {
         team: None,
         updated_ms: time::parse_iso(&wp.updated_at).map(|s| s.max(0) as u64 * 1000),
         url: Some(format!("{}/work_packages/{}", look.site, wp.id)),
-        details: None,
+        details: (!native_status.is_empty()).then(|| cockpit_core::Details {
+            fields: vec![cockpit_core::DetailField {
+                id: "status".into(),
+                name: String::new(),
+                value: cockpit_core::DetailValue::Text(native_status.into()),
+            }],
+            attachments: Vec::new(),
+        }),
         project: None,
         co_assignees: Vec::new(),
         milestone: None,

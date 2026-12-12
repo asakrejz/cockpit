@@ -4,7 +4,7 @@
 
 use crate::TicketProvider;
 use crate::model::TicketStatus;
-use crate::project::{DEFAULT_COLUMNS, option_for};
+use crate::project::DEFAULT_COLUMNS;
 use crate::workspace::Workspace;
 
 /// How a project is named in a choice: Jira's key comes before the name (`BAU · Baukasten`);
@@ -54,15 +54,13 @@ impl Workspace {
     /// default columns the project has a column for, in board order. Empty for a project the
     /// sync has not read.
     pub fn project_start_statuses(&self, project_id: &str) -> Vec<TicketStatus> {
-        let options = self
-            .sync
-            .project(project_id)
-            .and_then(|m| m.status_def().map(|d| d.options.as_slice()))
-            .unwrap_or_default();
+        let Some(meta) = self.sync.project(project_id) else {
+            return Vec::new();
+        };
         DEFAULT_COLUMNS
             .iter()
             .map(|(_, status)| *status)
-            .filter(|status| option_for(options, *status).is_some())
+            .filter(|status| meta.status_option_for(*status).is_some())
             .collect()
     }
 }

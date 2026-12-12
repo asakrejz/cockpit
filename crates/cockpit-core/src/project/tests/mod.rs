@@ -187,6 +187,7 @@ fn the_status_field_is_the_chosen_one_or_status() {
             },
         ],
         status_field: None,
+        status_overrides: Default::default(),
     };
     assert_eq!(meta.status_def().unwrap().id, "f1");
     let own = ProjectMeta {

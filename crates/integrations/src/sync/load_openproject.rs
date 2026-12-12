@@ -72,6 +72,12 @@ pub async fn openproject_load(
     };
     for wp in packages {
         let mut item = work_package_to_item(&wp, &look);
+        if let Some(project) = item.project()
+            && let Some(name) = item.source_status_from_details()
+            && let Some(status) = client.status_overrides(project).of(name)
+        {
+            item.status = status;
+        }
         // Same change time as before: the comments of the last sync are still right.
         let unchanged = known
             .item(&item.id)

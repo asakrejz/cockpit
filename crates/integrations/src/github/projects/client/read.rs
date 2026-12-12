@@ -203,6 +203,7 @@ impl GitHubClient {
             url: full.url,
             fields,
             status_field: status_field.map(str::to_string),
+            status_overrides: Default::default(),
         })
     }
 

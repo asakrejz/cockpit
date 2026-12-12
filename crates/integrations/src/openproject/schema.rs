@@ -179,12 +179,13 @@ pub fn choose_status<'a>(
     allowed: &'a [Allowed],
     statuses: &[Status],
     target: TicketStatus,
+    rules: &cockpit_core::status_mapping::StatusOverrides,
 ) -> Option<&'a Allowed> {
     allowed.iter().find(|a| {
         let known = statuses.iter().find(|s| Some(s.id) == a.id());
         let (name, closed) =
             known.map_or((a.name.as_str(), false), |s| (s.name.as_str(), s.is_closed));
-        status_of(name, closed) == target
+        rules.accepts(name, target, status_of(name, closed))
     })
 }
 

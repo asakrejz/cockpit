@@ -237,6 +237,7 @@ impl AppState {
             github: c.github.clone(),
             jira: c.jira.clone(),
             ticket_provider: c.ticket_provider,
+            ticket_status_maps: c.ticket_status_maps.clone(),
             github_projects: c.github_projects.clone(),
             openproject: c.openproject.clone(),
             github_auth: c.github_auth,

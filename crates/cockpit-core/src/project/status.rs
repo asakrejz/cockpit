@@ -1,6 +1,6 @@
 //! The Status field of a project as the ticket status, and back.
 
-use super::SelectOption;
+use super::{ProjectMeta, SelectOption};
 use crate::model::TicketStatus;
 
 /// The default columns Cockpit creates in a new project, in order.
@@ -111,4 +111,32 @@ pub fn missing_columns(options: &[SelectOption]) -> Vec<&'static str> {
         .filter(|(_, s)| !mapped.iter().any(|(_, m)| m == s))
         .map(|(n, _)| *n)
         .collect()
+}
+
+impl ProjectMeta {
+    /// The board column as Cockpit understands it, using the configured name before heuristics.
+    pub fn ticket_status(&self, option_id: Option<&str>) -> TicketStatus {
+        let Some(def) = self.status_def() else {
+            return TicketStatus::Open;
+        };
+        def.options
+            .iter()
+            .find(|option| Some(option.id.as_str()) == option_id)
+            .and_then(|option| self.status_overrides.of(&option.name))
+            .unwrap_or_else(|| status_of(&def.options, option_id))
+    }
+
+    /// A column allowed to receive a write to `target`.
+    pub fn status_option_for(&self, target: TicketStatus) -> Option<&SelectOption> {
+        let def = self.status_def()?;
+        let mapped = map_options(&def.options);
+        def.options
+            .iter()
+            .zip(mapped)
+            .find_map(|(option, (_, inferred))| {
+                self.status_overrides
+                    .accepts(&option.name, target, inferred)
+                    .then_some(option)
+            })
+    }
 }

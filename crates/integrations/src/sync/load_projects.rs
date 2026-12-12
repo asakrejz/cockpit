@@ -68,7 +68,7 @@ pub async fn projects_load(
     let mut extras_missing = false;
     for project in &svc.projects {
         let name = project.to_string();
-        let meta = match client
+        let mut meta = match client
             .project_meta(project, svc.status_field.as_deref())
             .await
         {
@@ -89,6 +89,8 @@ pub async fn projects_load(
                 continue;
             }
         };
+        meta.status_overrides =
+            cockpit_core::status_mapping::for_project(&svc.status_overrides, &name).clone();
         if meta.status_def().is_none() {
             out.warn(msg!(
                 IntegrationsSyncProjectNoStatus,

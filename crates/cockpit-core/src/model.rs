@@ -413,6 +413,21 @@ impl Item {
         }
     }
 
+    /// The last status label supplied by Jira or OpenProject.
+    pub fn source_status_from_details(&self) -> Option<&str> {
+        use crate::details::DetailValue;
+        let field = self
+            .details
+            .as_ref()?
+            .fields
+            .iter()
+            .find(|f| f.id == "status")?;
+        match &field.value {
+            DetailValue::Text(name) if !name.trim().is_empty() => Some(name),
+            _ => None,
+        }
+    }
+
     /// The Jira project this entry belongs to: for a ticket its own ([`Item::project`]); for a
     /// pull request the project of the first ticket key in its branch name or title
     /// (`feature/bau-142-x` → `BAU`), `None` if there is none.

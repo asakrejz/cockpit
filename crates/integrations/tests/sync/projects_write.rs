@@ -896,3 +896,70 @@ async fn creating_a_project_without_the_right_names_the_right() {
 }
 
 use cockpit_integrations::Error;
+
+#[tokio::test]
+async fn github_projects_reads_and_writes_the_project_status_override() {
+    let s = project_server().await;
+    let mut services = svc(&s);
+    let Some(TicketService::GitHubProjects(projects)) = &mut services.tickets else {
+        panic!("GitHub Projects service")
+    };
+    projects.status_overrides =
+        serde_json::from_str(r#"{"acme/3":{"In Progress":"Review", "Todo":"InProgress"}}"#)
+            .unwrap();
+    let (ws, _) = sync(&services, &Workspace::default(), NOW_MS).await;
+    assert_eq!(ws.item(ISSUE).unwrap().status, TicketStatus::Review);
+    let write = plan(
+        &ws,
+        Action::SetStatus {
+            item: ISSUE.into(),
+            status: TicketStatus::InProgress,
+        },
+        &targets(),
+    )
+    .unwrap()
+    .unwrap();
+    assert!(matches!(write,
+        Outbound::Ticket(TicketCall::GitHubProjects(ProjectsCall::Field {
+            value: Some(FieldInput::Select(ref id)), ..
+        })) if id == "s_todo"
+    ));
+}
+
+#[tokio::test]
+async fn creating_an_issue_does_not_ignore_an_unavailable_mapped_column() {
+    let s = project_server().await;
+    let mut services = svc(&s);
+    let Some(TicketService::GitHubProjects(projects)) = &mut services.tickets else {
+        panic!("GitHub Projects service")
+    };
+    projects.status_overrides =
+        serde_json::from_str(r#"{"acme/3":{"Unavailable":"Review"}}"#).unwrap();
+    let (ws, _) = sync(&services, &Workspace::default(), NOW_MS).await;
+    assert!(
+        !ws.project_start_statuses("PVT_acme3")
+            .contains(&TicketStatus::Review)
+    );
+    let ticket = cockpit_core::NewTicket {
+        project: "PVT_acme3".into(),
+        repo: Some("acme/app".into()),
+        title: "Test ticket".into(),
+        status: Some(TicketStatus::Review),
+        ..Default::default()
+    };
+    assert!(matches!(
+        services
+            .tickets
+            .as_ref()
+            .unwrap()
+            .create(&ticket, &ws)
+            .await,
+        Err(cockpit_integrations::Error::Coded(_))
+    ));
+    assert!(
+        !calls(&s)
+            .await
+            .iter()
+            .any(|(_, path, _)| path == "/repos/acme/app/issues")
+    );
+}
