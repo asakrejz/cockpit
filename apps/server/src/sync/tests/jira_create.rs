@@ -393,3 +393,53 @@ async fn a_closed_sprint_or_one_without_id_never_reaches_jira() {
     }
     assert!(j.received_requests().await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn creating_from_a_pull_request_books_the_link_and_rejects_a_second_post() {
+    use cockpit_core::{Action, Actor, Loaded, Outcome, PrKey, Remote, Source, SourceData};
+    let j = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/rest/api/3/issue"))
+        .respond_with(
+            ResponseTemplate::new(201).set_body_json(json!({"id":"10500","key":"WEB-42"})),
+        )
+        .expect(1)
+        .mount(&j)
+        .await;
+    let state = jira_state(&j.uri());
+    let pr = PrKey::new("acme/app", 71);
+    let mut review = cockpit_core::demo::workspace().reviews.remove(0);
+    review.repo = pr.repo.clone();
+    review.number = pr.number;
+    review.ticket_key = None;
+    review.branch = "fix/export".into();
+    review.title = "Repair export".into();
+    review.description.clear();
+    state
+        .local_apply(
+            Action::SyncRemote {
+                remote: Remote {
+                    sources: vec![SourceData {
+                        source: Source::GitHub,
+                        outcome: Outcome::Loaded(Loaded {
+                            reviews: vec![review],
+                            ..Default::default()
+                        }),
+                    }],
+                },
+            },
+            Actor::System,
+        )
+        .await
+        .expect("seed a review without calling GitHub");
+    let mut request = create("Repair export");
+    request["CreateTicket"]["from_pr"] = serde_json::to_value(&pr).unwrap();
+    let (status, body) = action(&state, request.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (ws, _) = snapshot(&state).await;
+    assert_eq!(ws.ticket_of_pr(&pr).unwrap().key, "WEB-42");
+    let (status, body) = action(&state, request).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.contains("core_action.err_pr_has_ticket"), "{body}");
+    assert_eq!(j.received_requests().await.unwrap().len(), 1);
+}

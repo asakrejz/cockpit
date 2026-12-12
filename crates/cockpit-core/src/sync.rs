@@ -253,7 +253,7 @@ fn merge_reviews(ws: &mut Workspace, loaded: &Loaded, changes: &mut Vec<Change>)
     let mut merged: Vec<Review> = Vec::new();
     for r in &loaded.reviews {
         let previous = by_number.iter().position(|o| o.key().same(&r.key()));
-        let review = match previous {
+        let mut review = match previous {
             Some(i) => merge_review(by_number.remove(i), r, changes),
             None => {
                 // Number already taken locally (for example by sample data): the service wins.
@@ -261,6 +261,19 @@ fn merge_reviews(ws: &mut Workspace, loaded: &Loaded, changes: &mut Vec<Change>)
                 r.clone()
             }
         };
+        // A PR can drop out of a bounded sync and later return. Its qualified key on the
+        // locally linked ticket preserves the relationship even while the review is absent.
+        if review.ticket_key.is_none() && !review.repo.is_empty() {
+            let key = review.key();
+            let mut linked = ws.items.iter().filter(|item| {
+                item.is_ticket() && item.pr.as_ref().is_some_and(|pr| pr.key() == key)
+            });
+            if let Some(ticket) = linked.next()
+                && linked.next().is_none()
+            {
+                review.ticket_key = Some(ticket.key.clone());
+            }
+        }
         merged.push(review);
     }
     // New reviews to the front, existing ones in their place: simply before the rest.

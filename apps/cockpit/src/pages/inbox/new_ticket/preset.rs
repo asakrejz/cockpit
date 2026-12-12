@@ -2,8 +2,8 @@
 //! [`NewTicketRequest::open`]; the [`super::NewTicketDialog`] mounted on that page takes the
 //! request and opens.
 
-use cockpit_core::Sprint;
 use cockpit_core::pr_ticket::TicketText;
+use cockpit_core::{PrKey, Sprint};
 use leptos::prelude::*;
 
 /// What the dialog starts with. A `None` leaves that part of the dialog as it is.
@@ -13,6 +13,8 @@ pub struct NewTicketPreset {
     pub project: Option<String>,
     /// Title and description.
     pub text: Option<TicketText>,
+    /// The review that will be linked in Cockpit when creation succeeds.
+    pub from_pr: Option<PrKey>,
     /// The sprint, taken only together with `project` and only where the provider plans in
     /// sprints; `None` is the backlog.
     pub sprint: Option<Sprint>,

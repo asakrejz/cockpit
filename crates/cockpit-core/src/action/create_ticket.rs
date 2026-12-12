@@ -74,6 +74,27 @@ impl Workspace {
         if new.priority.is_some() && !caps.set_priority {
             return Err(ActionError::NotOffered);
         }
+        if let Some(pr) = &new.from_pr {
+            if pr.number == 0 || !crate::repo_name_valid(&pr.repo) {
+                return Err(ActionError::InvalidInput);
+            }
+            let review = self
+                .review(pr)
+                .filter(|review| review.key() == *pr)
+                .ok_or_else(|| ActionError::UnknownReview(pr.clone()))?;
+            if !review.lacks_ticket()
+                || self.items.iter().any(|item| {
+                    item.is_ticket()
+                        && (review.belongs_to(&item.key)
+                            || item.pr.as_ref().is_some_and(|linked| linked.key() == *pr)
+                            || item.project.as_ref().is_some_and(|project| {
+                                project.linked_prs.iter().any(|linked| linked == pr)
+                            }))
+                })
+            {
+                return Err(ActionError::PullRequestHasTicket(pr.clone()));
+            }
+        }
         Ok(new)
     }
 
@@ -87,7 +108,8 @@ impl Workspace {
         let new = self.checked_new_ticket(new, provider)?;
         // The provider has to say yes first: without its answer there is nothing to show.
         let created = new.created.clone().ok_or(ActionError::NeedsBackend)?;
-        match (provider, created) {
+        let (id, key) = created.item();
+        let mut notes = match (provider, created) {
             (TicketProvider::Jira, CreatedTicket::Jira(created)) => {
                 self.book_jira_ticket(&new, &created, at_ms)
             }
@@ -98,7 +120,22 @@ impl Workspace {
                 self.book_open_project_ticket(&new, &created, at_ms)
             }
             _ => Err(ActionError::InvalidInput),
+        }?;
+        if let Some(pr) = new.from_pr {
+            // The review was checked before booking and the newly inserted ticket has no PR.
+            // Neither can change between the checks and this link.
+            self.link_pr(&id, &pr)
+                .map_err(|_| ActionError::PullRequestHasTicket(pr.clone()))?;
+            notes.push(Note::coded(
+                Target::Item(id),
+                msg!(
+                    CoreActionLogTicketLinkedFromPr,
+                    key = key,
+                    pr = pr.to_string()
+                ),
+            ));
         }
+        Ok(notes)
     }
 
     fn book_jira_ticket(

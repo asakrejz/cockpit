@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{OpenProjectRef, Person, Priority, Sprint, TicketStatus};
+use crate::model::{OpenProjectRef, Person, PrKey, Priority, Sprint, TicketStatus};
 use crate::project::CreatedIssue;
 
 mod fields;
@@ -49,6 +49,9 @@ pub struct NewTicket {
     /// `owner/name` of the repository the issue is created in, where the provider needs one.
     #[serde(default)]
     pub repo: Option<String>,
+    /// The review the ticket was created from, linked only in Cockpit after confirmation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_pr: Option<PrKey>,
     /// The provider's answer. Filled in by the backend after the provider has answered; a value
     /// sent by the browser is dropped.
     #[serde(default)]

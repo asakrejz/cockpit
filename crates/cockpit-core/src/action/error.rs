@@ -7,6 +7,8 @@ use super::*;
 pub enum ActionError {
     UnknownItem(String),
     UnknownReview(PrKey),
+    /// A pull request already refers to a ticket, so do not create another.
+    PullRequestHasTicket(PrKey),
     UnknownSuggestion(String),
     UnknownComment(String),
     /// No ticket with this key.
@@ -74,6 +76,9 @@ impl ActionError {
             ActionError::UnknownItem(id) => msg!(CoreActionErrUnknownItem, id = id),
             ActionError::UnknownReview(n) => {
                 msg!(CoreActionErrUnknownReview, review = n.to_string())
+            }
+            ActionError::PullRequestHasTicket(pr) => {
+                msg!(CoreActionErrPrHasTicket, pr = pr.to_string())
             }
             ActionError::UnknownSuggestion(id) => msg!(CoreActionErrUnknownSuggestion, id = id),
             ActionError::UnknownComment(id) => msg!(CoreActionErrUnknownComment, id = id),

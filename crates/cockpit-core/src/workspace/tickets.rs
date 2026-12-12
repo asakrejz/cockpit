@@ -192,7 +192,7 @@ impl Workspace {
 
     /// Links a ticket with a pull request. The ticket gets the pull request (and,
     /// if it has none yet, the branch), the review gets the ticket.
-    pub(super) fn link_pr(
+    pub(crate) fn link_pr(
         &mut self,
         ticket_id: &str,
         number: impl Into<PrKey>,

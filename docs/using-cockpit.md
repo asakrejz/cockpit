@@ -121,9 +121,10 @@ named when you create the ticket.
 
 **From a pull request.** On the Pull requests page, a pull request that belongs to no ticket and names none in its branch
 or title shows "Create ticket" (with the ticket provider connected). It opens the same dialog with the title and description of the
-pull request; the project is the one planning would show (Jira), else the first in the list. Nothing is written to GitHub, and the new
-ticket is **not** linked to the pull request: put its key into the title or description of the pull request on GitHub, and
-Cockpit links the two after a sync. Until then the button stays, so check the inbox before you create a second ticket.
+pull request; the project is the one planning would show (Jira), else the first in the list. After the provider confirms
+creation, Cockpit links the new ticket to that pull request locally and replaces the button with "Open ticket". It does
+not edit the pull request on GitHub. Cockpit checks again before creating the ticket, in case the pull request acquired
+a ticket while the dialog was open.
 
 ## People per source and "My team"
 

@@ -53,6 +53,7 @@ fn offered(
 pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> impl IntoView {
     let open = RwSignal::new(false);
     let sending = RwSignal::new(false);
+    let from_pr = RwSignal::new(None::<cockpit_core::PrKey>);
     let problem = RwSignal::new(None::<String>);
     let caps = Memo::new(move |_| store.ticket_capabilities());
     let creation = Memo::new(move |_| caps.get().create.unwrap_or(NO_CREATION));
@@ -73,6 +74,11 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
             return;
         }
         let Some(preset) = request.take() else { return };
+        if let Some(pr) = &preset.from_pr {
+            repo.set(pr.repo.clone());
+        }
+        from_pr.set(preset.from_pr);
+        problem.set(None);
         if let Some(key) = preset.project {
             choices.start(&key, preset.sprint);
             project.set(key);
@@ -204,6 +210,7 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
         let (c, can) = (creation.get_untracked(), caps.get_untracked());
         let ticket = NewTicket {
             provider: Some(provider),
+            from_pr: from_pr.get_untracked(),
             project: project.get_untracked(),
             issue_type: c.issue_types.then(|| issue_type.get_untracked()),
             title: summary.get_untracked(),
@@ -244,6 +251,7 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
             match result {
                 Ok(()) => {
                     open.set(false);
+                    from_pr.set(None);
                     required.clear();
                     summary.set(String::new());
                     description.set(String::new());
@@ -261,7 +269,11 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
         move || caps.with(|c| c.moves_between_sprints() || c.assign.is_some() || c.set_priority);
     view! {
         <Show when=move || button && store.can_create_ticket()>
-            <Button size=ControlSize::Small on_click=move |_| open.set(true)>
+            <Button size=ControlSize::Small on_click=move |_| {
+                from_pr.set(None);
+                problem.set(None);
+                open.set(true);
+            }>
                 {t!(InboxNewTicketButton)}
             </Button>
         </Show>
@@ -301,6 +313,9 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
                     {move || t!(InboxNewTicketHint, provider = provider_name())}
                     {move || has_choices().then(|| format!(" {}", t!(InboxNewTicketHintOptional)))}
                 </p>
+                {move || from_pr.get().map(|pr| view! {
+                    <p class="t-footnote t-secondary">{t!(InboxNewTicketFromPr, pr = pr.to_string())}</p>
+                })}
                 <Select
                     options=Signal::derive(move || projects.get())
                     value=project
