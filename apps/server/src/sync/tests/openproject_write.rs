@@ -190,20 +190,24 @@ async fn a_refused_step_keeps_the_work_package_runs_the_others_and_is_named() {
         .mount(&op)
         .await;
     let (status, body) = action(&st, new_work_package()).await;
-    assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let answer: cockpit_core::api::ActionResponse = serde_json::from_str(&body).unwrap();
+    let warning =
+        serde_json::to_string(&answer.warning.expect("a partial success warning")).unwrap();
     for part in [
         "inbox_new_ticket.incomplete",
         "OP-205",
         "inbox_new_ticket.sprint_failed",
         "Version is invalid.",
     ] {
-        assert!(body.contains(part), "{part}: {body}");
+        assert!(warning.contains(part), "{part}: {body}");
     }
     assert!(
-        !body.contains("assignee_failed") && !body.contains("priority_failed"),
+        !warning.contains("assignee_failed") && !warning.contains("priority_failed"),
         "{body}"
     );
-    let (ws, _) = snapshot(&st).await;
+    let (ws, revision) = snapshot(&st).await;
+    assert_eq!(answer.revision, revision);
     let item = ws.item_by_key("OP-205").expect("the work package stays");
     assert!(item.open_sprint().is_none());
     assert!(item.owner.me);

@@ -323,18 +323,22 @@ async fn a_refused_step_keeps_the_ticket_runs_the_others_and_is_named() {
     .await;
     let state = jira_state(&j.uri());
     let (status, body) = action(&state, create_with(planned_sprint(), ada(), json!("High"))).await;
-    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    assert_eq!(status, StatusCode::OK);
+    let answer: cockpit_core::api::ActionResponse = serde_json::from_str(&body).unwrap();
+    let warning =
+        serde_json::to_string(&answer.warning.expect("a partial success warning")).unwrap();
     for part in [
         "inbox_new_ticket.incomplete",
         "WEB-42",
         "inbox_new_ticket.sprint_failed",
         "Sprint is not on this board",
     ] {
-        assert!(body.contains(part), "{part}: {body}");
+        assert!(warning.contains(part), "{part}: {body}");
     }
-    assert!(!body.contains("assignee_failed"), "{body}");
-    assert!(!body.contains("priority_failed"), "{body}");
-    let (ws, _) = snapshot(&state).await;
+    assert!(!warning.contains("assignee_failed"), "{body}");
+    assert!(!warning.contains("priority_failed"), "{body}");
+    let (ws, revision) = snapshot(&state).await;
+    assert_eq!(answer.revision, revision);
     let ticket = ws.item_by_key("WEB-42").expect("the ticket stays");
     assert!(ticket.open_sprint().is_none());
     assert_eq!(ticket.owner.name, "Ada Lovelace");

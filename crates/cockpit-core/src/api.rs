@@ -45,6 +45,9 @@ pub struct ActionResponse {
     pub revision: u64,
     /// Number of new log entries.
     pub logged: usize,
+    /// The action succeeded, but some optional follow-up changes did not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warning: Option<cockpit_i18n::Msg>,
 }
 
 /// Response to `POST /api/sync` („sync now“).

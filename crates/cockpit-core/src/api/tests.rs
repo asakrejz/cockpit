@@ -18,6 +18,14 @@ fn request_has_the_documented_form() {
 }
 
 #[test]
+fn action_response_without_a_warning_keeps_its_wire_shape() {
+    let json = r#"{"revision":3,"logged":1}"#;
+    let answer: ActionResponse = serde_json::from_str(json).unwrap();
+    assert!(answer.warning.is_none());
+    assert_eq!(serde_json::to_string(&answer).unwrap(), json);
+}
+
+#[test]
 fn event_without_entries_is_readable() {
     let e: ServerEvent = serde_json::from_str(r#"{"revision":3}"#).unwrap();
     assert_eq!(e.revision, 3);

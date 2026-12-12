@@ -20,7 +20,7 @@ impl AppState {
     ///
     /// The chosen iteration, assignee and priority are set one after another once the ticket is
     /// booked. A step that fails leaves the ticket as it is, the other steps still run, and the
-    /// error names every step that failed.
+    /// success response carries a warning naming every step that failed.
     pub(crate) async fn ticket_create_flow(
         &self,
         action: Action,
@@ -99,15 +99,14 @@ impl AppState {
                 }
             }
         }
-        if failed.is_empty() {
-            Ok(answer)
-        } else {
-            Err(ActionFailure::Service(msg!(
+        if !failed.is_empty() {
+            answer.warning = Some(msg!(
                 InboxNewTicketIncomplete,
                 key = key,
                 steps = ArgValue::joined(failed, " ")
-            )))
+            ));
         }
+        Ok(answer)
     }
 
     /// One choice on the ticket the provider has just created, on the course of any action: the

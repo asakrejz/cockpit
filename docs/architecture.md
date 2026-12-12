@@ -141,7 +141,7 @@ All routes live under `/api`; see [security.md](security.md) for the request che
 |-------|---------|
 | `GET /api/health` | `{status, version, connections, sign_in, sync, endpoint, container, agent, env_file, config_files, unreadable_state}`; per connection only yes/no |
 | `GET /api/workspace` | state as JSON (shape of `cockpit_core::persist`, plus `revision`) |
-| `POST /api/actions` | body `{"action": <Action>}`; applied as the user. Answer `{revision, summary, logged}`; a rejected action is `422` (unknown shape `400`) with `{"error": "…"}`; a failed outward call is `502` |
+| `POST /api/actions` | body `{"action": <Action>}`; applied as the user. Answer `{revision, logged}`, with an optional `warning` when a ticket was created but a follow-up failed; a rejected action is `422` (unknown shape `400`) with `{"error": "…"}`; a failed outward call is `502` |
 | `POST /api/sync` | "sync now" with Jira and GitHub. Answer `{active, revision, logged}`; `active: false` when no source is set up |
 | `GET /api/events` | server-sent events: first the current revision, then one event per action with the new revision and new log entries, plus keep-alive |
 | `GET /api/jira/attachment/{id}`, `GET /api/jira/attachment/{id}/thumbnail` | the bytes of an attachment of a synced ticket, read with the server's own key; rules in [security.md](security.md#jira-attachments-get-apijiraattachmentid) |

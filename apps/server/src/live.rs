@@ -178,6 +178,7 @@ impl Live {
         Ok(ActionResponse {
             revision,
             logged: applied.logged,
+            warning: None,
         })
     }
 

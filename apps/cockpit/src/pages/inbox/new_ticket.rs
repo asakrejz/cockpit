@@ -52,6 +52,8 @@ fn offered(
 #[component]
 pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> impl IntoView {
     let open = RwSignal::new(false);
+    let sending = RwSignal::new(false);
+    let problem = RwSignal::new(None::<String>);
     let caps = Memo::new(move |_| store.ticket_capabilities());
     let creation = Memo::new(move |_| caps.get().create.unwrap_or(NO_CREATION));
     let projects = RwSignal::new(Vec::<(String, String)>::new());
@@ -67,6 +69,9 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
 
     let request = preset::NewTicketRequest::of_app();
     Effect::new(move |_| {
+        if sending.get() {
+            return;
+        }
         let Some(preset) = request.take() else { return };
         if let Some(key) = preset.project {
             choices.start(&key, preset.sprint);
@@ -184,7 +189,9 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
 
     let ready = move || {
         let c = creation.get();
-        !project.with(String::is_empty)
+        !sending.get()
+            && store.can_create_ticket()
+            && !project.with(String::is_empty)
             && !summary.with(|s| s.trim().is_empty())
             && (!c.issue_types || !issue_type.with(String::is_empty))
             && (!c.repository || !repo.with(|r| r.trim().is_empty()))
@@ -195,7 +202,7 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
             return;
         };
         let (c, can) = (creation.get_untracked(), caps.get_untracked());
-        let _ = store.dispatch(Action::CreateTicket(Box::new(NewTicket {
+        let ticket = NewTicket {
             provider: Some(provider),
             project: project.get_untracked(),
             issue_type: c.issue_types.then(|| issue_type.get_untracked()),
@@ -226,12 +233,27 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
                 .repository
                 .then(|| repo.get_untracked().trim().to_string()),
             ..NewTicket::default()
-        })));
-        required.clear();
-        summary.set(String::new());
-        description.set(String::new());
-        choices.reset();
-        open.set(false);
+        };
+        sending.set(true);
+        problem.set(None);
+        spawn_local(async move {
+            let result = store.submit(Action::CreateTicket(Box::new(ticket))).await;
+            if sending.is_disposed() {
+                return;
+            }
+            match result {
+                Ok(()) => {
+                    open.set(false);
+                    required.clear();
+                    summary.set(String::new());
+                    description.set(String::new());
+                    choices.reset();
+                }
+                Err(CallError::Unreachable) => problem.set(Some(t!(InboxNewTicketUnconfirmed))),
+                Err(e) => problem.set(Some(e.message())),
+            }
+            sending.set(false);
+        });
     };
     let markdown = Memo::new(move |_| caps.with(|c| c.markdown));
     let provider_name = move || store.ticket_provider().unwrap_or_default().source().label();
@@ -246,20 +268,35 @@ pub fn NewTicketDialog(store: Store, #[prop(default = true)] button: bool) -> im
         <Dialog
             open=open
             title=t!(InboxNewTicketTitle)
+            dismiss_disabled=Signal::derive(move || sending.get())
             footer=move || {
                 view! {
-                    <Button on_click=move |_| open.set(false)>{t!(InboxNewTicketCancel)}</Button>
+                    <Button
+                        disabled=Signal::derive(move || sending.get())
+                        on_click=move |_| open.set(false)
+                    >
+                        {t!(InboxNewTicketCancel)}
+                    </Button>
                     <Button
                         variant=ButtonStyle::BorderedProminent
                         disabled=Signal::derive(move || !ready())
                         on_click=create
                     >
-                        {t!(InboxNewTicketCreate)}
+                        {move || if sending.get() {
+                            t!(InboxNewTicketCreating)
+                        } else {
+                            t!(InboxNewTicketCreate)
+                        }}
                     </Button>
                 }
             }
         >
-            <div class="ui-vstack ui-gap-12">
+            {move || problem.get().map(|message| view! {
+                <p class="ui-hint ck-problem" role="alert">
+                    {message} " " {t!(InboxNewTicketCheckBeforeRetry)}
+                </p>
+            })}
+            <div class="ui-vstack ui-gap-12" inert=move || sending.get()>
                 <p class="t-footnote t-secondary">
                     {move || t!(InboxNewTicketHint, provider = provider_name())}
                     {move || has_choices().then(|| format!(" {}", t!(InboxNewTicketHintOptional)))}
