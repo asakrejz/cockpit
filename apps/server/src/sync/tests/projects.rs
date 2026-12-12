@@ -502,3 +502,97 @@ async fn creating_a_project_checks_its_input_and_explains_a_missing_right() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(g.received_requests().await.unwrap().len(), before);
 }
+
+#[tokio::test]
+async fn a_failed_starting_column_keeps_the_issue_in_the_project() {
+    use cockpit_core::api::ActionResponse;
+    let g = projects_server().await;
+    rest(
+        &g,
+        "POST",
+        "/repos/acme/app/issues",
+        201,
+        r#"{"number":99,"node_id":"I_99","html_url":"https://github.com/acme/app/issues/99"}"#,
+    )
+    .await;
+    graphql(
+        &g,
+        "addProjectV2ItemById",
+        r#"{"data":{"addProjectV2ItemById":{"item":{"id":"PVTI_99"}}}}"#,
+    )
+    .await;
+    graphql(
+        &g,
+        "updateProjectV2ItemFieldValue",
+        r#"{"errors":[{"message":"Column is unavailable"}]}"#,
+    )
+    .await;
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
+    sync(&st).await;
+    let (status, body) = action(
+        &st,
+        json!({"CreateTicket":{
+            "project":"PVT_acme3","repo":"acme/app","title":"Export", "status":"InProgress"
+        }}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let answer: ActionResponse = serde_json::from_str(&body).unwrap();
+    let warning = answer.warning.unwrap().render(cockpit_i18n::Lang::En);
+    assert!(warning.contains("acme/app#99 was created"), "{warning}");
+    assert!(warning.contains("Starting column not set"), "{warning}");
+    let (ws, revision) = snapshot(&st).await;
+    assert_eq!(answer.revision, revision);
+    let issue = ws.item_by_key("acme/app#99").unwrap();
+    assert_eq!(issue.project.as_ref().unwrap().item_id, "PVTI_99");
+    assert!(issue.project.as_ref().unwrap().status_option.is_none());
+    assert_eq!(issue.status, cockpit_core::TicketStatus::Open);
+    let posts = g
+        .received_requests()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|r| r.method.as_str() == "POST" && r.url.path() == "/repos/acme/app/issues")
+        .count();
+    assert_eq!(posts, 1);
+}
+
+#[tokio::test]
+async fn a_failed_project_add_names_the_existing_issue_without_booking_it() {
+    let g = projects_server().await;
+    rest(
+        &g,
+        "POST",
+        "/repos/acme/app/issues",
+        201,
+        r#"{"number":99,"node_id":"I_99","html_url":"https://github.com/acme/app/issues/99"}"#,
+    )
+    .await;
+    graphql(
+        &g,
+        "addProjectV2ItemById",
+        r#"{"errors":[{"message":"Project is unavailable"}]}"#,
+    )
+    .await;
+    let st = state(
+        project_sources(&g.uri(), TicketProvider::GitHubProjects),
+        true,
+    );
+    sync(&st).await;
+    let (status, body) = action(
+        &st,
+        json!({"CreateTicket":{
+            "project":"PVT_acme3","repo":"acme/app","title":"Export"
+        }}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
+    let error: cockpit_core::api::ErrorBody = serde_json::from_str(&body).unwrap();
+    let text = error.in_lang(cockpit_i18n::Lang::En);
+    assert!(text.contains("GitHub created acme/app#99"), "{text}");
+    assert!(text.contains("do not create it again"), "{text}");
+    assert!(snapshot(&st).await.0.item_by_key("acme/app#99").is_none());
+}

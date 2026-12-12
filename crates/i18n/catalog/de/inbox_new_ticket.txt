@@ -26,3 +26,4 @@ inbox_new_ticket.sprint_failed = Sprint nicht gesetzt: {error}.
 inbox_new_ticket.assignee_failed = Zuweisung nicht gesetzt: {error}.
 inbox_new_ticket.priority_failed = Priorität nicht gesetzt: {error}.
 inbox_new_ticket.from_pr = Cockpit verknüpft das neue Ticket mit {pr}, ohne den Pull Request zu ändern.
+inbox_new_ticket.column_failed = Startspalte nicht gesetzt: {error}.

@@ -60,10 +60,13 @@ impl AppState {
         inner
             .written
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let (item, key) = made.item();
+        let (item, key) = made.ticket.item();
         let steps = follow_ups(&new, &item);
+        let mut failed: Vec<_> = made.initial_status_warning.into_iter().collect();
         let done = NewTicket {
-            created: Some(made),
+            // The chosen column is not confirmed when the provider rejected the write.
+            status: if failed.is_empty() { new.status } else { None },
+            created: Some(made.ticket),
             ..new
         };
         let mut answer = match self
@@ -80,7 +83,6 @@ impl AppState {
             Err(LiveError::Save(m)) => return Err(ActionFailure::Save(m)),
         };
 
-        let mut failed: Vec<Msg> = Vec::new();
         for step in steps {
             match self.new_ticket_step(&services, &step).await {
                 Ok(Some(next)) => {

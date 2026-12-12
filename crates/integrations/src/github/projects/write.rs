@@ -7,16 +7,24 @@
 //!
 //! A refusal is reported as the missing right ([`Error::MissingRight`]); nothing here deletes.
 
-use cockpit_core::project::DEFAULT_COLUMNS;
+use cockpit_core::project::{DEFAULT_COLUMNS, issue_key};
 use cockpit_core::{
     CreatedIssue, FieldInput, ProjectOrigin, ProjectRef, ProjectSummary, Right, SelectOption,
     TicketStatus,
 };
+use cockpit_i18n::msg;
 use serde_json::{Value, json};
 
 use super::queries;
 use crate::Error;
 use crate::github::client::GitHubClient;
+
+/// The issue is in the project; the requested column may have failed separately.
+#[derive(Debug)]
+pub struct ProjectIssueCreation {
+    pub issue: CreatedIssue,
+    pub status_error: Option<Error>,
+}
 
 /// Who an issue is assigned to.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -261,8 +269,8 @@ impl GitHubClient {
     }
 
     /// Creates an issue (REST), adds it to the project (GraphQL) and, if given, sets its status
-    /// (`(field ID, option ID)`). Two calls at GitHub: if the second fails the issue exists and the
-    /// error says which right the project step needed.
+    /// (`(field ID, option ID)`). If adding the issue fails, the error names the issue that
+    /// already exists. A column failure leaves a usable issue in the project.
     pub async fn create_issue_in_project(
         &self,
         project_id: &str,
@@ -270,7 +278,7 @@ impl GitHubClient {
         title: &str,
         body: &str,
         status: Option<(&str, &str)>,
-    ) -> Result<CreatedIssue, Error> {
+    ) -> Result<ProjectIssueCreation, Error> {
         if !cockpit_core::repo_name_valid(repo) {
             return Err(Error::Config(format!("not a repo: {repo}")));
         }
@@ -288,32 +296,47 @@ impl GitHubClient {
             .and_then(|n| u32::try_from(n).ok())
             .ok_or_else(|| Error::Response("no issue number in the answer".into()))?;
         let content_id = issue["node_id"].as_str().unwrap_or_default().to_string();
+        let after_create = |error: Error| {
+            Error::Coded(msg!(
+                IntegrationsProjectsIssueNotAdded,
+                issue = issue_key(repo, number),
+                error = error.msg()
+            ))
+        };
         let data = self
             .mutate(
                 queries::ADD_ITEM,
                 json!({ "project": project_id, "content": content_id }),
                 Right::ProjectsWrite,
             )
-            .await?;
+            .await
+            .map_err(after_create)?;
         let item_id = data["addProjectV2ItemById"]["item"]["id"]
             .as_str()
-            .ok_or_else(|| Error::Response("no item in the answer".into()))?
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| after_create(Error::Response("no item in the answer".into())))?
             .to_string();
-        if let Some((field, option)) = status {
+        let status_error = if let Some((field, option)) = status {
             self.set_field(
                 project_id,
                 &item_id,
                 field,
                 Some(&FieldInput::Select(option.to_string())),
             )
-            .await?;
-        }
-        Ok(CreatedIssue {
-            repo: repo.to_string(),
-            number,
-            content_id,
-            item_id,
-            url: issue["html_url"].as_str().unwrap_or_default().to_string(),
+            .await
+            .err()
+        } else {
+            None
+        };
+        Ok(ProjectIssueCreation {
+            issue: CreatedIssue {
+                repo: repo.to_string(),
+                number,
+                content_id,
+                item_id,
+                url: issue["html_url"].as_str().unwrap_or_default().to_string(),
+            },
+            status_error,
         })
     }
 

@@ -63,3 +63,4 @@ integrations.openproject_several_assignees = In OpenProject several people are c
 integrations.openproject_bad_type = Invalid work package type: {id}
 integrations.openproject_no_type = The OpenProject project {project} has no work package type "{name}"
 integrations.openproject_create_bad_fields = A required field is empty or is not one that OpenProject takes from here
+integrations.projects_issue_not_added = GitHub created {issue} but could not confirm adding it to the project. Open the existing issue and add it if it is missing; do not create it again. {error}

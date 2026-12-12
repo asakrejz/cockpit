@@ -213,8 +213,11 @@ async fn creating_sends_subject_description_type_and_the_fields_and_books_the_an
         .create(&new_ticket(fields), &Workspace::default())
         .await
         .unwrap();
-    assert_eq!(made.item(), ("op-205".to_string(), "OP-205".to_string()));
-    let CreatedTicket::OpenProject(made) = &made else {
+    assert_eq!(
+        made.ticket.item(),
+        ("op-205".to_string(), "OP-205".to_string())
+    );
+    let CreatedTicket::OpenProject(made) = &made.ticket else {
         panic!("not an OpenProject answer: {made:?}");
     };
     assert_eq!(made.key, "OP-205");

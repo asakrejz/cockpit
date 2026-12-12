@@ -63,3 +63,4 @@ integrations.openproject_several_assignees = In OpenProject heißen mehrere Pers
 integrations.openproject_bad_type = Ungültiger Typ für ein Arbeitspaket: {id}
 integrations.openproject_no_type = Das OpenProject-Projekt {project} hat keinen Typ „{name}“
 integrations.openproject_create_bad_fields = Ein Pflichtfeld ist leer oder gehört zu denen, die OpenProject von hier nicht annimmt
+integrations.projects_issue_not_added = GitHub hat {issue} angelegt, aber das Hinzufügen zum Projekt nicht bestätigt. Öffne das vorhandene Issue und füge es hinzu, falls es fehlt. Lege es nicht erneut an. {error}

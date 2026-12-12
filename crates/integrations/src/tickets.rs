@@ -9,7 +9,7 @@ use std::future::Future;
 
 use cockpit_core::api::{IssueType, RequiredField, TicketProject};
 use cockpit_core::{Action, CreatedTicket, Item, Loaded, NewTicket, Person, Sprint, Workspace};
-use cockpit_i18n::msg;
+use cockpit_i18n::{Msg, msg};
 
 use crate::Error;
 use crate::outbound::PlanError;
@@ -21,6 +21,22 @@ mod openproject;
 pub use github_projects::{ProjectsCall, ProjectsService};
 pub use jira::{JiraCall, JiraService};
 pub use openproject::{OpenProjectAssignee, OpenProjectCall, OpenProjectService};
+
+/// A ticket confirmed by the provider, with any failure to apply the initial status.
+#[derive(Debug)]
+pub struct TicketCreation {
+    pub ticket: CreatedTicket,
+    pub initial_status_warning: Option<Msg>,
+}
+
+impl From<CreatedTicket> for TicketCreation {
+    fn from(ticket: CreatedTicket) -> Self {
+        Self {
+            ticket,
+            initial_status_warning: None,
+        }
+    }
+}
 
 /// The surface of a ticket module. The implementing type is the module with its connection;
 /// planning needs none.
@@ -91,7 +107,7 @@ pub trait TicketProvider {
         &self,
         new: &NewTicket,
         known: &Workspace,
-    ) -> impl Future<Output = Result<CreatedTicket, Error>> + Send;
+    ) -> impl Future<Output = Result<TicketCreation, Error>> + Send;
 }
 
 /// What the lookup of assignable people asks about; a provider takes the part it needs
@@ -231,7 +247,11 @@ impl TicketService {
     }
 
     /// See [`TicketProvider::create`].
-    pub async fn create(&self, new: &NewTicket, known: &Workspace) -> Result<CreatedTicket, Error> {
+    pub async fn create(
+        &self,
+        new: &NewTicket,
+        known: &Workspace,
+    ) -> Result<TicketCreation, Error> {
         match self {
             TicketService::Jira(j) => j.create(new, known).await,
             TicketService::GitHubProjects(p) => p.create(new, known).await,

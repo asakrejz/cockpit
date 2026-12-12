@@ -8,7 +8,7 @@ use cockpit_core::{
 };
 use cockpit_i18n::msg;
 
-use super::{AssignScope, Iterations, PlanInput, TicketProvider};
+use super::{AssignScope, Iterations, PlanInput, TicketCreation, TicketProvider};
 use crate::Error;
 use crate::openproject::{OpenProjectClient, version_to_sprint, work_package_id};
 use crate::outbound::PlanError;
@@ -222,7 +222,7 @@ impl TicketProvider for OpenProjectService {
         self.client.assignable_people(scope.project, query).await
     }
 
-    async fn create(&self, new: &NewTicket, _known: &Workspace) -> Result<CreatedTicket, Error> {
+    async fn create(&self, new: &NewTicket, _known: &Workspace) -> Result<TicketCreation, Error> {
         let Some(kind) = new.issue_type.as_deref() else {
             return Err(Error::Config("a work package needs a type".into()));
         };
@@ -235,6 +235,6 @@ impl TicketProvider for OpenProjectService {
                 &new.fields,
             )
             .await
-            .map(CreatedTicket::OpenProject)
+            .map(|ticket| CreatedTicket::OpenProject(ticket).into())
     }
 }
