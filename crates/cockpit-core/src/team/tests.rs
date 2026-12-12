@@ -178,19 +178,7 @@ fn sending_the_review_unblocks_the_pull_request() {
     );
 }
 
-#[test]
-fn a_finished_agent_run_is_not_stuck_before_its_pull_request_exists() {
-    let mut w = demo::workspace();
-    w.start_agent("BAU-150", direct()).unwrap();
-    // While it is still running, nothing is stuck – even if the branch only comes into being at the end.
-    assert!(stuck(&w).iter().all(|s| s.key != "BAU-150"));
-    for _ in 0..crate::agent::STEPS {
-        crate::test_support::advance(&mut w);
-    }
-    // The pushed branch waits for your approval of the pull request; that is not a block.
-    assert!(w.run("BAU-150").unwrap().is_done());
-    assert!(stuck(&w).iter().all(|s| s.key != "BAU-150"));
-}
+mod pull_requests;
 
 #[test]
 fn failed_checks_win_over_other_reasons() {

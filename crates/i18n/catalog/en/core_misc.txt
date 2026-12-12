@@ -12,6 +12,7 @@ core_misc.stuck_checks_other = The checks of {pr} have failed. {name} cannot mov
 core_misc.stuck_stopped = The agent is stopped: {reason}. Raise the limit and resume it, or cancel.
 core_misc.stuck_question = The agent asks: "{text}"
 core_misc.stuck_plan = The agent has presented a plan and waits for your approval.
+core_misc.stuck_pull_request_ready = The agent pushed a branch. Open the run to create or link its pull request.
 core_misc.stuck_agent_done = The agent is done and waits for your review of {pr}.
 core_misc.stuck_review = {name} waits for your review of {pr}.
 core_misc.stuck_no_branch_me = The ticket is in progress but has no branch yet. Create one.
