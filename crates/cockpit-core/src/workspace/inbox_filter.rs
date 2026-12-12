@@ -155,6 +155,21 @@ impl Workspace {
                 list.sort();
                 list.dedup();
                 let mut out: Vec<(String, String)> = list.into_iter().map(same).collect();
+                for provider in [
+                    crate::TicketProvider::GitHubProjects,
+                    crate::TicketProvider::OpenProject,
+                ] {
+                    for (id, name) in self.known_ticket_projects(provider) {
+                        if let Some((_, label)) = out.iter_mut().find(|(key, _)| *key == id) {
+                            if !name.is_empty() {
+                                *label = name;
+                            }
+                        } else {
+                            let label = if name.is_empty() { id.clone() } else { name };
+                            out.push((id, label));
+                        }
+                    }
+                }
                 if self
                     .items
                     .iter()

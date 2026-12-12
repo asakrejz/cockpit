@@ -273,14 +273,39 @@ impl Workspace {
         out
     }
 
-    /// Does the entry match the chosen project? Without a choice everything matches; pull requests are
-    /// always visible, since they belong to no Jira project.
-    pub fn in_project(&self, item: &Item) -> bool {
-        match (&self.jira_project, item.project()) {
-            (Some(p), Some(own)) => p == own,
-            (Some(_), None) => !item.is_ticket(),
-            (None, _) => true,
+    /// The saved project selection belongs to Jira, except for older OpenProject selections
+    /// that can still be identified by a known OpenProject identifier.
+    pub(crate) fn saved_project_scope(&self) -> Option<(Source, &str)> {
+        let project = self.jira_project.as_deref()?;
+        if self
+            .items
+            .iter()
+            .any(|i| i.source == Source::OpenProject && i.project() == Some(project))
+        {
+            Some((Source::OpenProject, project))
+        } else if crate::is_project_key(project) {
+            Some((Source::Jira, project))
+        } else {
+            None
         }
+    }
+
+    /// Saved legacy selection for this provider, if it belongs to that provider.
+    pub fn saved_project_for(&self, source: Source) -> Option<&str> {
+        self.saved_project_scope()
+            .filter(|(saved, _)| *saved == source)
+            .map(|(_, project)| project)
+    }
+
+    /// The legacy project selection affects only tickets of the provider it belongs to.
+    pub fn in_project(&self, item: &Item) -> bool {
+        Self::in_project_scope(self.saved_project_scope(), item)
+    }
+
+    pub(super) fn in_project_scope(scope: Option<(Source, &str)>, item: &Item) -> bool {
+        scope.is_none_or(|(source, project)| {
+            item.source != source || !item.is_ticket() || item.project() == Some(project)
+        })
     }
 
     /// Chooses the Jira project. `false` if nothing changes.

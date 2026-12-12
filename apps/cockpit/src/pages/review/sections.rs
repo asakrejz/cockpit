@@ -60,9 +60,9 @@ fn toggle(collapsed: RwSignal<Vec<String>>, key: &str) {
 }
 
 /// The groups for the current filter.
-fn groups(store: Store, current: Option<&PrKey>) -> Vec<ReviewGroup> {
+fn groups(store: Store) -> Vec<ReviewGroup> {
     store.ws.with(|w| {
-        let list = w.reviews_filtered(&w.review_filter, current);
+        let list = w.reviews_filtered(&w.review_filter, None, store.ticket_provider());
         group_sections(w.review_sections(&list), OWNER_GROUPS_FROM)
     })
 }
@@ -113,7 +113,7 @@ pub(super) fn list(
     collapsed: RwSignal<Vec<String>>,
     current: Option<PrKey>,
 ) -> impl IntoView {
-    let groups = groups(store, current.as_ref());
+    let groups = groups(store);
     let collapsed_now = collapsed.get();
     let sections_total: usize = groups.iter().map(|g| g.sections.len()).sum();
     // One repo only: no header at all. A filter that leaves one repo of several keeps the repo
@@ -234,7 +234,7 @@ fn query_html(selector: &str) -> Option<HtmlElement> {
 
 /// Up and down in the list: the previous or next pull request on screen. Only while the focus is
 /// in the list, so scrolling the diff stays as it is.
-pub(super) fn keys(store: Store, collapsed: RwSignal<Vec<String>>, current: Option<PrKey>) {
+pub(super) fn keys(store: Store, collapsed: RwSignal<Vec<String>>, current: Signal<Option<PrKey>>) {
     let listener = window_event_listener(ev::keydown, move |event| {
         let forward = match event.key().as_str() {
             "ArrowDown" => true,
@@ -254,7 +254,8 @@ pub(super) fn keys(store: Store, collapsed: RwSignal<Vec<String>>, current: Opti
             return;
         }
         event.prevent_default();
-        let groups = groups(store, current.as_ref());
+        let current = current.get_untracked();
+        let groups = groups(store);
         let visible = visible_keys(&groups, &collapsed.get_untracked(), current.as_ref());
         if let Some(next) = step_key(&visible, current.as_ref(), forward) {
             KEEP_FOCUS.with(|f| f.set(true));

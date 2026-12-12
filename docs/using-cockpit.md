@@ -235,12 +235,15 @@ button above the list opens a dialog:
 - **Repos:** every repo that has pull requests, grouped by owner or organization, each with its number of pull requests;
   tick an owner to choose all its repos. A search field appears when there are more than eight repos. Nothing ticked means
   all repos.
-- **GitHub Projects:** shown when GitHub Projects are connected; only pull requests that are linked to an item of the chosen
-  project (on the issue's timeline or named in it) stay.
+- **Ticket projects:** choose projects of the active ticket provider (Jira, GitHub Projects or OpenProject) to keep PRs
+  linked to those tickets. Combine this with repos to further narrow the list.
+- **Current board:** follows the selected project in Tasks instead of the saved manual repo and project selections.
+  With no single project selected, it shows PRs linked to tickets from the active provider. Switching back restores
+  the manual filter. These choices do not change what is synced. A PR opened directly by its URL can remain open in
+  the detail pane without appearing in the filtered list.
 
-**Watching repos.** Under the list a hint names the repos of the list that are not watched: there you only see pull
-requests you are involved in. Its button "Watch repos" opens a dialog that offers those repos first, then every repo the
-access can see (`GET /api/github/repos`, read only) and a field for a repo by hand. "Save" writes `[github] repos`
+**Watching repos.** "Watch repos" next to "Filter" is separate from the display filter. It offers repos from your list
+that are not already watched, then every repo your access can see (`GET /api/github/repos`, read only) and a field to add one by hand. "Save" writes `[github] repos`
 (`PUT /api/config`), and the next sync loads all open pull requests of the chosen repos.
 
 **Sections.** The list is grouped by repo: one section per `owner/name` with a header that shows the number of pull requests
@@ -252,8 +255,8 @@ With the focus in the list, ↑ and ↓ move to the previous or next pull reques
 request (`#/review/acme/app/87`, "Go to entry") opens it, expands its section if needed and scrolls the entry into view.
 
 "Apply" stores the choice with the workspace, so it is still there after a restart; "Reset" clears it. The filter only
-narrows the list: the sync still loads everything, and the review you have open stays in the list. A line under the button
-says how many repos or projects are shown and has "Show all".
+narrows the list, not the sync. A line under the button shows the current board or the number of selected repos
+and projects, together with "Show all".
 
 ## Agent runs
 

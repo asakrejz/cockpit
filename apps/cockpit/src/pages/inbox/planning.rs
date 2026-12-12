@@ -32,9 +32,11 @@ pub(super) struct Plan {
 pub(super) fn use_plan(store: Store, inbox_filter: Memo<InboxFilter>) -> Plan {
     let on = Memo::new(move |_| inbox_filter.with(|f| f.sprint == SprintView::Plan));
     let project = Memo::new(move |_| {
-        on.get()
-            .then(|| store.ws.with(|w| w.plan_project()))
-            .flatten()
+        if !on.get() {
+            return None;
+        }
+        let provider = store.ticket_provider()?;
+        store.ws.with(|w| w.plan_project(provider))
     });
     let plan = Plan {
         on,

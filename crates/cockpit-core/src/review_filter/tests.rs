@@ -24,7 +24,7 @@ fn the_default_shows_everything_of_everyone() {
     let ws = demo::seed();
     let f = ReviewFilter::default();
     assert!(f.is_default() && !f.narrows());
-    assert_eq!(ws.reviews_filtered(&f, None).len(), ws.reviews.len());
+    assert_eq!(ws.reviews_filtered(&f, None, None).len(), ws.reviews.len());
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn one_repo_keeps_only_its_pull_requests() {
         repos: vec!["ACME/Shop".into()],
         ..Default::default()
     };
-    let list = ws.reviews_filtered(&f, None);
+    let list = ws.reviews_filtered(&f, None, None);
     assert!(!list.is_empty());
     assert!(list.iter().all(|r| r.repo == demo::DEMO_REPO_SHOP));
 }
@@ -46,7 +46,7 @@ fn several_repos_are_an_or() {
         repos: vec![demo::DEMO_REPO_SHOP.into(), demo::DEMO_REPO_TOKENS.into()],
         ..Default::default()
     };
-    let repos = repos_of(&ws.reviews_filtered(&f, None));
+    let repos = repos_of(&ws.reviews_filtered(&f, None, None));
     assert!(repos.iter().any(|r| r == demo::DEMO_REPO_SHOP));
     assert!(repos.iter().any(|r| r == demo::DEMO_REPO_TOKENS));
     assert!(!repos.iter().any(|r| r == crate::demo::DEMO_REPO));
@@ -65,7 +65,7 @@ fn the_open_review_stays_even_if_the_filter_hides_it() {
         repos: vec![demo::DEMO_REPO_SHOP.into()],
         ..Default::default()
     };
-    let list = ws.reviews_filtered(&f, Some(&hidden));
+    let list = ws.reviews_filtered(&f, Some(&hidden), None);
     assert!(list.iter().any(|r| r.key().same(&hidden)));
 }
 
@@ -78,7 +78,7 @@ fn ownership_and_repo_combine() {
         ..Default::default()
     };
     // The colleague's pull request in the shop repo does not concern me.
-    assert!(ws.reviews_filtered(&f, None).is_empty());
+    assert!(ws.reviews_filtered(&f, None, None).is_empty());
 }
 
 #[test]
@@ -88,14 +88,14 @@ fn the_project_filter_keeps_pull_requests_linked_to_its_items() {
         projects: vec!["PVT_demo".into()],
         ..Default::default()
     };
-    let list = ws.reviews_filtered(&f, None);
+    let list = ws.reviews_filtered(&f, None, None);
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].number, 101);
     let other = ReviewFilter {
         projects: vec!["PVT_other".into()],
         ..Default::default()
     };
-    assert!(ws.reviews_filtered(&other, None).is_empty());
+    assert!(ws.reviews_filtered(&other, None, None).is_empty());
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn repo_and_project_narrow_together() {
         projects: vec!["PVT_demo".into()],
         ..Default::default()
     };
-    assert!(ws.reviews_filtered(&f, None).is_empty());
+    assert!(ws.reviews_filtered(&f, None, None).is_empty());
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn the_choices_come_from_the_reviews() {
     assert!(all.contains(&demo::DEMO_REPO_SHOP));
     assert!(all.contains(&crate::demo::DEMO_REPO));
     assert!(all.contains(&demo::DEMO_REPO_TOKENS));
-    let projects = ws.review_projects();
+    let projects = ws.review_projects(TicketProvider::GitHubProjects);
     assert_eq!(projects.len(), 1);
     assert_eq!(
         (projects[0].id.as_str(), projects[0].count),
@@ -195,7 +195,7 @@ fn asking() -> Workspace {
 #[test]
 fn sections_are_per_repo_sorted_by_attention_then_name_and_keep_the_order_inside() {
     let ws = asking();
-    let list = ws.reviews_filtered(&ReviewFilter::default(), None);
+    let list = ws.reviews_filtered(&ReviewFilter::default(), None, None);
     let sections = ws.review_sections(&list);
     let names: Vec<_> = sections.iter().map(|s| s.repo.as_str()).collect();
     // Review requested from me first (design-tokens and shop), then the rest by name.
@@ -232,7 +232,7 @@ fn a_hidden_repo_has_no_section() {
         repos: vec![demo::DEMO_REPO_SHOP.into()],
         ..Default::default()
     };
-    let list = ws.reviews_filtered(&f, None);
+    let list = ws.reviews_filtered(&f, None, None);
     let sections = ws.review_sections(&list);
     assert_eq!(sections.len(), 1);
     assert_eq!(sections[0].repo, demo::DEMO_REPO_SHOP);
@@ -386,4 +386,100 @@ fn a_review_without_repo_is_not_a_repo() {
         r.repo.clear();
     }
     assert!(ws.review_repos_unwatched(&[]).is_empty());
+}
+
+#[test]
+fn current_board_follows_the_tasks_project_and_keeps_manual_choices_for_later() {
+    let mut ws = linked();
+    let mut filter = ReviewFilter {
+        current_board: true,
+        repos: vec![demo::DEMO_REPO_SHOP.into()],
+        projects: vec!["jira:UNRELATED".into()],
+        ..Default::default()
+    };
+    ws.jira_project = Some("DOC".into());
+    ws.inbox_filter.project = Some("BAU".into());
+    assert_eq!(
+        ws.current_review_board(TicketProvider::Jira).unwrap().0,
+        "BAU",
+        "the explicitly selected Tasks project is the board"
+    );
+    let jira = ws.reviews_filtered(&filter, None, Some(TicketProvider::Jira));
+    assert!(!jira.is_empty());
+    assert!(jira.iter().all(|r| r.number != 101));
+    let gh = ws.reviews_filtered(&filter, None, Some(TicketProvider::GitHubProjects));
+    assert_eq!(gh.iter().map(|r| r.number).collect::<Vec<_>>(), [101]);
+    filter.current_board = false;
+    assert!(
+        ws.reviews_filtered(&filter, None, Some(TicketProvider::Jira))
+            .is_empty()
+    );
+}
+
+#[test]
+fn openproject_boards_match_linked_tickets_but_not_unrelated_prs_of_the_same_repo() {
+    use crate::{OpenProjectRef, Source};
+    let mut ws = linked();
+    let mut item = ws.item("bau142").unwrap().clone();
+    item.id = "op-25".into();
+    item.key = "OP-25".into();
+    item.source = Source::OpenProject;
+    item.open_project = Some(OpenProjectRef {
+        id: "platform".into(),
+        name: "Platform".into(),
+    });
+    let r = ws.reviews.iter_mut().find(|r| r.number == 101).unwrap();
+    r.ticket_key = Some(item.key.clone());
+    ws.items.push(item);
+    ws.inbox_filter.project = Some("platform".into());
+    let provider = TicketProvider::OpenProject;
+    let filter = ReviewFilter {
+        current_board: true,
+        ..Default::default()
+    };
+    let list = ws.reviews_filtered(&filter, None, Some(provider));
+    assert_eq!(list.iter().map(|r| r.number).collect::<Vec<_>>(), [101]);
+    let projects = ws.review_projects(provider);
+    assert_eq!(
+        (
+            projects[0].id.as_str(),
+            projects[0].title.as_str(),
+            projects[0].count
+        ),
+        ("openproject:platform", "Platform", 1)
+    );
+    let manual = ReviewFilter {
+        projects: vec![projects[0].id.clone()],
+        ..Default::default()
+    };
+    assert_eq!(ws.reviews_filtered(&manual, None, Some(provider)), list);
+}
+
+#[test]
+fn old_filters_have_no_current_board_mode_until_opted_in() {
+    let json = r#"{"ownership":"All","repos":["acme/app"],"projects":["PVT_demo"]}"#;
+    let filter: ReviewFilter = serde_json::from_str(json).unwrap();
+    assert!(!filter.current_board);
+    assert_eq!(serde_json::to_string(&filter).unwrap(), json);
+}
+
+#[test]
+fn the_implicit_review_stays_selected_until_its_exact_key_leaves_scope() {
+    let mut w = demo::workspace();
+    let mut review = w.reviews[0].clone();
+    review.number = 71;
+    review.repo = "acme/app".into();
+    let first = review.key();
+    let mut other = review.clone();
+    other.repo = "acme/other".into();
+    let second = other.key();
+    w.reviews = vec![other, review];
+    assert_eq!(w.preferred_review(None, None), Some(second.clone()));
+    assert_eq!(w.preferred_review(Some(&first), None), Some(first.clone()));
+
+    w.review_filter.repos = vec!["acme/other".into()];
+    assert_eq!(w.preferred_review(Some(&first), None), Some(second));
+
+    w.review_filter.repos = vec!["acme/none".into()];
+    assert!(w.preferred_review(Some(&first), None).is_none());
 }

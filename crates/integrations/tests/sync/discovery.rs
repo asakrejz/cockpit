@@ -240,7 +240,7 @@ async fn the_sync_is_not_narrowed_by_a_jira_project_or_the_review_filter() {
         3,
         "every repo is loaded, only the list is filtered"
     );
-    let shown = ws.reviews_filtered(&ws.review_filter, None);
+    let shown = ws.reviews_filtered(&ws.review_filter, None, None);
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0].repo, "acme/app");
 }

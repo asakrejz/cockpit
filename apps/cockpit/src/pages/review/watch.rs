@@ -30,7 +30,7 @@ pub(super) fn unwatched(
 }
 
 /// The hint under the list: which repos show only my pull requests, and the way to watch them.
-pub(super) fn watch_hint(unwatched: Signal<Vec<String>>, open: RwSignal<bool>) -> impl IntoView {
+pub(super) fn watch_hint(unwatched: Signal<Vec<String>>) -> impl IntoView {
     move || {
         let list = unwatched.get();
         let text = match list.as_slice() {
@@ -41,11 +41,6 @@ pub(super) fn watch_hint(unwatched: Signal<Vec<String>>, open: RwSignal<bool>) -
         Some(view! {
             <div class="ui-vstack ui-gap-8 ck-empty">
                 <p class="t-footnote t-secondary">{text} " " {t!(ReviewWatchHintHow)}</p>
-                <div>
-                    <Button size=ControlSize::Small on_click=move |_| open.set(true)>
-                        {t!(ReviewWatchOpen)}
-                    </Button>
-                </div>
             </div>
         })
     }

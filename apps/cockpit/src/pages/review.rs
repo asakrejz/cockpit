@@ -2,8 +2,8 @@
 //! prepared. Sending only happens once every suggestion has been decided.
 
 use cockpit_core::{
-    Action, AgentRun, Checks, Decision, Level, MergeMethod, Ownership, PrKey, Review, RunKind,
-    Suggestion, SuggestionDiff, Verdict,
+    Action, AgentRun, Checks, Decision, Level, MergeMethod, PrKey, Review, RunKind, Suggestion,
+    SuggestionDiff, Verdict,
 };
 use feature_ui::*;
 use leptos::prelude::*;
@@ -28,49 +28,16 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
     } else {
         StackLevel::List
     };
-    // Without a number: the first review that has not been sent yet.
-    let number = number.or_else(|| {
-        store.ws.with_untracked(|w| {
-            let mine = w.reviews_for(Ownership::Mine, None);
-            mine.iter()
-                .find(|r| !r.sent)
-                .or(mine.first())
-                .copied()
-                .or(w.reviews.first())
-                .map(|r| r.key())
+    // A deep link stays open. Keep the implicit selection while it still matches the scope.
+    let number = StoredValue::new(number);
+    let current = Memo::new(move |previous: Option<&Option<PrKey>>| {
+        store.ws.with(|w| {
+            if let Some(key) = number.get_value() {
+                return w.review(key).map(Review::key);
+            }
+            w.preferred_review(previous.and_then(Option::as_ref), store.ticket_provider())
         })
     });
-    let number = StoredValue::new(number);
-    let review = Memo::new(move |_| {
-        number
-            .get_value()
-            .and_then(|n| store.ws.with(|w| w.review(n).cloned()))
-    });
-
-    // State of the line comments in the diff.
-    let lines = LineUi {
-        open: RwSignal::new(None),
-        draft: RwSignal::new(String::new()),
-        editing: RwSignal::new(None),
-        edit_text: RwSignal::new(String::new()),
-        suggest: RwSignal::new(false),
-        code: RwSignal::new(String::new()),
-        edit_suggest: RwSignal::new(false),
-        edit_code: RwSignal::new(String::new()),
-    };
-
-    // State of the review panel (tabs, viewed files, commits).
-    let panel_ui = PanelUi::new(number.get_value().as_ref());
-
-    // State of the right column. It survives when the review changes.
-    let panel = Panel {
-        own_comment: RwSignal::new(String::new()),
-        editing: RwSignal::new(None),
-        edit_text: RwSignal::new(String::new()),
-        merge_method: RwSignal::new(MergeMethod::default().id()),
-        open_check: RwSignal::new(None),
-        review_language: RwSignal::new(None),
-    };
 
     // Which pull requests the list shows: the persisted filter (repos, projects, whose).
     let filter_open = RwSignal::new(false);
@@ -80,11 +47,13 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
     // Sections per repo; collapsed ones are remembered per browser.
     let collapsed = RwSignal::new(sections::load());
     sections::reveal(store, collapsed, number.get_value());
-    sections::keys(store, collapsed, number.get_value());
-    let list = move || sections::list(store, collapsed, number.get_value());
+    sections::keys(store, collapsed, Signal::derive(move || current.get()));
+    let list = move || sections::list(store, collapsed, current.get());
     let filtered_out = move || {
         store.ws.with(|w| {
-            !w.reviews.is_empty() && w.reviews_filtered(&w.review_filter, None).is_empty()
+            !w.reviews.is_empty()
+                && w.reviews_filtered(&w.review_filter, None, store.ticket_provider())
+                    .is_empty()
         })
     };
     let no_reviews = move || store.ws.with(|w| w.reviews.is_empty());
@@ -97,25 +66,32 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
             back_href=Route::Review(None).hash()
         >
             <PickerPane label=t!(ReviewListLabel) title=t!(ReviewTitle)>
-                <Show when=move || !no_reviews()>
-                    {filter::filter_button(store, filter_open)}
-                    {filter::filter_summary(store)}
-                </Show>
+                <div class="ui-hstack ui-gap-8 ui-flex-wrap">
+                    <Show when=move || store.github_connected() || !no_reviews()>
+                        {filter::filter_button(store, filter_open)}
+                    </Show>
+                    <Show when=move || store.github_connected()>
+                        <Button size=ControlSize::Small on_click=move |_| watch_open.set(true)>
+                            {t!(ReviewWatchOpen)}
+                        </Button>
+                    </Show>
+                </div>
+                {filter::filter_summary(store)}
                 {filter::filter_dialog(store, filter_open)}
                 {watch::watch_dialog(watch_open, unwatched, recheck)}
                 {list}
                 <Show when=move || filtered_out()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewFilterNoneTitle)}</p>
                 </Show>
-                {watch::watch_hint(unwatched, watch_open)}
+                {watch::watch_hint(unwatched)}
                 <Show when=move || no_reviews() && problem_of(&access).is_none()>
                     <p class="ck-empty t-footnote t-secondary">{t!(ReviewListEmpty)}</p>
                 </Show>
             </PickerPane>
-            {move || match review.get() {
-                Some(r) => view! { {diff_pane(store, r.clone(), lines, panel_ui)} {agent_pane(store, r, panel)} }.into_any(),
-                None => {
-                    view! {
+            <For each=move || current.get() key=PrKey::clone let:key>
+                <ReviewPanes store=store pr=key />
+            </For>
+            <Show when=move || current.with(Option::is_none)>
                         <Pane label=t!(ReviewPane)>
                             <PaneBody>
                                 {move || if no_reviews() && let Some(a) = problem_of(&access) {
@@ -149,12 +125,52 @@ pub fn ReviewPage(number: Option<PrKey>) -> impl IntoView {
                                 }}
                             </PaneBody>
                         </Pane>
-                    }
-                        .into_any()
-                }
-            }}
+            </Show>
         </SplitView>
         <NewTicketDialog store=store button=false />
+    }
+}
+
+/// Keep UI drafts and panel state for one exact review across snapshot updates.
+#[component]
+fn ReviewPanes(store: Store, pr: PrKey) -> impl IntoView {
+    // State of the line comments in the diff.
+    let lines = LineUi {
+        open: RwSignal::new(None),
+        draft: RwSignal::new(String::new()),
+        editing: RwSignal::new(None),
+        edit_text: RwSignal::new(String::new()),
+        suggest: RwSignal::new(false),
+        code: RwSignal::new(String::new()),
+        edit_suggest: RwSignal::new(false),
+        edit_code: RwSignal::new(String::new()),
+    };
+
+    // State of the review panel (tabs, viewed files, commits).
+    let panel_ui = PanelUi::new(Some(&pr));
+
+    // State of this pull request, isolated from other review panes.
+    let panel = Panel {
+        own_comment: RwSignal::new(String::new()),
+        editing: RwSignal::new(None),
+        edit_text: RwSignal::new(String::new()),
+        merge_method: RwSignal::new(MergeMethod::default().id()),
+        open_check: RwSignal::new(None),
+        review_language: RwSignal::new(None),
+    };
+
+    let review = Memo::new(move |_| {
+        store.ws.with(|w| {
+            w.reviews
+                .iter()
+                .find(|r| r.number == pr.number && r.repo == pr.repo)
+                .cloned()
+        })
+    });
+    move || {
+        review.get().map(|r| {
+            view! { {diff_pane(store, r.clone(), lines, panel_ui)} {agent_pane(store, r, panel)} }
+        })
     }
 }
 

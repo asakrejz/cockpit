@@ -45,7 +45,7 @@ impl Workspace {
     /// planning project; `None` where the first of the list is as good as any.
     pub fn default_ticket_project(&self, provider: TicketProvider) -> Option<String> {
         match provider {
-            TicketProvider::Jira => self.plan_project(),
+            TicketProvider::Jira => self.plan_project(provider),
             TicketProvider::GitHubProjects | TicketProvider::OpenProject => None,
         }
     }

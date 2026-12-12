@@ -1,7 +1,7 @@
 //! Step 3: connect GitHub. The default is a fine-grained personal access token; the own
-//! GitHub App (OAuth) is the second way. Both end in the same list of repos and the same test.
+//! GitHub App (OAuth) is the second way. Both end in the same connection test.
 
-use cockpit_core::api::{ClientInput, ConfigChange, GitHubCheck, RepoState};
+use cockpit_core::api::{ClientInput, ConfigChange, GitHubCheck};
 use cockpit_core::connections::AuthKind;
 use cockpit_core::setup::client_id_read;
 use feature_ui::*;
@@ -13,8 +13,6 @@ use super::fields::{
     Context, CopyField, Extern, Feedback, Intro, KeyField, Message, Section, config_save,
     error_text,
 };
-use super::optional::Optional;
-use super::repo_picker::RepoPicker;
 use crate::access_hint::{AccessHint, problem_of, use_github_access};
 use crate::oauth_card::{OAuthCard, Service, Service as OAuthService};
 use crate::server;
@@ -333,18 +331,17 @@ fn AppWay(ctx: Context) -> impl IntoView {
     }
 }
 
-/// "Check connection": user and chosen repos, read-only.
+/// "Check connection": the signed-in user, read-only.
 #[component]
-fn ConnectionCheck(ctx: Context) -> impl IntoView {
+fn ConnectionCheck() -> impl IntoView {
     let result: RwSignal<Option<GitHubCheck>> = RwSignal::new(None);
     let feedback: Feedback = RwSignal::new(None);
     let running = RwSignal::new(false);
     let go = move |_| {
-        let repos = ctx.setup.with(|s| s.github_repos.clone());
         running.set(true);
         feedback.set(None);
         spawn_local(async move {
-            match server::post_github_check(repos).await {
+            match server::post_github_check(Vec::new()).await {
                 Ok(a) => result.set(Some(a)),
                 Err(e) => {
                     result.set(None);
@@ -374,19 +371,6 @@ fn ConnectionCheck(ctx: Context) -> impl IntoView {
                             <p class="ui-hint" class:ck-problem=!tone role="status">
                                 {a.message.render(lang())}
                             </p>
-                            <ul class="ui-checklist">
-                                {a.repos
-                                    .into_iter()
-                                    .map(|c| {
-                                        let mark = match c.state {
-                                            RepoState::Ok => "✓",
-                                            RepoState::ReadOnly => "!",
-                                            _ => "✗",
-                                        };
-                                        view! { <li>{t!(SetupGithubRepoLine, mark = mark, repo = c.repo, message = c.message.render(lang()))}</li> }
-                                    })
-                                    .collect_view()}
-                            </ul>
                         }
                     })
             }}
@@ -420,7 +404,6 @@ pub fn GitHubStep(ctx: Context) -> impl IntoView {
     });
     let method = current(chosen, default);
     let (access, recheck) = use_github_access();
-    let settings_opened = RwSignal::new(false);
 
     view! {
         <VStack class="ui-gap-12">
@@ -452,11 +435,8 @@ pub fn GitHubStep(ctx: Context) -> impl IntoView {
                     <AppWay ctx=ctx />
                 </VStack>
             </div>
-            <Optional title=t!(SetupReposTitle) opened=settings_opened>
-                <RepoPicker ctx=ctx opened=settings_opened />
-            </Optional>
             {move || problem_of(&access).map(|a| view! { <AccessHint access=a recheck=recheck /> })}
-            <ConnectionCheck ctx=ctx />
+            <ConnectionCheck />
         </VStack>
     }
 }

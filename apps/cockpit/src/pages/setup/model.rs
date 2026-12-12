@@ -11,6 +11,8 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use super::fields::{Context, Feedback, Intro, KeyField, Message, Section, config_save};
+use super::optional::Optional;
+use super::repo_picker::RepoPicker;
 use crate::server::{self, CallError};
 use crate::view::setup_tone;
 
@@ -57,6 +59,7 @@ fn kind_key_label(kind: EndpointKind, tool: Provider) -> String {
 
 #[component]
 pub fn ModelStep(ctx: Context) -> impl IntoView {
+    let settings_opened = RwSignal::new(false);
     let provider = RwSignal::new(Provider::default());
     let endpoint_kind = RwSignal::new(EndpointKind::Direct);
     let url = RwSignal::new(String::new());
@@ -464,6 +467,9 @@ pub fn ModelStep(ctx: Context) -> impl IntoView {
                         })
                 }}
             </Section>
+            <Optional title=t!(SetupReposTitle) opened=settings_opened>
+                <RepoPicker ctx=ctx opened=settings_opened />
+            </Optional>
         </VStack>
     }
 }

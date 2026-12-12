@@ -59,7 +59,7 @@ step.
 | Tickets | `#/setup/source` | choice of the ticket source, see below |
 | Jira | `#/setup/jira` | site, sign-in method, projects |
 | OpenProject | `#/setup/openproject` | address, API key, projects, connection check |
-| GitHub | `#/setup/github` | token or GitHub App, repo list, connection check |
+| GitHub | `#/setup/github` | token or GitHub App, connection check |
 | GitHub Projects | `#/setup/projects` | pick or create a project, field mapping, rights check |
 | Model | `#/setup/model` | provider, endpoint address, model, key and connection test |
 | Live | `#/setup/live` | optional webhooks |
@@ -132,15 +132,10 @@ still loads and merging is not blocked by it. The denial is remembered per repo 
 ask again; a restart or another token asks anew. Check logs, annotations and "Restart" show a plain message that this access
 cannot read checks. A GitHub App sign-in sees all of it.
 
-**Check and repo list.** Both ways end in the repo list and "Check connection" (`POST /api/github/check`: `GET /user` and
-`GET /repos/{owner}/{name}` per watched repo; read only; never prints the token). The list of reachable repos (the start
-dialog and the optional pickers) comes from `GET /user/repos` (token; owner, collaborator, organization member; at most
-500) or from the app's installations (OAuth), and the server keeps it for 5 minutes.
-
-**Optional section.** The step has one collapsed section, "Repo settings for the agent (optional)" (base branch, branch
-pattern, PR language, `[[agent.repos]]`, see [configuration.md](configuration.md#several-repos)). It reads the list of
-reachable repos (read-only `GET /api/github/repos`). Watched repos are not part of the setup: they are chosen on the
-Reviews page with "Watch repos" (see [using-cockpit.md](using-cockpit.md#reviews-filter)).
+**Connection check.** Both sign-in methods end in a read-only check of your GitHub account (`GET /user`).
+Choose what to display and which repos to watch on the Reviews page, not during sign-in. The optional
+repo defaults for the agent (base branch, branch pattern and PR language) are in the Model step.
+Those defaults do not select which PRs are displayed.
 
 Which pull requests the Reviews page shows is not set up here: it finds everything that concerns you in every repo the
 credential can see, and the "Filter" button of the page narrows the list (see

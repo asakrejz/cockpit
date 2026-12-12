@@ -18,8 +18,9 @@ fn diff_rows(lines: &[DiffLine]) -> Vec<DiffRow> {
 fn load_commits(repo: String, number: u32, ui: PanelUi) {
     ui.commits.set(Load::Loading);
     spawn_local(async move {
-        ui.commits
-            .set(match server::fetch_panel_commits(&repo, number).await {
+        let _ = ui
+            .commits
+            .try_set(match server::fetch_panel_commits(&repo, number).await {
                 Ok(c) => Load::Done(c),
                 Err(e) => Load::Failed(e.message()),
             });
@@ -32,8 +33,8 @@ fn load_commit(repo: String, number: u32, sha: String, ui: PanelUi) {
     ui.full.set(Vec::new());
     spawn_local(async move {
         let answer = server::fetch_panel_commit(&repo, number, &sha, None).await;
-        // The person may have picked another commit meanwhile.
-        if ui.chosen.get_untracked().as_deref() != Some(sha.as_str()) {
+        // The person may have picked another commit or left this review meanwhile.
+        if ui.chosen.try_get_untracked().flatten().as_deref() != Some(sha.as_str()) {
             return;
         }
         ui.commit_diff.set(match answer {
@@ -47,7 +48,7 @@ fn load_commit(repo: String, number: u32, sha: String, ui: PanelUi) {
 fn load_rest(repo: String, number: u32, sha: String, path: String, ui: PanelUi) {
     spawn_local(async move {
         if let Ok(mut d) = server::fetch_panel_commit(&repo, number, &sha, Some(&path)).await
-            && ui.chosen.get_untracked().as_deref() == Some(sha.as_str())
+            && ui.chosen.try_get_untracked().flatten().as_deref() == Some(sha.as_str())
             && let Some(file) = d.files.pop()
         {
             ui.full.update(|f| f.push(file));

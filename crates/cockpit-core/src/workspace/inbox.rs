@@ -24,10 +24,11 @@ impl Workspace {
         query: &str,
         now_ms: u64,
     ) -> Vec<&Item> {
+        let project = self.saved_project_scope();
         self.attention(filter, now_ms)
             .into_iter()
             .filter(|i| source.matches(i.source) && crate::search::matches_query(i, query))
-            .filter(|i| self.in_project(i))
+            .filter(|i| Self::in_project_scope(project, i))
             .collect()
     }
 
@@ -48,6 +49,7 @@ impl Workspace {
         by: &InboxFilter,
     ) -> Vec<&Item> {
         let by = self.effective_filter(by);
+        let project = self.saved_project_scope();
         let base: Vec<&Item> = if filter == Filter::Snoozed {
             self.search(filter, source, query, now_ms)
         } else {
@@ -55,7 +57,7 @@ impl Workspace {
                 .into_iter()
                 .filter(|i| !self.is_snoozed(&i.id, now_ms))
                 .filter(|i| source.matches(i.source) && crate::search::matches_query(i, query))
-                .filter(|i| self.in_project(i))
+                .filter(|i| Self::in_project_scope(project, i))
                 .collect()
         };
         let base = base.into_iter().filter(|i| self.team_visible(i)).collect();

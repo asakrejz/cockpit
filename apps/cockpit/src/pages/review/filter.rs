@@ -1,5 +1,5 @@
-//! The filter of the Reviews list: whose pull requests, which repos (grouped by owner, with
-//! counts and a search) and, when GitHub Projects are connected, which projects. A display
+//! The filter of the Reviews list: whose pull requests, the current board or selected repos
+//! and ticket projects. A display
 //! filter only (`Action::SetReviewFilter`): the sync loads every pull request that concerns me,
 //! whatever the filter says. Nothing chosen means "all".
 
@@ -22,7 +22,24 @@ fn report(store: Store, result: Result<Applied, ActionError>) {
 
 /// How many things the filter narrows (repos plus projects, and "mine" counts as one).
 fn active_count(f: &ReviewFilter) -> usize {
-    f.repos.len() + f.projects.len() + usize::from(f.ownership == Ownership::Mine)
+    let scope = if f.current_board {
+        1
+    } else {
+        f.repos.len() + f.projects.len()
+    };
+    scope + usize::from(f.ownership == Ownership::Mine)
+}
+
+fn board_label(store: Store) -> String {
+    let board = store.ticket_provider().and_then(|provider| {
+        store
+            .ws
+            .with(|w| w.current_review_board(provider).map(|(_, title)| title))
+    });
+    board.map_or_else(
+        || t!(ReviewFilterBoardAll),
+        |name| t!(ReviewFilterBoardName, name = name),
+    )
 }
 
 /// The button "Filter" with the number of active choices; opens the dialog.
@@ -43,15 +60,16 @@ pub(super) fn filter_summary(store: Store) -> impl IntoView {
     move || {
         let f = store.ws.with(|w| w.review_filter.clone());
         (f.narrows()).then(|| {
-            let text = match (f.repos.len(), f.projects.len()) {
+            let text = if f.current_board { board_label(store) } else { match (f.repos.len(), f.projects.len()) {
                 (r, 0) => t!(ReviewFilterSummaryRepos, n = r),
                 (0, p) => t!(ReviewFilterSummaryProjects, n = p),
                 (r, p) => t!(ReviewFilterSummaryBoth, repos = r, projects = p),
-            };
+            } };
             let clear = move |_| {
                 let mut f = store.ws.with_untracked(|w| w.review_filter.clone());
                 f.repos.clear();
                 f.projects.clear();
+                f.current_board = false;
                 report(store, store.dispatch(Action::SetReviewFilter { filter: f }));
             };
             view! {
@@ -88,7 +106,11 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
         let q = query.get();
         store.ws.with(|w| w.review_repo_groups(ownership, &q))
     };
-    let projects = move || store.ws.with(|w| w.review_projects());
+    let projects = move || {
+        store.ticket_provider().map_or_else(Vec::new, |provider| {
+            store.ws.with(|w| w.review_projects(provider))
+        })
+    };
 
     let apply = move |_| {
         let filter = draft.get_untracked();
@@ -114,6 +136,21 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
                         false,
                     )}
                 </div>
+                <div class="ck-dialog__field">
+                    <span class="ui-field__label">{t!(ReviewFilterScope)}</span>
+                    {super::segmented(
+                        vec![("manual", t!(ReviewFilterManual)), ("board", t!(ReviewFilterCurrentBoard))],
+                        move || draft.with(|d| if d.current_board { "board" } else { "manual" }),
+                        move |id| draft.update(|d| d.current_board = id == "board"),
+                        t!(ReviewFilterScope),
+                        false,
+                    )}
+                </div>
+                <Show when=move || draft.with(|d| d.current_board)>
+                    <p class="t-footnote t-secondary">{move || board_label(store)}</p>
+                    <p class="t-footnote t-secondary">{t!(ReviewFilterBoardHint)}</p>
+                </Show>
+                <Show when=move || !draft.with(|d| d.current_board)>
                 <h2 class="t-headline ck-dialog__heading">{t!(ReviewFilterRepos)}</h2>
                 <p class="t-footnote t-secondary">{t!(ReviewFilterAllHint)}</p>
                 <Show when=move || { total_repos() > SEARCH_FROM || !query.with(String::is_empty) }>
@@ -216,6 +253,7 @@ pub(super) fn filter_dialog(store: Store, open: RwSignal<bool>) -> impl IntoView
                                 .collect_view()
                         }}
                     </ul>
+                </Show>
                 </Show>
             </div>
         }

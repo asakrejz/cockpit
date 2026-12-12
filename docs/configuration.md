@@ -251,7 +251,7 @@ the file is read and when the assistant saves it) if it is empty, has no `{ticke
 let two tickets share one), contains an unknown placeholder, glues two placeholders together, or has characters other than
 letters, digits and `/ - _ .`. An empty value counts as not set.
 
-In the assistant (step "GitHub", the list of repos) the button "Suggest from guidelines" reads `CONTRIBUTING.md`,
+In the assistant (step "Model", optional agent repo settings) the button "Suggest from guidelines" reads `CONTRIBUTING.md`,
 `.github/CONTRIBUTING.md` and `docs/CONTRIBUTING.md` of the repo (read-only,
 `GET /repos/{owner}/{name}/contents/{path}`) and recognizes usual names (`feature/`, `bugfix/`, `PROJ-123`). It only
 **proposes**: you confirm with "Accept" and save the list yourself. Without a finding you get a hint. If the clone has such
