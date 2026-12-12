@@ -175,6 +175,7 @@ fn head(
             project: plan.project.get_untracked(),
             text: None,
             sprint: sprint.get_value(),
+            ..Default::default()
         });
     };
     let name = sprint_label(section.sprint.as_ref());

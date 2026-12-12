@@ -204,3 +204,5 @@ core_action.log_sprint_moved = {key} in „{sprint}“ verschoben
 core_action.log_sprint_backlog = {key} ins Backlog verschoben
 core_action.err_not_offered = Dieser Ticket-Dienst bietet das nicht an
 core_action.err_not_a_jira_ticket = Das geht nur bei Jira-Tickets
+core_action.err_pr_has_ticket = {pr} verweist bereits auf ein Ticket.
+core_action.log_ticket_linked_from_pr = Neues Ticket {key} in Cockpit mit {pr} verknüpft.

@@ -226,6 +226,7 @@ mod agent_review;
 mod basics;
 mod closed_runs;
 mod create_ticket;
+mod create_ticket_from_pr;
 mod create_work_package;
 mod inbox_filter;
 mod limits;
