@@ -174,7 +174,9 @@ assigns or unassigns (the search lists the people the repo lets you assign); lab
 the project; "Close issue" / "Reopen issue"; "Edit" changes title and text (also of a draft); the comment box posts a
 comment; priority and every other project field have their own control (empty clears the field); a draft shows "Convert to
 issue" with the repo to create it in; and "New ticket" next to the filters (see "New ticket" above) creates an issue in a project
-(optionally in a column) and adds it to the project. "Status follows the pull request" brings the status of a linked ticket in line on your
+(optionally in a column) and adds it to the project. If GitHub creates the issue but cannot confirm adding it to the project,
+Cockpit names the existing issue so you can add it without creating another. If only the starting column fails, the issue
+is still booked and Cockpit shows a warning. "Status follows the pull request" brings the status of a linked ticket in line on your
 screen when the pull request moves; it does not write to GitHub by itself.
 
 ## Tickets from OpenProject

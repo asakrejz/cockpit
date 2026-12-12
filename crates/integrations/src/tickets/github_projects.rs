@@ -6,7 +6,7 @@ use cockpit_core::status_mapping::ProjectStatusOverrides;
 use cockpit_core::{Action, CreatedTicket, FieldInput, Loaded, NewTicket, Person, Workspace};
 use cockpit_i18n::{Msg, msg};
 
-use super::{AssignScope, Iterations, PlanInput, TicketProvider};
+use super::{AssignScope, Iterations, PlanInput, TicketCreation, TicketProvider};
 use crate::Error;
 use crate::github::GitHubClient;
 use crate::github::projects::{Assignee, IssueWrite, priority_of};
@@ -238,7 +238,7 @@ impl TicketProvider for ProjectsService {
     }
 
     /// The issue in the repository, added to the project, in the column the status stands for.
-    async fn create(&self, new: &NewTicket, known: &Workspace) -> Result<CreatedTicket, Error> {
+    async fn create(&self, new: &NewTicket, known: &Workspace) -> Result<TicketCreation, Error> {
         let Some(repo) = new.repo.as_deref() else {
             return Err(Error::Config("an issue needs a repository".into()));
         };
@@ -259,7 +259,12 @@ impl TicketProvider for ProjectsService {
         self.client
             .create_issue_in_project(&new.project, repo, &new.title, &new.description, column)
             .await
-            .map(CreatedTicket::GitHubIssue)
+            .map(|result| TicketCreation {
+                ticket: CreatedTicket::GitHubIssue(result.issue),
+                initial_status_warning: result
+                    .status_error
+                    .map(|e| msg!(InboxNewTicketColumnFailed, error = e.msg())),
+            })
     }
 }
 

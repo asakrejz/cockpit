@@ -6,7 +6,7 @@ use cockpit_core::{
 };
 use cockpit_i18n::msg;
 
-use super::{AssignScope, Iterations, PlanInput, TicketProvider};
+use super::{AssignScope, Iterations, PlanInput, TicketCreation, TicketProvider};
 use crate::Error;
 use crate::jira::{FieldPrefs, JiraClient};
 use crate::outbound::{JiraAssignee, JiraEdit, PlanError};
@@ -178,7 +178,7 @@ impl TicketProvider for JiraService {
         self.client.assignable_people(scope.project, query).await
     }
 
-    async fn create(&self, new: &NewTicket, _known: &Workspace) -> Result<CreatedTicket, Error> {
+    async fn create(&self, new: &NewTicket, _known: &Workspace) -> Result<TicketCreation, Error> {
         let Some(issue_type) = new.issue_type.as_deref() else {
             return Err(Error::Config("a Jira ticket needs an issue type".into()));
         };
@@ -191,6 +191,6 @@ impl TicketProvider for JiraService {
                 &new.fields,
             )
             .await
-            .map(CreatedTicket::Jira)
+            .map(|ticket| CreatedTicket::Jira(ticket).into())
     }
 }

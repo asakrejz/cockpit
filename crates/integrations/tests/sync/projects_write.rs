@@ -723,9 +723,14 @@ async fn a_new_issue_is_created_added_to_the_project_and_given_its_status() {
         .await
         .unwrap();
     assert_eq!(
-        (made.number, made.content_id.as_str(), made.item_id.as_str()),
+        (
+            made.issue.number,
+            made.issue.content_id.as_str(),
+            made.issue.item_id.as_str()
+        ),
         (99, "I_99", "PVTI_99")
     );
+    assert!(made.status_error.is_none());
     let all = calls(&s).await;
     let order: Vec<&str> = all
         .iter()

@@ -26,3 +26,4 @@ inbox_new_ticket.sprint_failed = Sprint not set: {error}.
 inbox_new_ticket.assignee_failed = Assignee not set: {error}.
 inbox_new_ticket.priority_failed = Priority not set: {error}.
 inbox_new_ticket.from_pr = Cockpit links the new ticket to {pr} without editing the pull request.
+inbox_new_ticket.column_failed = Starting column not set: {error}.
