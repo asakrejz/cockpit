@@ -328,9 +328,16 @@ async fn a_new_issue_follows_up_with_the_assignee_and_names_the_step_that_fails(
             "assignee": {"name": "lena", "initials": "LE"}, "priority": "High"}}),
     )
     .await;
-    assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
-    assert!(body.contains("acme/app#99"), "{body}");
-    let (ws, _) = snapshot(&st).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let answer: cockpit_core::api::ActionResponse = serde_json::from_str(&body).unwrap();
+    let warning = answer
+        .warning
+        .expect("a partial success warning")
+        .render(cockpit_i18n::Lang::En);
+    assert!(warning.contains("acme/app#99 was created"), "{warning}");
+    assert!(warning.contains("Priority not set"), "{warning}");
+    let (ws, revision) = snapshot(&st).await;
+    assert_eq!(answer.revision, revision);
     let item = ws.item_by_key("acme/app#99").expect("the ticket is booked");
     assert_eq!(item.owner.name, "lena");
     let patched = g

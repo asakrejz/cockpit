@@ -334,22 +334,34 @@ impl Store {
         self.ws.set(ws);
     }
 
-    /// Sends the action to the server. Only the state that the server reports is displayed.
+    /// Sends a user action and waits for the server. Only the server's state is displayed.
+    pub async fn submit(&self, action: Action) -> Result<(), CallError> {
+        match server::post_action(action).await {
+            Ok(response) => {
+                self.set_online();
+                if self.revision.get_value() != Some(response.revision) {
+                    self.refresh();
+                }
+                if let Some(warning) = response.warning {
+                    self.notify(warning.render(feature_ui::lang_untracked()));
+                }
+                Ok(())
+            }
+            Err(error) => {
+                if error == CallError::Unreachable {
+                    self.lost();
+                }
+                Err(error)
+            }
+        }
+    }
+
     fn send(&self, action: Action) {
         let store = *self;
         spawn_local(async move {
-            let result = server::post_action(action).await;
-            match result {
-                Ok(response) => {
-                    store.set_online();
-                    if store.revision.get_value() != Some(response.revision) {
-                        store.refresh();
-                    }
-                }
-                Err(CallError::Unreachable) => {
-                    store.lost();
-                    store.notify(t!(StoreUnreachableChange));
-                }
+            match store.submit(action).await {
+                Ok(()) => {}
+                Err(CallError::Unreachable) => store.notify(t!(StoreUnreachableChange)),
                 Err(e) => store.notify(e.message()),
             }
         });
