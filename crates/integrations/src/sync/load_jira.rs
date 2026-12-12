@@ -91,6 +91,12 @@ pub async fn jira_load(
     };
     for issue in issues {
         let mut item = jira::issue_to_item_full(&issue, &me, field, team);
+        if let Some(status) = client
+            .status_overrides(&issue.key)
+            .of(&issue.fields.status.name)
+        {
+            item.status = status;
+        }
         if let Some(text) = &by_query
             && item.scope != cockpit_core::Scope::Mine
         {

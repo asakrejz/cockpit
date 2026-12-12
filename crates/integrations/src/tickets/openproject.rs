@@ -31,6 +31,7 @@ pub enum OpenProjectCall {
     /// To the status that means `status` among those the workflow allows from the current one.
     Status {
         id: u64,
+        project: Option<String>,
         status: TicketStatus,
     },
     /// Into the version with OpenProject's number `version`, or out of every version (`None`).
@@ -100,6 +101,7 @@ impl TicketProvider for OpenProjectService {
         Ok(Some(match action {
             Action::SetStatus { status, .. } => OpenProjectCall::Status {
                 id,
+                project: item.project().map(str::to_string),
                 status: *status,
             },
             Action::MoveToSprint { sprint, .. } => OpenProjectCall::Version {

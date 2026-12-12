@@ -245,6 +245,7 @@ pub fn project_meta() -> crate::project::ProjectMeta {
             field("PVTF_notes", "Notes", FieldKind::Text, vec![]),
         ],
         status_field: None,
+        status_overrides: Default::default(),
     }
 }
 

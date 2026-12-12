@@ -20,10 +20,18 @@ api_url = "https://api.github.com"
                             # OAuth sign-in goes first, then the token. The setup assistant sets it.
 
 # Where the tickets come from. Exactly one provider is active: "jira" (default, also without this
-# section), "github_projects" (then set up [github_projects]) or "openproject" (then set up [openproject];
-# read only). Pull requests are not affected.
+# section), "github_projects" (then set up [github_projects]) or "openproject" (then set up [openproject]).
+# Pull requests are not affected.
 [tickets]
 provider = "jira"
+
+# Optional: exact source status names, with cockpit values Open, InProgress, Review, Done.
+# [tickets.status_map.jira.APP]
+# "Fachliche Abnahme" = "Review"
+# [tickets.status_map.github_projects."acme/3"]
+# "Waiting for QA" = "Review"
+# [tickets.status_map.openproject."web-site"]
+# "In Bearbeitung" = "InProgress"
 
 [jira]
 site = "acme"               # name or address of your Jira site
@@ -32,7 +40,7 @@ projects = ["APP", "WEB"]   # optional: only these projects
 # team_field = "customfield_10400"   # optional: ID of the Jira "Team" field, only if the detection fails
 # auth = "token"            # "token" or "oauth", as in [github]
 
-# OpenProject as the source of tickets (read only): the API key goes in `config/.env` as OPENPROJECT_API_KEY.
+# OpenProject as the source of tickets: the API key goes in `config/.env` as OPENPROJECT_API_KEY.
 # [openproject]
 # url = "https://openproject.example.com"
 # projects = ["web-site"]   # optional: project identifiers, default all projects the key can see

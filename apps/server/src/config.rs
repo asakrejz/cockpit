@@ -44,6 +44,7 @@ pub struct Config {
     pub jira: Option<JiraConfig>,
     /// `[tickets] provider`: where the tickets come from.
     pub ticket_provider: cockpit_core::TicketProvider,
+    pub ticket_status_maps: TicketStatusMaps,
     /// `[github_projects]`: the projects and fields, used when they deliver the tickets.
     pub github_projects: Option<GitHubProjectsConfig>,
     /// `[openproject]`: the instance and its projects, used when it delivers the tickets.
@@ -149,6 +150,7 @@ impl Config {
             github: None,
             jira: None,
             ticket_provider: Default::default(),
+            ticket_status_maps: Default::default(),
             github_projects: None,
             openproject: None,
             github_auth: None,

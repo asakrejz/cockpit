@@ -122,3 +122,48 @@ async fn the_ticket_links_to_the_site_when_it_is_known() {
     assert_eq!(item.url, None);
     assert_eq!(item.web_url(), None);
 }
+
+#[tokio::test]
+async fn jira_reads_and_writes_the_project_status_override() {
+    use cockpit_core::TicketStatus;
+    let s = server().await;
+    let route = "/rest/api/3/issue/BAU-142/transitions";
+    Mock::given(method("GET"))
+        .and(path(route))
+        .respond_with(ok(r#"{
+        "transitions": [
+          {"id":"1","to":{"name":"In Review","statusCategory":{"key":"indeterminate"}}},
+          {"id":"2","to":{"name":"In Progress","statusCategory":{"key":"indeterminate"}}}
+        ]
+    }"#))
+        .mount(&s)
+        .await;
+    Mock::given(method("POST"))
+        .and(path(route))
+        .and(wiremock::matchers::body_json(
+            serde_json::json!({"transition":{"id":"2"}}),
+        ))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&s)
+        .await;
+    let mut svc = service(&s, None);
+    let Some(TicketService::Jira(jira)) = &mut svc.tickets else {
+        panic!("Jira service")
+    };
+    jira.client = JiraClient::new(&s.uri(), "you@example.com", Secret::new("dummy-key"))
+        .unwrap()
+        .with_status_overrides(
+            serde_json::from_str(r#"{"BAU":{"In Progress":"Review"}}"#).unwrap(),
+        );
+    let item = load(&svc).await;
+    assert_eq!(item.status, TicketStatus::Review);
+    assert_eq!(item.source_status_from_details(), Some("In Progress"));
+    let Some(TicketService::Jira(jira)) = &svc.tickets else {
+        panic!("Jira service")
+    };
+    jira.client
+        .status_set("BAU-142", TicketStatus::Review)
+        .await
+        .unwrap();
+}

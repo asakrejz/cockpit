@@ -66,6 +66,7 @@ fn switching_off_github_projects_forgets_the_project_fields() {
                     url: String::new(),
                     fields: Vec::new(),
                     status_field: None,
+                    status_overrides: Default::default(),
                 }],
                 ..Loaded::default()
             }),

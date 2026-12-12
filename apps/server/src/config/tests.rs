@@ -891,3 +891,46 @@ fn openproject_is_read_validated_and_chosen_as_provider() {
         ("openproject".into(), "site".into())
     );
 }
+
+#[test]
+fn status_overrides_are_configured_per_provider_and_project() {
+    let c = Config::parse(
+        Some(
+            r#"
+[tickets]
+provider = "openproject"
+[tickets.status_map.jira.APP]
+"Abnahme" = "Review"
+[tickets.status_map.openproject.demo]
+"Abnahme" = "InProgress"
+[tickets.status_map.github_projects."acme/3"]
+"Abnahme" = "Done"
+"#,
+        ),
+        |_| None,
+    )
+    .unwrap();
+    let m = c.ticket_status_maps;
+    use cockpit_core::TicketStatus;
+    assert_eq!(m.jira["APP"].of("Abnahme"), Some(TicketStatus::Review));
+    assert_eq!(
+        m.openproject["demo"].of("Abnahme"),
+        Some(TicketStatus::InProgress)
+    );
+    assert_eq!(
+        m.github_projects["acme/3"].of("Abnahme"),
+        Some(TicketStatus::Done)
+    );
+    assert!(
+        Config::parse(
+            Some(
+                r#"
+[tickets.status_map.jira.APP]
+"Abnahme" = "Unknown"
+"#
+            ),
+            |_| None
+        )
+        .is_err()
+    );
+}

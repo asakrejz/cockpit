@@ -88,7 +88,11 @@ impl OpenProjectClient {
     pub async fn execute(&self, call: &OpenProjectCall) -> Result<(), Error> {
         match call {
             OpenProjectCall::Comment { id, text } => self.comment(*id, text).await,
-            OpenProjectCall::Status { id, status } => self.status_set(*id, *status).await,
+            OpenProjectCall::Status {
+                id,
+                project,
+                status,
+            } => self.status_set(*id, project.as_deref(), *status).await,
             OpenProjectCall::Version { id, version } => {
                 self.update(*id, version_change(*version)).await
             }
@@ -153,11 +157,17 @@ impl OpenProjectClient {
 
     /// Moves the work package to the status that means `target` among those its workflow
     /// allows from where it is ([`choose_status`]).
-    async fn status_set(&self, id: u64, target: TicketStatus) -> Result<(), Error> {
+    async fn status_set(
+        &self,
+        id: u64,
+        project: Option<&str>,
+        target: TicketStatus,
+    ) -> Result<(), Error> {
         let form = self.form(id).await?;
         let statuses = self.statuses().await?;
         let allowed = form.allowed("status");
-        let chosen = choose_status(&allowed, &statuses, target).ok_or_else(|| {
+        let rules = self.status_overrides(project.unwrap_or_default());
+        let chosen = choose_status(&allowed, &statuses, target, rules).ok_or_else(|| {
             Error::Coded(msg!(
                 IntegrationsOpenprojectNoStatus,
                 key = item_key(id),

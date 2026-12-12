@@ -24,6 +24,7 @@ pub(super) fn svc(s: &MockServer) -> Services {
             client: client(s, "ghp_x"),
             projects: vec![proj("acme", 3)],
             status_field: None,
+            status_overrides: Default::default(),
             team_field: None,
         })),
         ..Default::default()
@@ -473,6 +474,7 @@ async fn a_fine_grained_token_is_told_the_permission_by_the_refusal() {
             client: client(&s, "github_pat_11AAA"),
             projects: vec![proj("acme", 3)],
             status_field: None,
+            status_overrides: Default::default(),
             team_field: None,
         })),
         ..Default::default()
@@ -503,6 +505,7 @@ async fn a_refusal_below_content_is_about_issues_not_projects() {
             client: client(&s, "ghu_app").with_app(true),
             projects: vec![proj("acme", 3)],
             status_field: None,
+            status_overrides: Default::default(),
             team_field: None,
         })),
         ..Default::default()
@@ -571,6 +574,7 @@ async fn a_project_without_a_status_field_says_so_and_counts_everything_as_open(
             client: client(&s, "ghp_x"),
             projects: vec![proj("acme", 3)],
             status_field: Some("Stage".into()),
+            status_overrides: Default::default(),
             team_field: Some("Squad".into()),
         })),
         ..Default::default()

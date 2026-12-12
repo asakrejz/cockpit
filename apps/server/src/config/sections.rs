@@ -168,3 +168,12 @@ impl std::fmt::Display for ConfigError {
 }
 
 impl std::error::Error for ConfigError {}
+
+/// Project keys (Jira), owner/number (GitHub Projects) and identifiers (OpenProject).
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TicketStatusMaps {
+    pub jira: cockpit_core::status_mapping::ProjectStatusOverrides,
+    pub github_projects: cockpit_core::status_mapping::ProjectStatusOverrides,
+    pub openproject: cockpit_core::status_mapping::ProjectStatusOverrides,
+}

@@ -7,6 +7,7 @@ pub struct Sources {
     pub jira: Option<JiraConfig>,
     /// Where the tickets come from.
     pub ticket_provider: cockpit_core::TicketProvider,
+    pub ticket_status_maps: crate::config::TicketStatusMaps,
     /// The projects and fields of GitHub Projects.
     pub github_projects: Option<GitHubProjectsConfig>,
     /// The instance and projects of OpenProject.
@@ -30,6 +31,7 @@ impl Default for Sources {
             github: None,
             jira: None,
             ticket_provider: Default::default(),
+            ticket_status_maps: Default::default(),
             github_projects: None,
             openproject: None,
             github_auth: None,
@@ -49,6 +51,7 @@ impl Sources {
             github: config.github.clone(),
             jira: config.jira.clone(),
             ticket_provider: config.ticket_provider,
+            ticket_status_maps: config.ticket_status_maps.clone(),
             github_projects: config.github_projects.clone(),
             openproject: config.openproject.clone(),
             github_auth: config.github_auth,

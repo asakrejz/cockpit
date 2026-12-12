@@ -111,12 +111,16 @@ impl Config {
             });
         }
 
-        if let Some(t) = d.tickets.and_then(|t| t.provider)
-            && !t.trim().is_empty()
-        {
-            c.ticket_provider = cockpit_core::TicketProvider::from_id(&t).ok_or_else(|| {
-                ConfigError::InvalidValue(msg!(ServerConfigTicketProviderUnknown, value = t.trim()))
-            })?;
+        if let Some(tickets) = d.tickets {
+            if let Some(t) = tickets.provider.filter(|t| !t.trim().is_empty()) {
+                c.ticket_provider = cockpit_core::TicketProvider::from_id(&t).ok_or_else(|| {
+                    ConfigError::InvalidValue(msg!(
+                        ServerConfigTicketProviderUnknown,
+                        value = t.trim()
+                    ))
+                })?;
+            }
+            c.ticket_status_maps = tickets.status_map;
         }
 
         if let Some(p) = d.github_projects {

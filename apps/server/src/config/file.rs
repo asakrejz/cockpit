@@ -29,6 +29,8 @@ pub(super) struct FileTickets {
     /// `jira`, `github_projects` or `openproject`; missing = `jira`.
     #[serde(default)]
     pub(super) provider: Option<String>,
+    #[serde(default)]
+    pub(super) status_map: TicketStatusMaps,
 }
 
 #[derive(Deserialize)]

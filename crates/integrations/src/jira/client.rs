@@ -13,6 +13,7 @@ use crate::outbound::{
 };
 use crate::{Error, Secret};
 use cockpit_core::TicketStatus;
+use cockpit_core::status_mapping::{ProjectStatusOverrides, StatusOverrides, for_project};
 
 mod agile;
 mod create;
@@ -39,6 +40,7 @@ pub struct JiraClient {
     /// The address of the site people open in the browser (`https://acme.atlassian.net`), for
     /// links to tickets. `None` = not known.
     site: Option<String>,
+    status_overrides: ProjectStatusOverrides,
 }
 
 /// A downloaded attachment.
@@ -71,6 +73,7 @@ impl JiraClient {
             sprint_field: Default::default(),
             team_override: None,
             team_field: Default::default(),
+            status_overrides: Default::default(),
             site: crate::http::base_url(site_url).ok(),
         })
     }
@@ -87,6 +90,7 @@ impl JiraClient {
             sprint_field: Default::default(),
             team_override: None,
             team_field: Default::default(),
+            status_overrides: Default::default(),
             site: None,
         })
     }
@@ -99,6 +103,17 @@ impl JiraClient {
             .filter(|f| !f.is_empty())
             .map(str::to_string);
         self
+    }
+
+    /// Names that override the status categories for individual projects.
+    pub fn with_status_overrides(mut self, status_overrides: ProjectStatusOverrides) -> Self {
+        self.status_overrides = status_overrides;
+        self
+    }
+
+    pub(crate) fn status_overrides(&self, issue_key: &str) -> &StatusOverrides {
+        let project = issue_key.split_once('-').map_or("", |(project, _)| project);
+        for_project(&self.status_overrides, project)
     }
 
     /// Tells the client the address of the site people open in the browser (with OAuth, the
@@ -244,7 +259,15 @@ impl JiraClient {
         let list: TransitionList = self
             .read_json(self.get(&format!("/rest/api/3/issue/{key}/transitions")))
             .await?;
-        let transition = choose_transition(&list.transitions, target).ok_or_else(|| {
+        let rules = self.status_overrides(key);
+        let transition = if rules.is_empty() {
+            choose_transition(&list.transitions, target)
+        } else {
+            list.transitions
+                .iter()
+                .find(|t| rules.accepts(&t.to.name, target, super::map::status_from(&t.to)))
+        };
+        let transition = transition.ok_or_else(|| {
             Error::Coded(msg!(
                 IntegrationsJiraNoTransition,
                 key = key,

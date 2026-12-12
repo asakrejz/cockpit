@@ -284,6 +284,30 @@ The credential for GitHub Projects is the GitHub one (token or sign-in), see the
 [rights table](setup-guide.md#github-projects-tickets-without-jira). A project that GitHub does not show to the credential
 is a hint in the "Sync" card of the last setup step ("Done"), and its tickets stay until it can be read again.
 
+### Custom status names
+
+The ticket detail shows the last status name Cockpit read from the source. If the board uses
+custom or translated names, override Cockpit's mapping in `config/config.toml`:
+
+```toml
+[tickets.status_map.jira.APP]
+"Fachliche Abnahme" = "Review"
+
+[tickets.status_map.github_projects."acme/3"]
+"Waiting for QA" = "Review"
+
+[tickets.status_map.openproject."web-site"]
+"In Bearbeitung" = "InProgress"
+```
+
+Use the Jira project key, the GitHub project reference `owner/number`, or the OpenProject
+project identifier. Copy the status name exactly, including case, and choose one of `Open`,
+`InProgress`, `Review` and `Done`. Restart after editing the file and sync to see the mapping.
+Unlisted names keep the provider's default rules. When Cockpit writes a mapped status, it
+uses only one of the explicitly named destinations that the source offers. If none are
+available, it reports that rather than guessing another destination. This does not rename
+the source status or change the workflow configured at the provider.
+
 ## Seed data
 
 The server starts with an empty workspace. `COCKPIT_SEED=demo` (or `seed = "demo"`) loads sample data, **only if no state
